@@ -16,11 +16,11 @@ object Demo {
         if (!BuildConfig.DEMO || screen == null) return
         val now = System.currentTimeMillis()
         val ads = listOf(
-            Ad(id = "d1", title = "Diwali Sale", sub = "Big savings this week", badge = "30% OFF", pal = 0, fmt = "video", status = "shared", created = now - 1000),
-            Ad(id = "d2", title = "New stock arrived", sub = "Fresh collection is here", badge = "NEW", pal = 1, fmt = "post", status = "scheduled", schedAt = now + 86_400_000, created = now - 2000),
-            Ad(id = "d3", title = "Buy 1 get 1 free", sub = "Only for this weekend", badge = "BOGO", pal = 2, fmt = "story", status = "draft", created = now - 3000),
-            Ad(id = "d4", title = "Customer reviews", sub = "See why people love us", badge = "★ 4.8", pal = 3, fmt = "square", status = "shared", created = now - 4000),
-            Ad(id = "d5", title = "Wedding Special", sub = "Lehengas and sherwanis", badge = "20% OFF", pal = 4, fmt = "flyer", status = "draft", created = now - 5000),
+            Ad(id = "d1", bg = "res:stock_shop_0", title = "Diwali Sale", sub = "Big savings this week", badge = "30% OFF", pal = 0, fmt = "video", status = "shared", created = now - 1000),
+            Ad(id = "d2", bg = "res:stock_shop_1", title = "New stock arrived", sub = "Fresh collection is here", badge = "NEW", pal = 1, fmt = "post", status = "scheduled", schedAt = now + 86_400_000, created = now - 2000),
+            Ad(id = "d3", bg = "res:stock_any_0", title = "Buy 1 get 1 free", sub = "Only for this weekend", badge = "BOGO", pal = 2, fmt = "story", status = "draft", created = now - 3000),
+            Ad(id = "d4", bg = "res:stock_shop_2", title = "Customer reviews", sub = "See why people love us", badge = "★ 4.8", pal = 3, fmt = "square", status = "shared", created = now - 4000),
+            Ad(id = "d5", bg = "res:stock_event_0", title = "Wedding Special", sub = "Lehengas and sherwanis", badge = "20% OFF", pal = 4, fmt = "flyer", status = "draft", created = now - 5000),
         )
         val base = AppState(
             lang = "en", onboarded = !screen.startsWith("onboarding"),

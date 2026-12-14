@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -140,118 +141,132 @@ fun EditorScreen(id: String) {
     val pop = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(bump) { if (bump > 0) { pop.snapTo(0.95f); pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 600f)) } }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF120E24)).statusBarsPadding().imePadding()) {
-        // Top bar
+    var panel by remember { mutableStateOf("") } // "" | words | picture | more
+    LightStatusBar()
+    androidx.activity.compose.BackHandler(enabled = panel.isNotEmpty()) { panel = "" }
+    val last = msgs.lastOrNull()?.takeIf { !it.me && msgs.size > 1 }?.text
+
+    Box(Modifier.fillMaxSize().background(V.Bg)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        // Top bar: back, title, size, undo
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TopIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.back() }
-            Text(tr("yourAd"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            Text(tr("yourAd"), color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(start = 4.dp))
+            val f = Fmt.of(ad.fmt)
+            Text(fmtName(f) + " · " + f.sizeLabel + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(50))
+                    .press { panel = "size" }.padding(horizontal = 12.dp, vertical = 7.dp))
             TopIcon(Icons.AutoMirrored.Rounded.Undo, "Undo") {
                 if (history.isEmpty()) Ui.toast("Nothing to undo") else { Store.keep(history.removeAt(history.lastIndex)); bump++; msgs.add(Msg(false, "Undone.")) }
             }
-            TopIcon(Icons.Rounded.DeleteOutline, "Delete") { confirmDelete = true }
         }
-        // Formats
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(Fmt.entries.toList()) { f ->
-                val on = ad.fmt == f.key
-                val label = when (f) { Fmt.VIDEO -> "🎬 " + tr("fVideo"); Fmt.POST -> tr("fPost"); Fmt.SQUARE -> tr("fSquare"); Fmt.STORY -> tr("fStory"); Fmt.FLYER -> tr("fFlyer") }
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.White.copy(alpha = 0.1f))
-                        .press {
-                            if (!on) change(ad.copy(fmt = f.key), when (f) {
-                                Fmt.STORY -> "Made it tall for WhatsApp status."
-                                Fmt.FLYER -> "Ready to print. Save it and take it to any print shop."
-                                Fmt.VIDEO -> "It will move when you share it. Tall size for Reels and Status."
-                                else -> "Changed to ${f.sizeLabel}."
-                            })
-                        }.padding(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text(label, color = if (on) V.Ink else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-            }
-        }
-        if (ad.fmt == "video") {
-            Spacer(Modifier.height(8.dp))
-            SoundRow(ad, onWords = { words = true }, onChange = { n, msg -> change(n, msg) })
-        }
-        Spacer(Modifier.height(10.dp))
-        // The ad. Tap top = sticker, middle = big line, bottom = small line.
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        // The ad, big. Tap it to change the words.
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             AdPreview(
                 ad,
-                Modifier.heightIn(max = 520.dp).widthIn(max = 420.dp)
-                    .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                    .shadow(26.dp, RoundedCornerShape(18.dp), ambientColor = V.Pink, spotColor = V.Pink)
-                    .pointerInput(ad.id) {
-                        detectTapGestures { o ->
-                            val y = o.y / size.height
-                            edit = when {
-                                y < 0.3f && y > 0.08f -> "badge"
-                                y in 0.45f..0.72f -> "title"
-                                y in 0.72f..0.82f -> "sub"
-                                else -> null
-                            }
-                        }
-                    },
+                Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                    .shadow(18.dp, RoundedCornerShape(18.dp))
+                    .press(scaleTo = 0.98f) { panel = "words" },
                 scale = 0.55f,
             )
+            if (Ui.aiBusy.isNotEmpty()) Text(
+                msgs.lastOrNull()?.text ?: "✨ Working…", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        // Chat
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(chat).padding(horizontal = 16.dp).animateContentSize(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            msgs.takeLast(8).forEach { m ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.me) Arrangement.End else Arrangement.Start) {
-                    Text(
-                        m.text, color = if (m.me) Color.White else V.Ink, fontSize = 14.sp,
-                        modifier = Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (m.me) V.Pink else Color.White).padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-            }
+        if (last != null && Ui.aiBusy.isEmpty()) Text(last, style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+        // Two main changes
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PlainButton("✏️  Change words", Modifier.weight(1f)) { panel = "words" }
+            PlainButton("🖼️  Change picture", Modifier.weight(1f)) { panel = "picture" }
         }
-        // Suggestions
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val sugs = listOf("✨ New idea", "✨ AI background") + (if (ad.bg.isNotBlank()) listOf("✨ Better photo") else emptyList()) +
-                listOf("Make text bigger", "Add 20% off", "Change colour", "Use my photo", "Make it Hindi", "Smaller text", "Remove sticker")
-            items(sugs) { sug ->
-                Text(
-                    sug, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sug.startsWith("✨")) V.Pink.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f))
-                        .press {
-                            when (sug) {
-                                "Use my photo" -> Ui.pickPhoto { p -> msgs.add(Msg(true, sug)); change(ad.copy(bg = p), "Added your photo to the ad.") }
-                                "✨ New idea" -> { msgs.add(Msg(true, "New idea")); askAi(null) }
-                                "✨ AI background" -> { msgs.add(Msg(true, "AI background")); picture("bg") }
-                                "✨ Better photo" -> { msgs.add(Msg(true, "Make my photo better")); picture("enhance") }
-                                else -> say(sug)
-                            }
-                        }.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
+        // More + Share
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(16.dp)).press { panel = "more" },
+                contentAlignment = Alignment.Center) { Text("⋯", color = V.Ink, fontSize = 24.sp, fontWeight = FontWeight.Black) }
+            Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(V.Green).press { Ui.share(ctx, ad, whatsApp = true) },
+                contentAlignment = Alignment.Center) { Text(tr("share"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
         }
-        // Input
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    }
+
+    // ----- Panels -----
+    Panel(panel == "words", onClose = { panel = "" }) {
+        Text("Change words", style = Type.h2)
+        Spacer(Modifier.height(10.dp))
+        WordRow("Big line", ad.title) { edit = "title" }
+        WordRow("Small line", ad.sub) { edit = "sub" }
+        WordRow("Sticker", ad.badge.ifBlank { "None" }) { edit = "badge" }
+        Spacer(Modifier.height(12.dp))
+        Text("Or tell us what to change", style = Type.small)
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             TextField(
                 value = input, onValueChange = { input = it.take(120) },
-                placeholder = { Text(tr("chatPh"), color = V.Muted) },
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)),
-                singleLine = true,
+                placeholder = { Text(tr("chatPh"), color = V.Muted, fontSize = 14.sp) },
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)), singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { say(input); input = "" }),
-                colors = TextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                keyboardActions = KeyboardActions(onSend = { say(input); input = ""; panel = "" }),
+                colors = TextFieldDefaults.colors(focusedContainerColor = V.Surface2, unfocusedContainerColor = V.Surface2, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
             )
             Spacer(Modifier.width(8.dp))
             RoundAction(if (input.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send) {
-                if (input.isBlank()) Ui.listen { say(it) } else { say(input); input = "" }
+                if (input.isBlank()) Ui.listen { say(it); panel = "" } else { say(input); input = ""; panel = "" }
             }
         }
-        // Actions
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GradientButton(tr("share"), Modifier.weight(1.6f), height = 64.dp, icon = "send") { Ui.share(ctx, ad, whatsApp = true) }
-            ActionTile("cal", tr("schedule"), Modifier.weight(1f)) { Ui.sheet = Sheet.Schedule }
-            ActionTile("check", tr("save"), Modifier.weight(1f)) { Ui.save(ctx, ad) }
+        Spacer(Modifier.height(10.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf("✨ New idea", "Make text bigger", "Add 20% off", "Make it Hindi", "Smaller text")) { sug ->
+                Text(sug, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(V.Surface2).border(1.dp, V.Border, RoundedCornerShape(50))
+                        .press { panel = ""; if (sug.startsWith("✨")) { msgs.add(Msg(true, "New idea")); askAi(null) } else say(sug) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp))
+            }
         }
+    }
+    Panel(panel == "picture", onClose = { panel = "" }) {
+        Text("Change picture", style = Type.h2)
+        Spacer(Modifier.height(6.dp))
+        MenuRow("🔄", "Another photo", "Free") {
+            panel = ""
+            if (Ui.aiBusy.isNotEmpty()) return@MenuRow
+            Ui.aiBusy = "photo"; msgs.add(Msg(false, "Finding another photo…"))
+            Ui.scope.launch {
+                val p = withContext(Dispatchers.IO) { com.vegasatech.ads.render.Photos.another(ad.bg, Store.state.brand.cat, ad.fmt) }
+                Ui.aiBusy = ""; msgs.removeAt(msgs.lastIndex)
+                change(ad.copy(bg = p), "New photo added.")
+            }
+        }
+        MenuRow("🖼️", "My photo from gallery", "Your shop, product or room") { panel = ""; Ui.pickPhoto { p -> change(ad.copy(bg = p), "Added your photo.") } }
+        MenuRow("📷", "Take a photo", null) { panel = ""; Ui.takePhoto { p -> change(ad.copy(bg = p), "Added your photo.") } }
+        MenuRow("✨", "Make a picture with AI", "Made just for this ad · about 20 seconds") { panel = ""; picture("bg") }
+        if (ad.bg.isNotBlank() && !com.vegasatech.ads.render.Photos.isBuiltIn(ad.bg) && !java.io.File(ad.bg).name.startsWith("web_"))
+            MenuRow("✨", "Make my photo look better", "Better light and colour") { panel = ""; picture("enhance") }
+        MenuRow("🎨", "No photo, just colours", null) { panel = ""; change(ad.copy(bg = ""), "Removed the photo.") }
+    }
+    Panel(panel == "size", onClose = { panel = "" }) {
+        Text("Size", style = Type.h2)
+        Spacer(Modifier.height(6.dp))
+        Fmt.entries.forEach { f ->
+            MenuRow(if (ad.fmt == f.key) "✅" else "▫️", fmtName(f) + " · " + f.sizeLabel, when (f) {
+                Fmt.VIDEO -> "Moving video for WhatsApp Status and Reels"; Fmt.STORY -> "Tall picture for Status and Stories"
+                Fmt.POST -> "Instagram and Facebook post"; Fmt.SQUARE -> "Square post"; Fmt.FLYER -> "To print at a print shop"
+            }) { panel = ""; if (ad.fmt != f.key) change(ad.copy(fmt = f.key), "Changed to ${fmtName(f)}.") }
+        }
+    }
+    Panel(panel == "more", onClose = { panel = "" }) {
+        Text("More", style = Type.h2)
+        if (ad.fmt == "video") {
+            Spacer(Modifier.height(10.dp))
+            Text("Voice and music", style = Type.small)
+            Spacer(Modifier.height(6.dp))
+            SoundRow(ad, onWords = { words = true }, onChange = { n, msg -> change(n, msg) })
+            Spacer(Modifier.height(6.dp))
+        }
+        MenuRow("📅", tr("schedule"), "We remind you at the time you pick") { panel = ""; Ui.sheet = Sheet.Schedule }
+        MenuRow("⬇️", tr("save"), "Keep a copy in your phone gallery") { panel = ""; Ui.save(ctx, ad) }
+        MenuRow("🔗", "Share in another app", "Instagram, Facebook and more") { panel = ""; Ui.share(ctx, ad, whatsApp = false) }
+        MenuRow("🗑️", "Delete this ad", null) { panel = ""; confirmDelete = true }
+    }
     }
 
     if (words) WordsDialog(ad, onClose = { words = false }) { n -> change(n, "Updated the words the voice says.") }
@@ -298,7 +313,7 @@ fun EditorScreen(id: String) {
 @Composable
 private fun TopIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clip(CircleShape).press(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, desc, tint = Color.White)
+        Icon(icon, desc, tint = V.Ink)
     }
 }
 
@@ -316,7 +331,7 @@ private fun SoundRow(ad: Ad, onWords: () -> Unit, onChange: (Ad, String) -> Unit
     var listening by remember { mutableStateOf(false) }
     val voiceLabel = if (!ad.voiceOn) "🎙 Voice: off" else if (ad.voiceWho == "man") "🎙 Man's voice" else "🎙 Woman's voice"
     val musicLabel = "🎵 " + (Backend.MUSIC.firstOrNull { it.first == ad.music }?.second ?: "No music")
-    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             SoundChip(voiceLabel) {
                 val n = when { !ad.voiceOn -> ad.copy(voiceOn = true, voiceWho = "woman"); ad.voiceWho == "woman" -> ad.copy(voiceWho = "man"); else -> ad.copy(voiceOn = false) }
@@ -349,9 +364,9 @@ private fun SoundRow(ad: Ad, onWords: () -> Unit, onChange: (Ad, String) -> Unit
 
 @Composable
 private fun SoundChip(text: String, onClick: () -> Unit) {
-    Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+    Text(text, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(V.Surface2)
+            .border(1.dp, V.Border, RoundedCornerShape(50))
             .press(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
 }
 
@@ -385,4 +400,54 @@ private fun WordsDialog(ad: Ad, onClose: () -> Unit, onSave: (Ad) -> Unit) {
         confirmButton = { TextButton({ onSave(ad.copy(script = v.trim())); onClose() }) { Text("Save", color = V.Pink, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClose) { Text("Cancel", color = V.Ink2) } },
     )
+}
+
+private fun fmtName(f: Fmt) = when (f) { Fmt.VIDEO -> tr("fVideo"); Fmt.POST -> tr("fPost"); Fmt.SQUARE -> tr("fSquare"); Fmt.STORY -> tr("fStory"); Fmt.FLYER -> tr("fFlyer") }
+
+@Composable
+private fun PlainButton(text: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.height(50.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(14.dp)).press(onClick = onClick),
+        contentAlignment = Alignment.Center) { Text(text, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun WordRow(label: String, value: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(V.Surface2).border(1.dp, V.Border, RoundedCornerShape(14.dp))
+        .press(scaleTo = 0.98f, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(label, style = Type.small)
+        Text(value, color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+    }
+}
+
+@Composable
+private fun MenuRow(icon: String, title: String, sub: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).press(scaleTo = 0.98f, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 22.sp, modifier = Modifier.width(40.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            sub?.let { Text(it, style = Type.small) }
+        }
+    }
+}
+
+/** A simple panel that slides up from the bottom, over a dark backdrop. */
+@Composable
+private fun Panel(open: Boolean, onClose: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(open, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { onClose() } })
+    }
+    androidx.compose.animation.AnimatedVisibility(open,
+        enter = androidx.compose.animation.slideInVertically { it }, exit = androidx.compose.animation.slideOutVertically { it },
+        modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color.White)
+                .pointerInput(Unit) { detectTapGestures { } }
+                .navigationBarsPadding().imePadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(V.Border))
+                Spacer(Modifier.height(12.dp))
+                content()
+            }
+        }
+    }
 }

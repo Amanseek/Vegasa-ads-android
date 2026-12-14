@@ -68,8 +68,16 @@ object Catalog {
         return l.drop(s) + l.take(s)
     }
 
-    fun adFrom(i: Idea, fmt: String = "video", pal: Int? = null) =
-        Ad(title = i.title, sub = i.sub, badge = i.badge, pal = pal ?: i.pal, fmt = fmt)
+    fun adFrom(i: Idea, fmt: String = "video", pal: Int? = null, cat: String = Store.state.brand.cat) =
+        Ad(title = i.title, sub = i.sub, badge = i.badge, pal = pal ?: i.pal, fmt = fmt,
+            bg = com.vegasatech.ads.render.Photos.builtIn(cat, Math.floorMod(i.title.hashCode(), 3)))
+
+    /** Words for finding stock photos online, per business type. Tested to return fitting photos. */
+    val PHOTO_Q = mapOf(
+        "shop" to listOf("clothing store", "boutique"), "food" to listOf("indian food", "restaurant"),
+        "hotel" to listOf("hotel room", "hotel"), "salon" to listOf("salon"), "classes" to listOf("classroom", "teacher"),
+        "clinic" to listOf("doctor"), "event" to listOf("wedding", "party"), "any" to listOf("shopping", "store"),
+    )
 
     fun festAd(f: Fest, days: Int) = Ad(
         title = "Happy ${f.name}",

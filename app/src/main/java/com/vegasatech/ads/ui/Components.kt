@@ -350,3 +350,15 @@ fun Empty(icon: String, title: String, sub: String, button: String, onClick: () 
 
 @Composable
 fun Dot(color: Color, size: Dp = 8.dp) = Box(Modifier.size(size).clip(CircleShape).background(color))
+
+/** Dark status-bar icons while this screen is shown (for white screens). */
+@Composable
+fun LightStatusBar() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val win = (view.context as? android.app.Activity)?.window
+        val c = win?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        c?.isAppearanceLightStatusBars = true
+        onDispose { c?.isAppearanceLightStatusBars = false }
+    }
+}

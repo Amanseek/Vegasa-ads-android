@@ -7,6 +7,7 @@ import com.vegasatech.ads.work.Reminders
 class VegasaApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.vegasatech.ads.render.Photos.init(this)
         Store.load(this)
         com.vegasatech.ads.data.Backend.init(this)
         com.vegasatech.ads.data.Billing.init(this)

@@ -37,6 +37,7 @@ object AdRenderer {
         if (path.isEmpty()) return null
         val key = "$path@$maxSide"
         cache.get(key)?.let { return it }
+        if (Photos.isBuiltIn(path)) return Photos.decode(path, maxSide)?.also { cache.put(key, it) }
         val f = File(path)
         if (!f.exists()) return null
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -99,7 +100,9 @@ object AdRenderer {
             p.alpha = 235
             c.drawBitmap(photo, null, RectF((W - iw) / 2 + dx, (H - ih) / 2, (W + iw) / 2 + dx, (H + ih) / 2), p)
             p.alpha = 255
-            p.shader = LinearGradient(0f, H * 0.3f, 0f, H.toFloat(), Color.argb(0, 10, 6, 30), Color.argb(217, 10, 6, 30), Shader.TileMode.CLAMP)
+            // Darker towards the bottom so the words always read well on any photo
+            p.shader = LinearGradient(0f, H * 0.32f, 0f, H.toFloat(), intArrayOf(Color.argb(0, 0, 0, 0), Color.argb(150, 0, 0, 0), Color.argb(215, 0, 0, 0)),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), p)
             p.shader = null
         } else {
@@ -110,47 +113,37 @@ object AdRenderer {
             c.drawCircle(W * 0.70f, H * 0.62f - drift, 110 * k, p)
         }
 
-        // Header: logo + business name
-        var lx = 70 * k
-        photo(s.brand.logo, 400)?.let { lg ->
-            c.save()
-            val path = Path().apply { addCircle(118 * k, 100 * k, 48 * k, Path.Direction.CW) }
-            c.clipPath(path)
-            c.drawBitmap(lg, null, RectF(70 * k, 52 * k, 166 * k, 148 * k), p)
-            c.restore()
-            lx = 190 * k
-        }
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        tp.color = Color.WHITE; tp.typeface = face(800); tp.textSize = 42 * k
-        val name = (s.brand.name.ifBlank { "Your Business" }).uppercase().take(26)
-        c.drawText(ellipsize(name, tp, W - lx - 60 * k), lx, 116 * k, tp)
+        val ink = Color.rgb(0x15, 0x13, 0x1C)
 
-        // Sticker / badge
-        if (ad.badge.isNotBlank()) {
-            val pop = if (anim) springIn(((t - 0.12f) / 0.18f).coerceIn(0f, 1f)) else 1f
-            if (pop > 0f) {
+        // Business name in a white pill, top left (with the logo if there is one)
+        run {
+            val name = s.brand.name.ifBlank { "Your Business" }.take(30)
+            tp.typeface = face(800); tp.textSize = 38 * k; tp.color = ink
+            val logo = photo(s.brand.logo, 400)
+            val pad = 30 * k; val ph = 84 * k; val x0 = 60 * k; val y0 = 60 * k
+            val logoW = if (logo != null) 64 * k + 14 * k else 0f
+            val tw = minOf(tp.measureText(name), W - 2 * x0 - 2 * pad - logoW)
+            p.color = Color.argb(240, 255, 255, 255)
+            c.drawRoundRect(RectF(x0, y0, x0 + pad * 2 + logoW + tw, y0 + ph), 24 * k, 24 * k, p)
+            if (logo != null) {
                 c.save()
-                c.translate(W - 210 * k, 260 * k)
-                c.rotate(7f)
-                c.scale(pop, pop)
-                tp.typeface = face(900); tp.textSize = 52 * k
-                val bw = max(240 * k, tp.measureText(ad.badge) + 70 * k)
-                p.color = Color.rgb(0xFF, 0xD5, 0x4F)
-                p.setShadowLayer(18 * k, 0f, 8 * k, Color.argb(70, 0, 0, 0))
-                c.drawRoundRect(RectF(-bw / 2, -55 * k, bw / 2, 55 * k), 26 * k, 26 * k, p)
-                p.clearShadowLayer()
-                tp.color = Color.rgb(0x4A, 0x2C, 0x00); tp.textAlign = Paint.Align.CENTER
-                c.drawText(ad.badge, 0f, 18 * k, tp)
-                tp.textAlign = Paint.Align.LEFT
+                c.clipPath(Path().apply { addCircle(x0 + pad + 32 * k, y0 + ph / 2, 32 * k, Path.Direction.CW) })
+                c.drawBitmap(logo, null, RectF(x0 + pad, y0 + ph / 2 - 32 * k, x0 + pad + 64 * k, y0 + ph / 2 + 32 * k), p)
                 c.restore()
             }
+            c.drawText(ellipsize(name, tp, tw + 1), x0 + pad + logoW, y0 + ph / 2 + 13 * k, tp)
         }
 
-        // Big line (title), wraps up to 3 lines and shrinks if still too long
-        val titleIn = if (anim) ease(((t - 0.02f) / 0.2f).coerceIn(0f, 1f)) else 1f
-        tp.color = Color.WHITE; tp.typeface = face(900)
+        // Layout from the bottom up: button, small line, big line, sticker
+        val left = 70 * k
+        val ctaH = 104 * k
+        val ctaCy = H - 190 * k
+        tp.typeface = face(600); tp.textSize = 46 * k
+        val subBase = ctaCy - ctaH / 2 - 52 * k
+        tp.typeface = face(900)
         val maxW = (W - 140 * k).toInt()
-        var fs = 118 * k * ad.size
+        var fs = 120 * k * ad.size
         val maxLines = if (H < W * 1.1f) 2 else 3
         var layout: StaticLayout
         while (true) {
@@ -159,12 +152,34 @@ object AdRenderer {
             if (layout.lineCount <= maxLines || fs < 50 * k) break
             fs *= 0.9f
         }
-        val bottomBlock = H - 430 * k
-        val top = bottomBlock - layout.height + fs * 0.25f
+        val titleBottom = subBase - 46 * k - 26 * k
+        val top = titleBottom - layout.height
+
+        // Sticker: pink tag above the big line
+        if (ad.badge.isNotBlank()) {
+            val pop = if (anim) springIn(((t - 0.12f) / 0.18f).coerceIn(0f, 1f)) else 1f
+            if (pop > 0f) {
+                tp.typeface = face(900); tp.textSize = 46 * k
+                val bw = tp.measureText(ad.badge) + 44 * k; val bh = 76 * k
+                val cy = top - 30 * k - bh / 2
+                c.save()
+                c.translate(left + bw / 2, cy); c.scale(pop, pop)
+                p.color = Color.rgb(0xFF, 0x3D, 0x8B)
+                c.drawRoundRect(RectF(-bw / 2, -bh / 2, bw / 2, bh / 2), 16 * k, 16 * k, p)
+                tp.color = Color.WHITE; tp.textAlign = Paint.Align.CENTER
+                c.drawText(ad.badge, 0f, 16 * k, tp)
+                tp.textAlign = Paint.Align.LEFT
+                c.restore()
+            }
+        }
+
+        // Big line
+        val titleIn = if (anim) ease(((t - 0.02f) / 0.2f).coerceIn(0f, 1f)) else 1f
+        tp.color = Color.WHITE; tp.typeface = face(900); tp.textSize = fs
         c.save()
-        c.translate(70 * k + (1 - titleIn) * -80 * k, top + (1 - titleIn) * 40 * k)
+        c.translate(left + (1 - titleIn) * -80 * k, top + (1 - titleIn) * 40 * k)
         tp.alpha = (255 * titleIn).toInt()
-        tp.setShadowLayer(20 * k, 0f, 6 * k, Color.argb(64, 0, 0, 0))
+        tp.setShadowLayer(20 * k, 0f, 6 * k, Color.argb(70, 0, 0, 0))
         layout.draw(c)
         tp.clearShadowLayer()
         c.restore()
@@ -173,25 +188,28 @@ object AdRenderer {
         // Small line + city
         val subIn = if (anim) ease(((t - 0.18f) / 0.2f).coerceIn(0f, 1f)) else 1f
         tp.typeface = face(600); tp.textSize = 46 * k
-        tp.color = Color.argb((235 * subIn).toInt(), 255, 255, 255)
+        tp.color = Color.argb((240 * subIn).toInt(), 255, 255, 255)
         val sub = ad.sub + if (s.brand.city.isNotBlank()) " · " + s.brand.city else ""
-        c.drawText(ellipsize(sub, tp, W - 140 * k), 70 * k, H - 340 * k + (1 - subIn) * 30 * k, tp)
+        c.drawText(ellipsize(sub, tp, W - 140 * k), left, subBase + (1 - subIn) * 30 * k, tp)
 
-        // WhatsApp button (gentle pulse in video)
+        // WhatsApp button: white pill with a green dot (gentle pulse in video)
         val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(z * 6.283f * 5).toFloat() * (if (t > 0.6f) 1f else 0f) else 1f
         val btnIn = if (anim) ease(((t - 0.3f) / 0.2f).coerceIn(0f, 1f)) else 1f
         if (btnIn > 0f) {
+            tp.typeface = face(800); tp.textSize = 44 * k; tp.color = ink
+            val label = ellipsize(if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp", tp, W - 300 * k)
+            val bw = tp.measureText(label) + 140 * k
             c.save()
-            val cx = W / 2f; val cy = H - 210 * k
-            c.translate(cx, cy + (1 - btnIn) * 60 * k); c.scale(pulse, pulse)
+            c.translate(left, ctaCy + (1 - btnIn) * 60 * k)
+            c.scale(pulse, pulse, bw / 2, 0f)
+            p.color = Color.WHITE; p.alpha = (255 * btnIn).toInt()
+            c.drawRoundRect(RectF(0f, -ctaH / 2, bw, ctaH / 2), ctaH / 2, ctaH / 2, p)
             p.color = Color.rgb(0x25, 0xD3, 0x66); p.alpha = (255 * btnIn).toInt()
-            c.drawRoundRect(RectF(-(W - 140 * k) / 2, -60 * k, (W - 140 * k) / 2, 60 * k), 32 * k, 32 * k, p)
+            c.drawCircle(56 * k, 0f, 22 * k, p)
             p.alpha = 255
-            tp.typeface = face(900); tp.textSize = 50 * k; tp.color = Color.rgb(0x06, 0x3B, 0x1E)
-            tp.textAlign = Paint.Align.CENTER
-            val label = if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp"
-            c.drawText(ellipsize(label, tp, W - 200 * k), 0f, 18 * k, tp)
-            tp.textAlign = Paint.Align.LEFT
+            tp.alpha = (255 * btnIn).toInt()
+            c.drawText(label, 100 * k, 15 * k, tp)
+            tp.alpha = 255
             c.restore()
         }
 
