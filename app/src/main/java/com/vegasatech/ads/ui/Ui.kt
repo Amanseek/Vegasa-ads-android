@@ -161,11 +161,11 @@ object Ui {
                 }
                 exportMsg = "Recording the voice…"
                 voice = Sound.readWav(Backend.voice(ctx, ad.script, ad.voiceWho, s.lang))
-            }.onFailure { toast("Couldn't add the voice this time. Making the video without it.") }
+            }.onFailure { android.util.Log.e("VegasaAds", "voice failed", it); toast("Couldn't add the voice this time. Making the video without it.") }
             if (ad.music.isNotBlank()) runCatching {
                 exportMsg = "Adding the music…"
                 music = Sound.decode(Backend.music(ctx, ad.music))
-            }.onFailure { toast("Couldn't get the music this time. Making the video without it.") }
+            }.onFailure { android.util.Log.e("VegasaAds", "music failed", it); toast("Couldn't get the music this time. Making the video without it.") }
         }
         exportMsg = "Making your video…"
         val v = voice; val m = music
@@ -173,9 +173,10 @@ object Ui {
         val out = Media.videoFile(ctx, ad)
         val ok = withContext(Dispatchers.Default) {
             runCatching {
-                val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, seconds)) }.getOrNull() else null
+                val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, seconds)) }
+                    .onFailure { android.util.Log.e("VegasaAds", "sound mix failed", it) }.getOrNull() else null
                 VideoExporter.export(ad, s, out, seconds, audio) { p -> scope.launch { exporting = p } }
-            }.isSuccess
+            }.onFailure { android.util.Log.e("VegasaAds", "video failed", it) }.isSuccess
         }
         exporting = null; exportMsg = ""
         return if (ok && out.length() > 0) out else null

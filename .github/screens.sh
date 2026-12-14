@@ -62,8 +62,8 @@ open make; sleep 45; cap $OUT/make-done.png
 
 # Real video test: voice + music + picture, saved to the gallery, then pulled back for checking
 open export; sleep 30; cap $OUT/export-progress.png; sleep 120
-adb shell ls -la "/sdcard/Movies/Vegasa Ads/" || true
-for f in $(adb shell ls "/sdcard/Movies/Vegasa\ Ads/" 2>/dev/null | tr -d '\r'); do adb pull "/sdcard/Movies/Vegasa Ads/$f" "$OUT/exported.mp4"; done
+adb exec-out run-as $P sh -c 'cat cache/share/*.mp4' > $OUT/exported.mp4 || true
+adb logcat -d -s VegasaAds > $OUT/vegasa-log.txt 2>&1
 cap $OUT/export-done.png
 
 open onboarding; sleep 4
