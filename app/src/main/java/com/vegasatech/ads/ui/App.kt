@@ -133,6 +133,9 @@ fun Root() {
                             Route.Festivals -> FestivalsScreen()
                             Route.Privacy -> LegalScreen(privacy = true)
                             Route.Terms -> LegalScreen(privacy = false)
+                            is Route.Make -> MakeScreen(r.text)
+                            is Route.Ready -> ReadyScreen(r.id)
+                            is Route.Post -> PostScreen(r.id)
                             null -> {}
                         }
                     }
@@ -162,15 +165,7 @@ private fun BottomBar(modifier: Modifier) {
         ) {
             BarItem(Icons.Rounded.Home, "Home", Ui.tab == 0) { Ui.tab = 0 }
             Spacer(Modifier.width(10.dp))
-            val spin by animateFloatAsState(if (Ui.sheet == Sheet.Type) 45f else 0f, spring(dampingRatio = 0.5f), label = "fab")
-            val glow = rememberInfiniteTransition(label = "glow")
-            val g by glow.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "g")
-            Box(
-                Modifier.size(52.dp).shadow((14 * g).dp, CircleShape, ambientColor = V.Pink, spotColor = V.Pink)
-                    .clip(CircleShape).background(AiBrush)
-                    .press(scaleTo = 0.88f) { Ui.sheet = if (Ui.sheet == Sheet.Type) Sheet.None else Sheet.Type },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.AutoAwesome, "Make with AI", tint = Color.White, modifier = Modifier.size(26.dp).rotate(spin)) }
+            CreatePill()
             Spacer(Modifier.width(10.dp))
             BarItem(Icons.Rounded.Collections, "My ads", Ui.tab == 1) { Ui.tab = 1 }
         }

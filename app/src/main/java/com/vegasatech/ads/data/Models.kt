@@ -57,6 +57,7 @@ data class Ad(
     val points: String = "",        // list lines (what's included, menu items), "|"-separated
     val quote: String = "",         // a customer's line for the review design
     val accent: String = "",        // one small word above the big line (e.g. Celebrate)
+    val why: String = "",           // the AI's reason for this ad, in plain words (shown on "Your ad, ready")
 ) {
     val pointList: List<String> get() = points.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject()
@@ -66,7 +67,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
-        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -80,7 +81,7 @@ data class Ad(
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
-            quote = o.optString("quote"), accent = o.optString("accent"),
+            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"),
         )
     }
 }

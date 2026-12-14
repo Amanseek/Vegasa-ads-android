@@ -78,7 +78,7 @@ object Catalog {
             else -> "big"
         }
         return Ad(title = i.title, sub = i.sub, badge = i.badge, pal = pal ?: i.pal, fmt = fmt, tpl = tpl, tpls = "$tpl|big|split|minimal",
-            bg = com.vegasatech.ads.render.Photos.builtIn(cat, Math.floorMod(i.title.hashCode(), 8)))
+            bg = com.vegasatech.ads.render.Photos.builtInIfFits(cat, Math.floorMod(i.title.hashCode(), 8)))
     }
 
     /** Words for finding stock photos online, per business type. Tested to return fitting photos. */

@@ -81,7 +81,8 @@ fun Sheets() {
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
             when (sheet) {
-                Sheet.Type -> TypeSheet()
+                Sheet.Type -> CreateSheet()
+                Sheet.Size -> SizeSheet()
                 Sheet.Voice -> VoiceSheet()
                 Sheet.Schedule -> ScheduleSheet()
                 Sheet.Lang -> LangSheet()
@@ -98,47 +99,6 @@ private fun SheetHead(title: String, sub: String) {
     Text(title, style = Type.h1.copy(fontSize = 24.sp))
     Text(sub, style = Type.body)
     Spacer(Modifier.height(16.dp))
-}
-
-@Composable
-private fun TypeSheet() {
-    SheetHead(tr("whatMake"), tr("whatMakeS"))
-    val rows = listOf(
-        Triple(Fmt.VIDEO, tr("fVideo"), tr("fVideoS")),
-        Triple(Fmt.POST, tr("fPost"), tr("fPostS")),
-        Triple(Fmt.SQUARE, tr("fSquare"), tr("fSquareS")),
-        Triple(Fmt.STORY, tr("fStory"), tr("fStoryS")),
-        Triple(Fmt.FLYER, tr("fFlyer"), tr("fFlyerS")),
-    )
-    rows.forEach { (f, name, sub) ->
-        val best = f == Fmt.VIDEO
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 5.dp)
-                .shadow(if (best) 10.dp else 3.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink)
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (best) Brush.linearGradient(listOf(Color(0xFFFFF0F7), Color(0xFFF1EBFF))) else Brush.linearGradient(listOf(Color.White, Color.White)))
-                .border(if (best) 2.dp else 1.dp, if (best) V.Pink else V.Line, RoundedCornerShape(20.dp))
-                .press(scaleTo = 0.97f) { Ui.startWithFormat(f) }
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon3D(f.icon, 46.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, style = Type.h3)
-                    if (best) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(tr("best"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(V.ctaBrush()).padding(horizontal = 6.dp, vertical = 2.dp))
-                    }
-                }
-                Text(sub, style = Type.small)
-                Text(f.sizeLabel, style = Type.small.copy(fontSize = 11.sp, color = V.Purple))
-            }
-            Text("›", fontSize = 26.sp, color = V.Muted)
-        }
-    }
 }
 
 @Composable
@@ -259,7 +219,7 @@ fun LangGrid(onPicked: () -> Unit = {}) {
 @Composable
 private fun ScheduleSheet() {
     val ctx = LocalContext.current
-    val id = (Ui.route as? Route.Editor)?.id
+    val id = when (val r = Ui.route) { is Route.Editor -> r.id; is Route.Post -> r.id; is Route.Ready -> r.id; else -> null }
     val ad: Ad? = id?.let { Store.ad(it) }
     if (ad == null) { Text("Open an ad first.", style = Type.body); return }
     SheetHead(tr("schedH"), tr("schedS"))
@@ -316,7 +276,7 @@ private fun ScheduleSheet() {
 @Composable
 private fun MusicSheet() {
     val ctx = LocalContext.current
-    val id = (Ui.route as? Route.Editor)?.id
+    val id = when (val r = Ui.route) { is Route.Editor -> r.id; is Route.Post -> r.id; is Route.Ready -> r.id; else -> null }
     val ad = id?.let { Store.ad(it) } ?: return
     SheetHead("Music", "Plays softly under the voice. Made for Vegasa Ads, so it's safe to post anywhere.")
     var loading by remember { mutableStateOf("") }

@@ -219,7 +219,7 @@ fun IdeasScreen() {
                     asking = false
                     r.onSuccess { ideas ->
                         val pal = if (st.theme != null) -1 else null
-                        val ads = ideas.mapIndexed { i, x -> Backend.toAd(x, "video", pal ?: (i % Catalog.PAL.size), st.brand.phone).copy(bg = com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, i)) }
+                        val ads = ideas.mapIndexed { i, x -> Backend.toAd(x, "video", pal ?: (i % Catalog.PAL.size), st.brand.phone).copy(bg = com.vegasatech.ads.render.Photos.builtInIfFits(st.brand.cat, i)) }
                         Store.update { it.copy(aiIdeas = (ads + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
                         Ui.toast("${ads.size} fresh ideas for you ✨")
                     }.onFailure { Ui.toast(it.message ?: "Couldn't reach the AI. Please try again.") }

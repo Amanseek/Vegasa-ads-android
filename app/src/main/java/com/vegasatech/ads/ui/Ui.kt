@@ -31,9 +31,15 @@ sealed interface Route {
     data object Festivals : Route
     data object Privacy : Route
     data object Terms : Route
+    /** "Have a photo?" then AI pictures, for what they asked for in [text]. */
+    data class Make(val text: String) : Route
+    /** "Your ad, ready": the new ad with the AI's design and other designs to try. */
+    data class Ready(val id: String) : Route
+    /** "Where will you post it?" */
+    data class Post(val id: String) : Route
 }
 
-enum class Sheet { None, Type, Voice, Schedule, Lang, Snap, Music }
+enum class Sheet { None, Type, Size, Voice, Schedule, Lang, Snap, Music }
 
 /** Everything the screens share: where we are, sheets, overlays, toasts. */
 object Ui {
@@ -110,9 +116,15 @@ object Ui {
             Store.keep(ad)
             makingSteps = emptyList()
             makingPhoto = null
-            revealId = ad.id
-            confetti++
+            openReady(ad.id)
         }
+    }
+
+    /** The new ad is made: show "Your ad, ready" (the Make steps before it are no longer needed). */
+    fun openReady(id: String) {
+        stack.removeAll { it is Route.Make || it is Route.Ready }
+        go(Route.Ready(id))
+        confetti++
     }
 
     fun startWithFormat(fmt: Fmt) { nextFmt = fmt.key; makeWithAi(fmt.key, null) }
@@ -137,9 +149,12 @@ object Ui {
             val res = job.await()
             val ad = res.getOrNull()?.let { ideas ->
                 val pal = brandPal ?: (0 until Catalog.PAL.size).random()
-                val list = ideas.mapIndexed { n, it -> Backend.toAd(it, fmt, pal, st.brand.phone).copy(
-                    bg = com.vegasatech.ads.render.Photos.forSeason(it.season, n)
-                        ?: if (n == 0) com.vegasatech.ads.render.Photos.next(st.brand.cat) else com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, n + 3)) }
+                val ctx = com.vegasatech.ads.render.Photos.context()
+                // Photos that match each idea, found side by side while the "making" steps play
+                val pics = withContext(Dispatchers.IO) {
+                    ideas.mapIndexed { n, it -> async { if (n == 0 && photo != null) photo else pictureFor(ctx, it, n) } }.map { it.await() }
+                }
+                val list = ideas.mapIndexed { n, it -> Backend.toAd(it, fmt, pal, st.brand.phone).copy(bg = pics[n]) }
                 Store.update { it.copy(aiIdeas = (list.drop(1) + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
                 list.first()
             } ?: run {
@@ -150,7 +165,7 @@ object Ui {
             val final = if (photo != null) ad.copy(bg = photo) else ad
             Store.keep(final)
             makingSteps = emptyList(); makingPhoto = null
-            revealId = final.id; confetti++
+            openReady(final.id)
         }
     }
 
@@ -191,11 +206,53 @@ object Ui {
 
     // ---- Home ----
     var demo = false   // screenshot build: no network calls on their own
+    var demoMakePick = false
     var ideasBusy by mutableStateOf(false)
     var aiLeft by mutableStateOf<Pair<Int, Int>?>(null)       // (used, max) AI ads today
     var story by mutableStateOf<Pair<String, List<Ad>>?>(null)  // open story: title and its ads
 
-    fun refreshUsage() { scope.launch { aiLeft = withContext(Dispatchers.IO) { Backend.usage() } ?: aiLeft } }
+    /**
+     * The photo for an AI idea, everywhere in the app: their own photo, else a photo of what the idea is
+     * about (the AI's first picture words, then what they sell), else a festival photo for festival ideas,
+     * else a built-in photo only if it fits this business, else no photo (the design's colours).
+     */
+    fun pictureFor(ctx: Context, idea: Backend.AiIdea?, n: Int, own: String? = null): String {
+        if (!own.isNullOrBlank()) return own
+        val st = Store.state
+        val sells = st.brand.sellList
+        val words = listOfNotNull(idea?.mood?.firstOrNull(), sells.getOrNull(n % maxOf(1, sells.size))).filter { it.isNotBlank() }.distinct()
+        for (w in words) runCatching { Backend.photoFor(ctx, w, tall = true, n = n) }.getOrNull()?.let { return it }
+        idea?.let { com.vegasatech.ads.render.Photos.forSeason(it.season, n) }?.let { return it }
+        return com.vegasatech.ads.render.Photos.builtInIfFits(st.brand.cat, n)
+    }
+
+    var picsLeft by mutableStateOf<Pair<Int, Int>?>(null)     // (used, max) AI pictures today
+    fun refreshUsage() {
+        scope.launch {
+            val u = withContext(Dispatchers.IO) { Backend.usage() } ?: return@launch
+            aiLeft = u.ideas; picsLeft = u.pics
+        }
+    }
+
+    // ---- Create ----
+    var createText = ""                                  // words to start the Create box with
+    var createFocus by mutableStateOf(false)             // flip to put the cursor in the Create box
+    var createListen = false                             // open Create already listening (Home's mic)
+    var sizeChosen by mutableStateOf(false)              // false: the AI picks the size
+
+    /** They said what they want: next, "Have a photo?" (their own, or AI makes 3). */
+    fun startMake(text: String) {
+        sheet = Sheet.None
+        createText = ""
+        go(Route.Make(text))
+    }
+
+    /** Their own photo: AI reads it and makes the ad. */
+    fun photoToAd(path: String, words: String? = null) {
+        sheet = Sheet.None
+        makingPhoto = path
+        makeWithAi(nextFmt, own = words, photo = path, firstStep = "Looking at your photo…")
+    }
 
     /**
      * Fresh ad ideas written by the AI for this business, each with a photo that matches it
@@ -213,11 +270,7 @@ object Ui {
                 val ads = withContext(Dispatchers.IO) {
                     ideas.mapIndexed { i, x ->
                         val ad = Backend.toAd(x, "post", pal ?: (i % Catalog.PAL.size), st.brand.phone)
-                        val words = x.mood.take(2).joinToString(" ").ifBlank { sells.getOrNull(i % maxOf(1, sells.size)) ?: "" }
-                        val photo = firstPhoto.takeIf { i == 0 && !more }
-                            ?: runCatching { Backend.photoFor(ctx, words, tall = true, n = i) }.getOrNull()
-                            ?: sells.getOrNull(i % maxOf(1, sells.size))?.let { runCatching { Backend.photoFor(ctx, it, tall = true, n = i) }.getOrNull() }
-                            ?: com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, i)
+                        val photo = firstPhoto.takeIf { i == 0 && !more } ?: pictureFor(ctx, x, i)
                         ad.copy(bg = photo)
                     }
                 }
@@ -231,7 +284,7 @@ object Ui {
     }
 
     /** Share as picture, or as an MP4 (with voice and music) for video ads. */
-    fun share(ctx: Context, ad: Ad, whatsApp: Boolean = true, instagram: Boolean = false) {
+    fun share(ctx: Context, ad: Ad, whatsApp: Boolean = true, instagram: Boolean = false, facebook: Boolean = false) {
         if (exporting != null) return
         scope.launch {
             val s = Store.state
@@ -243,7 +296,7 @@ object Ui {
             } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
             val latest = Store.ad(ad.id) ?: ad
             val text = latest.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
-            if (Media.share(ctx, file, text, whatsApp, instagram)) Store.keep(latest.copy(status = "shared"))
+            if (Media.share(ctx, file, text, whatsApp, instagram, facebook)) Store.keep(latest.copy(status = "shared"))
             else toast("No app found to share with.")
         }
     }

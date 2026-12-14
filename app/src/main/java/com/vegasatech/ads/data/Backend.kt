@@ -112,6 +112,7 @@ object Backend {
         val title: String, val big: String, val small: String, val badge: String, val cta: String,
         val mood: List<String>, val season: String, val caption: String, val hashtags: List<String>,
         val points: List<String> = emptyList(), val quote: String = "", val accent: String = "", val templates: List<String> = emptyList(),
+        val why: String = "",
     )
 
     private fun about(b: Brand, extra: String): String = listOf(
@@ -139,7 +140,7 @@ object Backend {
                 mood = x.optJSONArray("mood").strings(), season = x.optString("season", "none"),
                 caption = x.optString("caption"), hashtags = x.optJSONArray("hashtags").strings(),
                 points = x.optJSONArray("points").strings(), quote = x.optString("quote"), accent = x.optString("accent"),
-                templates = x.optJSONArray("templates").strings(),
+                templates = x.optJSONArray("templates").strings(), why = x.optString("why"),
             )
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI didn't come up with ideas this time. Please try again.") }
     }
@@ -154,6 +155,7 @@ object Backend {
         points = i.points.take(6).joinToString("|") { it.replace("|", "/") }, quote = i.quote.take(140), accent = i.accent.take(16),
         tpls = com.vegasatech.ads.render.Designs.fromWebsite(i.templates).joinToString("|"),
         tpl = com.vegasatech.ads.render.Designs.fromWebsite(i.templates).firstOrNull() ?: "big",
+        why = i.why.take(140),
     )
 
     /** Picks background music that suits the idea. */
@@ -213,6 +215,17 @@ object Backend {
         return savePicture(ctx, get(src, 60))
     }
 
+    /**
+     * One real-looking AI photo of what they sell, in one [look] (dark, wood, life, studio, festive).
+     * Each call is one AI picture from the day's allowance. Returns the saved photo path.
+     */
+    fun aiProduct(ctx: Context, subject: String, look: String, season: String, n: Int): String {
+        val body = JSONObject().put("style", "product").put("subject", subject.take(80)).put("look", look).put("season", season.ifBlank { "none" }).put("n", n)
+        val src = JSONObject(String(postJson("/ads/aibg", body, 120))).optString("src")
+        if (src.isBlank()) throw Problem("We couldn't make a picture just now. Please try again.")
+        return savePicture(ctx, get(src, 60))
+    }
+
     /** Better light, colour and sharpness for the owner's own photo. Nothing is added or removed. */
     fun improvePhoto(ctx: Context, path: String): String {
         val b = AdRenderer.photo(path, 1280) ?: throw Problem("Couldn't open that photo.")
@@ -224,10 +237,12 @@ object Backend {
     }
 
     /** A free stock photo (Pixabay, through our server) for this business type. [n] picks a different one each time. */
-    /** AI ads left today on this phone: (used, max). Null if the server can't be reached. */
-    fun usage(): Pair<Int, Int>? = runCatching {
-        val o = JSONObject(String(get("/ads/usage", 15))).getJSONObject("ideas")
-        o.optInt("used") to o.optInt("max", 5)
+    /** Today's AI on this phone: (used, max) for AI ads and for AI pictures. Null if the server can't be reached. */
+    data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>)
+    fun usage(): Usage? = runCatching {
+        val o = JSONObject(String(get("/ads/usage", 15)))
+        val i = o.getJSONObject("ideas"); val p = o.getJSONObject("pics")
+        Usage(i.optInt("used") to i.optInt("max", 5), p.optInt("used") to p.optInt("max", 5))
     }.getOrNull()
 
     /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */

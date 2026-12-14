@@ -17,6 +17,8 @@ import kotlin.math.max
 object Photos {
     private lateinit var app: Context
     fun init(ctx: Context) { app = ctx.applicationContext }
+    /** The app context (for downloads from places without a screen). */
+    fun context(): Context = app
 
     private val RES = mapOf(
         "fest_india_0" to R.drawable.fest_india_0,
@@ -98,6 +100,19 @@ object Photos {
     /** How many built-in photos a business type has. */
     fun count(cat: String): Int = RES.keys.count { it.startsWith("stock_${type(cat)}_") }
     fun builtIn(cat: String, n: Int) = "res:stock_${type(cat)}_${Math.floorMod(n, count(cat))}"
+    /**
+     * Do the built-in photos of this business type fit this business? The shop photos are all clothes,
+     * so a watch or phone shop must never get them.
+     */
+    fun fits(cat: String): Boolean {
+        if (type(cat) != "shop") return true
+        val b = com.vegasatech.ads.data.Store.state.brand
+        val words = (b.type + " " + b.sells + " " + b.name).lowercase()
+        return words.isBlank() || CLOTHES.containsMatchIn(words)
+    }
+    private val CLOTHES = Regex("cloth|kapd|suit|saree|sari|kurt|lehenga|dress|garment|boutique|textile|shirt|jeans|readymade|apparel|wear")
+    /** A built-in photo if it fits the business, otherwise "" (the design's own colours). */
+    fun builtInIfFits(cat: String, n: Int): String = if (fits(cat)) builtIn(cat, n) else ""
     /** All built-in photos of a business type, for the photo picker. */
     fun all(cat: String): List<String> = (0 until count(cat)).map { builtIn(cat, it) }
     /** Festival photo (Fest.icon is the key: xmas, newyear, lohri, india, valentine, women). */
@@ -137,12 +152,15 @@ object Photos {
     fun another(current: String, cat: String, fmt: String): String {
         val t = type(cat)
         val m = Regex("res:stock_${t}_(\\d)").find(current)
-        if (m != null && m.groupValues[1].toInt() < count(t) - 1) return builtIn(t, m.groupValues[1].toInt() + 1)
-        if (current.isEmpty()) return builtIn(t, 0)
+        if (m != null && fits(cat) && m.groupValues[1].toInt() < count(t) - 1) return builtIn(t, m.groupValues[1].toInt() + 1)
+        if (current.isEmpty() && fits(cat)) return builtIn(t, 0)
         val k = "web_$t"
         val n = prefs.getInt(k, 0)
         prefs.edit().putInt(k, n + 1).apply()
         val tall = Fmt.of(fmt).h > Fmt.of(fmt).w * 1.1f
+        val sells = com.vegasatech.ads.data.Store.state.brand.sellList
+        if (sells.isNotEmpty()) runCatching { Backend.photoFor(app, sells[n % sells.size], tall, n / sells.size) }.getOrNull()?.let { return it }
+        if (!fits(cat)) return current
         return runCatching { Backend.webPhoto(app, t, tall, n) }.getOrNull() ?: builtIn(t, 0)
     }
 }

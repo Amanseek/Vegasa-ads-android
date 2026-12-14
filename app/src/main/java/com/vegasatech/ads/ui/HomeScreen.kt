@@ -86,10 +86,10 @@ private val IG = Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E
 private val WA = Color(0xFF1FAF54)
 
 /** The day's ads: what the AI wrote for this business, or ready ideas until it has. */
-private fun todaysAds(): List<Ad> {
+fun todaysAds(): List<Ad> {
     val s = Store.state
     return s.aiIdeas.ifEmpty {
-        Catalog.ideasFor(s.brand.cat, s.ideaShift).mapIndexed { i, it -> Catalog.adFrom(it, "post").copy(bg = Photos.builtIn(s.brand.cat, i)) }
+        Catalog.ideasFor(s.brand.cat, s.ideaShift).mapIndexed { i, it -> Catalog.adFrom(it, "post").copy(bg = Photos.builtInIfFits(s.brand.cat, i)) }
     }
 }
 
@@ -290,7 +290,7 @@ private fun AskBar() {
         Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text("Ask AI to make anything…", color = V.Muted, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        Box(Modifier.size(46.dp).clip(CircleShape).background(V.Ink).press { Ui.sheet = Sheet.Voice }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(46.dp).clip(CircleShape).background(V.Ink).press { Ui.createListen = true; Ui.createFocus = !Ui.createFocus; Ui.sheet = Sheet.Type }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp))
         }
     }
