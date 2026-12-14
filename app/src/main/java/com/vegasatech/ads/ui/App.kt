@@ -103,6 +103,8 @@ fun Root() {
                         else -> BrandScreen()
                     }
                 }
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp)
+                    .background(Brush.verticalGradient(listOf(V.Bg.copy(alpha = 0f), V.Bg.copy(alpha = 0.92f), V.Bg))))
                 BottomBar(Modifier.align(Alignment.BottomCenter))
             }
             AnimatedVisibility(

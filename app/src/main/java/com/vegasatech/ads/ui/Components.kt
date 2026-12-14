@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vegasatech.ads.R
+import androidx.compose.material.icons.rounded.PlayArrow
 import com.vegasatech.ads.data.Ad
 import com.vegasatech.ads.data.Fmt
 import com.vegasatech.ads.data.Store
@@ -179,7 +180,7 @@ fun GradientButton(text: String, modifier: Modifier = Modifier, brush: Brush = V
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Icon3D(icon, 26.dp); Spacer(Modifier.width(8.dp)) }
-            Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Jakarta)
         }
     }
 }
@@ -204,20 +205,23 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, icon: String? = null
     }
 }
 
-/** A live preview of an ad, drawn off the main thread. */
+/** A live preview of an ad, drawn off the main thread. Video ads get a play button in the middle. */
 @Composable
-fun AdPreview(ad: Ad, modifier: Modifier = Modifier, scale: Float = 0.4f, corner: Dp = 18.dp) {
+fun AdPreview(ad: Ad, modifier: Modifier = Modifier, scale: Float = 0.4f, corner: Dp = 18.dp, showKind: Boolean = true) {
     val s = Store.state
     val f = Fmt.of(ad.fmt)
     val bmp by produceState<Bitmap?>(null, ad, s.brand, s.plan, s.theme, scale) {
         value = withContext(Dispatchers.Default) { runCatching { AdRenderer.render(ad, s, scale) }.getOrNull() }
     }
-    Box(modifier.aspectRatio(f.w / f.h.toFloat()).clip(RoundedCornerShape(corner)).background(Brush.linearGradient(listOf(V.Pink.copy(alpha = 0.4f), V.Purple.copy(alpha = 0.4f))))) {
+    Box(modifier.aspectRatio(f.w / f.h.toFloat()).clip(RoundedCornerShape(corner)).background(Brush.linearGradient(listOf(V.Pink.copy(alpha = 0.35f), V.Purple.copy(alpha = 0.35f))))) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        if (ad.fmt == "video") {
-            Box(Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 7.dp, vertical = 3.dp)) {
-                Text("▶ Video", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
+        if (showKind && ad.fmt == "video") {
+            Box(
+                Modifier.align(androidx.compose.ui.BiasAlignment(0f, -0.22f)).fillMaxWidth(0.2f).aspectRatio(1f)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.28f))
+                    .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, "Video", tint = Color.White, modifier = Modifier.fillMaxSize(0.62f)) }
         }
     }
 }

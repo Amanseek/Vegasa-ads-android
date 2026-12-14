@@ -59,14 +59,11 @@ import java.util.Locale
 /** Coloured page header used by My ads, Ideas and Brand. */
 @Composable
 fun PageHero(icon: String, title: String, sub: String, extra: @Composable () -> Unit = {}) {
-    val shine = shineOffset()
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).background(V.heroBrush())) {
-        Box(Modifier.matchParentSize().background(Brush.linearGradient(
-            listOf(Color.Transparent, Color.White.copy(alpha = 0.15f), Color.Transparent),
-            start = Offset(shine * 1200f, 0f), end = Offset(shine * 1200f + 500f, 900f))))
-        Icon3D(icon, 96.dp, Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 14.dp))
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
+        Mesh(Modifier.matchParentSize())
+        Icon3D(icon, 92.dp, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp).floaty(0, 6f, 8f))
         Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 22.dp)) {
-            Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
             Text(sub, color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.72f))
             Spacer(Modifier.height(14.dp))
             extra()
@@ -159,8 +156,7 @@ private fun GlassStat(n: Int, label: String, modifier: Modifier) {
     LaunchedEffect(Unit) { start = true }
     val shown by animateIntAsState(if (start) n else 0, tween(900), label = "count")
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f))
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(vertical = 12.dp),
+        modifier.glass(18.dp).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("$shown", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)

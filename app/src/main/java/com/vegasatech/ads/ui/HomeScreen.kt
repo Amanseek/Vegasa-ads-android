@@ -105,71 +105,58 @@ fun HomeScreen() {
 @Composable
 private fun Hero() {
     val s = Store.state
-    val shine = shineOffset()
-    val calm = LocalMotion.current.calm
-    val inf = rememberInfiniteTransition(label = "float")
-    val bob by inf.animateFloat(-6f, 6f, infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
-    Box(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))
-            .background(V.heroBrush()),
-    ) {
-        // moving light across the hero
-        Box(Modifier.matchParentSize().background(Brush.linearGradient(
-            listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent),
-            start = androidx.compose.ui.geometry.Offset(shine * 1200f, 0f), end = androidx.compose.ui.geometry.Offset(shine * 1200f + 500f, 900f))))
-        Icon3D("video", 104.dp, Modifier.align(Alignment.TopEnd).padding(top = 128.dp, end = 10.dp)
-            .graphicsLayer { if (!calm) { translationY = bob * density; rotationZ = 10f + bob / 2 } ; alpha = 0.95f })
-        Column(Modifier.statusBarsPadding().padding(20.dp)) {
+    val samples = remember(s.brand.cat, s.ideaShift) { sampleAds() }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
+        Mesh(Modifier.matchParentSize())
+        Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("greet") + if (s.brand.name.isNotBlank()) ", " + s.brand.name.split(" ").first() else "", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("greet"), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(s.brand.name.ifBlank { "Vegasa Ads" }, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)).press { Ui.sheet = Sheet.Lang }, contentAlignment = Alignment.Center) {
-                    Text(com.vegasatech.ads.data.LANG_GLYPH[s.lang] ?: "अ", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                Box(Modifier.size(42.dp).glass(21.dp).press { Ui.sheet = Sheet.Lang }, contentAlignment = Alignment.Center) {
+                    Text(com.vegasatech.ads.data.LANG_GLYPH[s.lang] ?: "अ", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 }
                 Spacer(Modifier.width(10.dp))
                 Avatar(42) { Ui.tab = 3 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(tr("headline"), color = Color.White, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(18.dp))
-            Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(26.dp)).padding(18.dp),
-            ) {
-                Column {
-                    Text(tr("tag"), color = V.Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(tr("heroTitle"), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 25.sp)
-                    Text(tr("heroSub"), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
-                    Spacer(Modifier.height(14.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
-                            .background(Color.White).press { Ui.sheet = Sheet.Type },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(tr("makeMy"), color = V.Pink, fontSize = 18.sp, fontWeight = FontWeight.Black) }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickBtn("mic", tr("speak"), Modifier.weight(1f)) { Ui.sheet = Sheet.Voice }
-                        QuickBtn("cam", tr("snap"), Modifier.weight(1f)) { Ui.sheet = Sheet.Snap }
-                    }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("tag"), color = V.Gold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp,
+                        modifier = Modifier.glass(10.dp).padding(horizontal = 9.dp, vertical = 5.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("heroTitle"), color = Color.White, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(tr("heroSub"), color = Color.White.copy(alpha = 0.78f), fontSize = 13.sp, lineHeight = 18.sp)
                 }
+                AdStack(samples, width = 92.dp)
+            }
+            Spacer(Modifier.height(16.dp))
+            Box(
+                Modifier.fillMaxWidth().height(58.dp)
+                    .shadow(20.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink)
+                    .clip(RoundedCornerShape(20.dp)).background(Color.White).sheen()
+                    .press { Ui.sheet = Sheet.Type },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon3D("any", 26.dp); Spacer(Modifier.width(8.dp))
+                    Text(tr("makeMy"), color = V.Deep, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionTile("mic", tr("speak"), Modifier.weight(1f), dark = true) { Ui.sheet = Sheet.Voice }
+                ActionTile("cam", tr("snap").shortLabel(), Modifier.weight(1f), dark = true) { Ui.sheet = Sheet.Snap }
+                ActionTile("bulb", tr("tIdeas"), Modifier.weight(1f), dark = true) { Ui.tab = 2 }
             }
         }
     }
 }
 
-@Composable
-private fun QuickBtn(icon: String, text: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.2f)).press(onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon3D(icon, 26.dp); Spacer(Modifier.width(6.dp))
-        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+/** Keeps button labels to two short words so they never get cut off. */
+private fun String.shortLabel(): String = if (length <= 14) this else split(" ").take(2).joinToString(" ")
 
 @Composable
 fun Avatar(sizeDp: Int, onClick: () -> Unit) {

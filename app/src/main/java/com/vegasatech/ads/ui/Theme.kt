@@ -12,6 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.Typography
+import com.vegasatech.ads.R
 import androidx.compose.ui.unit.sp
 import com.vegasatech.ads.data.Store
 
@@ -47,13 +51,35 @@ object V {
 data class Motion(val calm: Boolean, val lite: Boolean)
 val LocalMotion = staticCompositionLocalOf { Motion(calm = false, lite = false) }
 
+/** Plus Jakarta Sans (SIL Open Font Licence). Hindi and Punjabi fall back to the phone's own fonts. */
+val Jakarta = FontFamily(
+    Font(R.font.jakarta_400, FontWeight.Normal),
+    Font(R.font.jakarta_500, FontWeight.Medium),
+    Font(R.font.jakarta_600, FontWeight.SemiBold),
+    Font(R.font.jakarta_700, FontWeight.Bold),
+    Font(R.font.jakarta_800, FontWeight.ExtraBold),
+    Font(R.font.jakarta_800, FontWeight.Black),
+)
+
 object Type {
-    val h1 = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 32.sp, color = V.Ink)
-    val h2 = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = V.Ink)
-    val h3 = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V.Ink)
-    val body = TextStyle(fontSize = 15.sp, color = V.Ink2, lineHeight = 21.sp)
-    val small = TextStyle(fontSize = 13.sp, color = V.Muted)
-    val label = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = V.Ink2)
+    val h1 = TextStyle(fontFamily = Jakarta, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 33.sp, color = V.Ink, letterSpacing = (-0.5).sp)
+    val h2 = TextStyle(fontFamily = Jakarta, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = V.Ink, letterSpacing = (-0.3).sp)
+    val h3 = TextStyle(fontFamily = Jakarta, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = V.Ink)
+    val body = TextStyle(fontFamily = Jakarta, fontSize = 15.sp, color = V.Ink2, lineHeight = 22.sp)
+    val small = TextStyle(fontFamily = Jakarta, fontSize = 13.sp, color = V.Muted, lineHeight = 18.sp)
+    val label = TextStyle(fontFamily = Jakarta, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = V.Ink2, letterSpacing = 0.3.sp)
+}
+
+private fun appTypography(): Typography {
+    val t = Typography()
+    fun TextStyle.j() = copy(fontFamily = Jakarta)
+    return Typography(
+        displayLarge = t.displayLarge.j(), displayMedium = t.displayMedium.j(), displaySmall = t.displaySmall.j(),
+        headlineLarge = t.headlineLarge.j(), headlineMedium = t.headlineMedium.j(), headlineSmall = t.headlineSmall.j(),
+        titleLarge = t.titleLarge.j(), titleMedium = t.titleMedium.j(), titleSmall = t.titleSmall.j(),
+        bodyLarge = t.bodyLarge.j(), bodyMedium = t.bodyMedium.j(), bodySmall = t.bodySmall.j(),
+        labelLarge = t.labelLarge.j(), labelMedium = t.labelMedium.j(), labelSmall = t.labelSmall.j(),
+    )
 }
 
 @Composable
@@ -69,6 +95,6 @@ fun VegasaTheme(content: @Composable () -> Unit) {
         surface = V.Card, onPrimary = Color.White, onSurface = V.Ink,
     )
     CompositionLocalProvider(LocalMotion provides motion) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = appTypography(), content = content)
     }
 }

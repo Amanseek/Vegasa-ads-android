@@ -55,6 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -93,11 +96,15 @@ object Links {
 @Composable
 fun SubPage(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().background(V.Bg)) {
-        Row(Modifier.fillMaxWidth().background(V.heroBrush()).statusBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).press { Ui.back() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White)
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))) {
+            Mesh(Modifier.matchParentSize())
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).glass(22.dp).press { Ui.back() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) { content() }
     }
@@ -301,82 +308,183 @@ fun Onboarding() {
     val ctx = LocalContext.current
     var step by remember { mutableIntStateOf(Ui.demoOnboardingStep) }
     val s = Store.state
-    Box(Modifier.fillMaxSize().background(V.heroBrush())) {
-        AnimatedContent(step, transitionSpec = {
-            (slideInHorizontally { it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 3 } + fadeOut())
-        }, label = "onb") { st ->
-            Column(
-                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                when (st) {
-                    0 -> {
-                        Spacer(Modifier.height(40.dp))
-                        Icon3D("video", 150.dp, Modifier.tilt(14f))
-                        Spacer(Modifier.height(20.dp))
-                        Text("Vegasa Ads", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                        Text(tr("heroTitle"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Text(tr("heroSub"), color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(26.dp))
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.White).padding(16.dp)) {
-                            Column { Text(tr("language"), style = Type.h3); Spacer(Modifier.height(8.dp)); LangGrid() }
+    val finish = {
+        Store.update { it.copy(onboarded = true) }
+        Reminders.syncDaily(ctx)
+    }
+    Box(Modifier.fillMaxSize()) {
+        Mesh(Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            // Brand row
+            Row(Modifier.padding(horizontal = 22.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(V.ctaBrush()), contentAlignment = Alignment.Center) { Icon3D("video", 24.dp) }
+                Spacer(Modifier.width(10.dp))
+                Text("Vegasa Ads", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.weight(1f))
+                if (step < 2) Text("Skip", color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    modifier = Modifier.press { step = 2 }.padding(8.dp))
+            }
+            // Visual
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                AnimatedContent(step, transitionSpec = {
+                    (fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.85f)) togetherWith (fadeOut() + androidx.compose.animation.scaleOut(targetScale = 1.1f))
+                }, label = "vis") { st ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        when (st) {
+                            0 -> ShowcaseVisual()
+                            1 -> CategoryVisual()
+                            else -> ReminderVisual()
                         }
                     }
-                    1 -> {
-                        Spacer(Modifier.height(30.dp))
-                        Icon3D("store", 110.dp)
-                        Spacer(Modifier.height(12.dp))
-                        Text(tr("promoting"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(18.dp))
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.White).padding(vertical = 16.dp)) {
-                            Column {
-                                CategoryRow()
+                }
+            }
+            // Panel
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                    .background(Color.White)
+                    .navigationBarsPadding().imePaddingCompat()
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
+            ) {
+                AnimatedContent(step, transitionSpec = {
+                    (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
+                }, label = "panel") { st ->
+                    Column {
+                        when (st) {
+                            0 -> {
+                                Text(tr("heroTitle"), style = Type.h1.copy(fontSize = 25.sp, lineHeight = 30.sp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(tr("heroSub"), style = Type.body)
+                                Spacer(Modifier.height(16.dp))
+                                Text(tr("language").uppercase(), style = Type.label.copy(color = V.Muted))
+                                Spacer(Modifier.height(6.dp))
+                                LangGrid()
+                            }
+                            1 -> {
+                                Text(tr("promoting"), style = Type.h1.copy(fontSize = 25.sp))
                                 Spacer(Modifier.height(12.dp))
+                                CategoryGrid()
+                                Spacer(Modifier.height(10.dp))
                                 OutlinedTextField(
                                     s.brand.name, { v -> Store.brand { it.copy(name = v.take(40)) } }, label = { Text(tr("bizName")) }, singleLine = true,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(16.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink, focusedLabelColor = V.Pink),
+                                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                                    leadingIcon = { Icon3D("store", 24.dp) },
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink, focusedLabelColor = V.Pink, unfocusedBorderColor = V.Line),
                                 )
-                                Text("You can change this any time in Brand.", style = Type.small, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
+                            }
+                            else -> {
+                                Text(tr("notifH"), style = Type.h1.copy(fontSize = 25.sp))
+                                Spacer(Modifier.height(4.dp))
+                                Text("A fresh ad idea every morning, and a nudge before every festival. You can turn this off any time.", style = Type.body)
                             }
                         }
                     }
-                    else -> {
-                        Spacer(Modifier.height(40.dp))
-                        Icon3D("bell", 130.dp, Modifier.tilt(14f))
-                        Spacer(Modifier.height(14.dp))
-                        Text(tr("notifH"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                        Text("We'll tell you before festivals and give you a fresh ad idea every morning. You can turn this off any time.",
-                            color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, textAlign = TextAlign.Center)
-                    }
-                }
-                Spacer(Modifier.height(30.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(3) { i -> Box(Modifier.size(if (i == st) 22.dp else 8.dp, 8.dp).clip(CircleShape).background(if (i == st) Color.White else Color.White.copy(alpha = 0.4f))) }
                 }
                 Spacer(Modifier.height(18.dp))
-                val finish = {
-                    Store.update { it.copy(onboarded = true) }
-                    Reminders.syncDaily(ctx)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(3) { i ->
+                            val w by androidx.compose.animation.core.animateDpAsState(if (i == step) 22.dp else 8.dp, label = "dot")
+                            Box(Modifier.size(w, 8.dp).clip(CircleShape).background(if (i == step) V.Pink else V.Line))
+                        }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    GradientButton(if (step < 2) "Continue" else "Turn on reminders", Modifier.weight(1f)) {
+                        if (step < 2) step++ else Ui.askNotify { ok -> Store.update { it.copy(daily = ok, fest = ok) }; finish() }
+                    }
                 }
-                Box(
-                    Modifier.fillMaxWidth().height(58.dp).shadow(14.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color.White)
-                        .press {
-                            when (st) {
-                                0, 1 -> step = st + 1
-                                else -> Ui.askNotify { ok -> Store.update { it.copy(daily = ok, fest = ok) }; finish() }
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) { Text(if (st < 2) "Next →" else "Turn on reminders", color = V.Pink, fontSize = 18.sp, fontWeight = FontWeight.Black) }
-                if (st == 2) Text("Not now", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(14.dp).press { Store.update { it.copy(daily = false, fest = false) }; finish() })
-                Spacer(Modifier.height(10.dp))
-                Text("By continuing you agree to our Terms and Privacy policy.", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.press { Links.open(ctx, Links.PRIVACY) })
+                if (step == 2) Text("Not now", color = V.Ink2, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().press { Store.update { it.copy(daily = false, fest = false) }; finish() }.padding(top = 12.dp))
+                Spacer(Modifier.height(12.dp))
+                TermsLine()
             }
         }
     }
 }
 
-@Suppress("unused")
-private val unusedPad = PaddingValues(0.dp)
+/** Only the words "Terms" and "Privacy policy" are links. */
+@Composable
+private fun TermsLine() {
+    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = V.Deep, fontWeight = FontWeight.Bold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        append("By continuing you agree to our ")
+        withLink(androidx.compose.ui.text.LinkAnnotation.Url(Links.TERMS, link)) { append("Terms") }
+        append(" and ")
+        withLink(androidx.compose.ui.text.LinkAnnotation.Url(Links.PRIVACY, link)) { append("Privacy policy") }
+        append(".")
+    }
+    Text(text, style = Type.small.copy(fontSize = 12.sp, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun ShowcaseVisual() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AdStack(sampleAds(), width = 124.dp)
+        Icon3D("mic", 58.dp, Modifier.align(androidx.compose.ui.BiasAlignment(-0.82f, -0.55f)).floaty(1, 8f, 8f))
+        Icon3D("cam", 54.dp, Modifier.align(androidx.compose.ui.BiasAlignment(0.85f, -0.35f)).floaty(2, 9f, 8f))
+        Icon3D("rocket", 56.dp, Modifier.align(androidx.compose.ui.BiasAlignment(-0.78f, 0.62f)).floaty(3, 7f, 8f))
+        Icon3D("any", 44.dp, Modifier.align(androidx.compose.ui.BiasAlignment(0.8f, 0.7f)).floaty(4, 10f, 10f))
+    }
+}
+
+@Composable
+private fun CategoryVisual() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(150.dp).glass(40.dp).floaty(0, 6f, 6f), contentAlignment = Alignment.Center) { Icon3D(Store.state.brand.cat, 104.dp) }
+        val around = listOf("food" to Pair(-0.8f, -0.6f), "salon" to Pair(0.8f, -0.55f), "classes" to Pair(-0.85f, 0.55f), "clinic" to Pair(0.82f, 0.6f), "hotel" to Pair(0f, -0.95f), "event" to Pair(0f, 0.95f))
+        around.forEachIndexed { i, (k, p) ->
+            Box(Modifier.align(androidx.compose.ui.BiasAlignment(p.first, p.second)).size(58.dp).glass(18.dp).floaty(i + 1, 7f, 8f), contentAlignment = Alignment.Center) { Icon3D(k, 38.dp) }
+        }
+    }
+}
+
+@Composable
+private fun ReminderVisual() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon3D("bell", 120.dp, Modifier.floaty(0, 8f, 10f))
+        Spacer(Modifier.height(14.dp))
+        NotifMock("sun", "Your ad for today is ready", "New stock arrived — tap to share on WhatsApp", 1)
+        Spacer(Modifier.height(10.dp))
+        NotifMock("lohri", "Lohri is in 3 days", "Make your Lohri ad now and share it early", 2)
+    }
+}
+
+@Composable
+private fun NotifMock(icon: String, title: String, body: String, phase: Int) {
+    Row(Modifier.fillMaxWidth().floaty(phase, 4f, 2f).glass(20.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { Icon3D(icon, 30.dp) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            Text(body, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        Text("now", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+    }
+}
+
+/** All business types at once, 4 per row. */
+@Composable
+fun CategoryGrid() {
+    val s = Store.state
+    Catalog.CATS.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { c ->
+                val on = s.brand.cat == c.key
+                val sc by animateFloatAsState(if (on) 1.06f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f), label = "c")
+                Column(
+                    Modifier.weight(1f).graphicsLayerScale(sc).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(Color(c.c1), Color(c.c2))))
+                        .border(if (on) 2.5.dp else 0.dp, if (on) V.Pink else Color.Transparent, RoundedCornerShape(18.dp))
+                        .press { Store.brand { it.copy(cat = c.key) } }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon3D(c.key, 38.dp)
+                    Text(c.name, fontSize = 12.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Deep else V.Ink2, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.graphicsLayerScale(s: Float) = this.then(Modifier.graphicsLayer { scaleX = s; scaleY = s })
+private fun Modifier.imePaddingCompat() = this.then(Modifier.imePadding())

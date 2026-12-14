@@ -199,9 +199,9 @@ fun EditorScreen(id: String) {
         }
         // Actions
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GradientButton(tr("share"), Modifier.weight(1.3f), height = 52.dp, icon = "send") { Ui.share(ctx, ad, whatsApp = true) }
-            SoftButton(tr("schedule"), Modifier.weight(1f), icon = "cal") { Ui.sheet = Sheet.Schedule }
-            SoftButton(tr("save"), Modifier.weight(1f), icon = "check") { Ui.save(ctx, ad) }
+            GradientButton(tr("share"), Modifier.weight(1.6f), height = 64.dp, icon = "send") { Ui.share(ctx, ad, whatsApp = true) }
+            ActionTile("cal", tr("schedule"), Modifier.weight(1f)) { Ui.sheet = Sheet.Schedule }
+            ActionTile("check", tr("save"), Modifier.weight(1f)) { Ui.save(ctx, ad) }
         }
     }
 
