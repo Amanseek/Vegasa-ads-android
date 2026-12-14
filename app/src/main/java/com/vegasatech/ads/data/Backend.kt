@@ -72,6 +72,12 @@ object Backend {
         } finally { c.disconnect() }
     }
 
+    /** Tells our server about a Google Play purchase. Returns the plan period ("monthly"/"quarterly"/"yearly"). */
+    fun verify(token: String, product: String): String {
+        val o = JSONObject(String(postJson("/ads/verify", JSONObject().put("token", token).put("product", product), 30)))
+        return o.optString("base")
+    }
+
     private fun friendly(code: Int) = when (code) {
         429 -> "Too many tries just now. Please wait a few minutes."
         in 500..599 -> "The AI is busy right now. Please try again in a minute."

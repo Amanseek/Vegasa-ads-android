@@ -9,6 +9,7 @@ class VegasaApp : Application() {
         super.onCreate()
         Store.load(this)
         com.vegasatech.ads.data.Backend.init(this)
+        com.vegasatech.ads.data.Billing.init(this)
         Reminders.createChannel(this)
     }
 }

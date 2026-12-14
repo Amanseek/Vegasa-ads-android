@@ -41,6 +41,10 @@ adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
 cap $OUT/home-scrolled.png
 adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
 cap $OUT/home-scrolled2.png
+# scrolled plans
+open plans; sleep 6
+adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
+cap $OUT/plans-scrolled.png
 
 # Recordings: home motion (scroll, festival rail, tilt), making an ad, editor typing
 open home; sleep 6

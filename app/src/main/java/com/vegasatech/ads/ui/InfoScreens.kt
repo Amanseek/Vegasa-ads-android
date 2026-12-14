@@ -51,6 +51,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.vegasatech.ads.data.Billing
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -123,7 +125,7 @@ private val FAQ = listOf(
     "How do reminders work?" to "Turn them on in Brand. We remind you every morning and before festivals. For a planned post, we remind you at the time you picked so you can post it in one tap.",
     "Is my data safe?" to "Your ads and photos are saved on your phone. When you use the AI, only what it needs is sent to Vegasa Tech. We don't sell your data. You can delete everything any time from Brand → Clear my data.",
     "How do I add voice and music?" to "Open a Video ad. Under the sizes you'll see Voice, Music and Words. Tap ▶ Listen to hear it. The voice and music are added when you share or save the video.",
-    "How do I remove “Made with Vegasa Ads”?" to "It goes away on the Pro and Business plans. Payments are coming soon.",
+    "How do I remove “Made with Vegasa Ads”?" to "It goes away on the Pro and Business plans. Go to Brand → Your plan to see them.",
 )
 
 @Composable
@@ -220,60 +222,117 @@ fun AboutScreen() {
 }
 
 // ---------------- Plans ----------------
+// Google Play subscriptions (data/Billing.kt). No free trial. Yearly is picked first.
 
-private data class Plan(val key: String, val name: String, val price: String, val icon: String, val points: List<String>, val popular: Boolean = false)
+private data class PlanCard(val key: String, val product: String, val name: String, val icon: String, val points: List<String>, val popular: Boolean)
+
+private val PLAN_CARDS = listOf(
+    PlanCard("pro", Billing.PRO, "Pro", "gem", listOf("No “Made with Vegasa Ads” mark", "30 AI ads every day", "Videos with voice and music", "20 AI pictures every day"), popular = true),
+    PlanCard("business", Billing.BIZ, "Business", "rocket", listOf("Everything in Pro", "100 AI ads every day", "40 AI pictures every day", "Your product in new photo settings (coming soon)", "Up to 3 businesses (coming soon)"), popular = false),
+)
 
 @Composable
 fun PlansScreen() {
     val s = Store.state
-    var picked by remember { mutableStateOf(if (s.plan == "free") "pro" else s.plan) }
-    var soon by remember { mutableStateOf(false) }
-    val plans = listOf(
-        Plan("free", "Free", "₹0", "sprout", listOf("Unlimited picture ads", "Video ads", "“Made with Vegasa Ads” mark")),
-        Plan("pro", "Pro", "₹199/mo", "gem", listOf("No Vegasa mark", "Your logo colours on every ad", "Festival ad packs"), popular = true),
-        Plan("business", "Business", "₹499/mo", "rocket", listOf("Everything in Pro", "Up to 3 businesses", "Priority help on WhatsApp")),
-    )
+    val ctx = LocalContext.current
+    var period by remember { mutableStateOf(Billing.current?.second?.takeIf { it.isNotEmpty() } ?: "yearly") }
+    LaunchedEffect(Unit) { Billing.refresh() }
     SubPage(tr("planH")) {
         Column(Modifier.padding(16.dp)) {
-            Text(tr("planS"), style = Type.body)
-            Spacer(Modifier.height(10.dp))
-            plans.forEach { p ->
-                val on = picked == p.key
-                Box(Modifier.padding(vertical = 7.dp)) {
-                    Column(
-                        Modifier.fillMaxWidth().tilt(5f)
-                            .shadow(if (on) 16.dp else 4.dp, RoundedCornerShape(22.dp), ambientColor = V.Pink, spotColor = V.Pink)
-                            .clip(RoundedCornerShape(22.dp)).background(Color.White)
-                            .border(if (on) 2.5.dp else 1.dp, if (on) V.Pink else V.Line, RoundedCornerShape(22.dp))
-                            .press(scaleTo = 0.98f) { picked = p.key }.padding(16.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon3D(p.icon, 44.dp); Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(p.name + if (s.plan == p.key) " · Your plan" else "", style = Type.h2)
-                                Text(p.price, color = V.Pink, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                            }
-                            if (p.popular) Text("Most popular", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(V.ctaBrush()).padding(horizontal = 8.dp, vertical = 4.dp))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        p.points.forEach { Text("✓  $it", style = Type.body) }
-                    }
+            val onPlan = when (s.plan) { "pro" -> "You're on Pro"; "business" -> "You're on Business"; else -> "You're on Free · 5 AI ads a day" }
+            Text(onPlan, style = Type.h3)
+            Spacer(Modifier.height(12.dp))
+            // Monthly / 3 months / Yearly
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(V.Surface2).border(1.dp, V.Border, RoundedCornerShape(50)).padding(4.dp)) {
+                listOf("monthly" to "Monthly", "quarterly" to "3 months", "yearly" to "Yearly").forEach { (k, label) ->
+                    val on = period == k
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent)
+                            .then(if (on) Modifier.border(1.dp, V.Border, RoundedCornerShape(50)) else Modifier)
+                            .press(scaleTo = 0.96f) { period = k }.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Ink else V.Ink2) }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            GradientButton(tr("payUpi"), Modifier.fillMaxWidth(), icon = "crown") {
-                if (picked == "free") Ui.toast("You're on the Free plan") else soon = true
-            }
-            Text(tr("upiNote"), style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Text(
+                when (period) { "yearly" -> "Save the most with yearly"; "quarterly" -> "Save a little with 3 months"; else -> "Pay month by month. Cancel any time." },
+                color = Color(0xFF0F6E56), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            )
+            PLAN_CARDS.forEach { c -> PlanBox(c, period, s.plan) { 
+                if (Billing.current?.let { it.first == c.product && it.second == period } == true) { Ui.toast("You're already on this plan"); return@PlanBox }
+                val act = ctx.findActivity()
+                if (act == null || !Billing.buy(act, c.product, period))
+                    Billing.note = "Google Play isn't ready on this phone. Please install the app from the Play Store and try again."
+            } }
+            Spacer(Modifier.height(14.dp))
+            Text("Pay with Google Play: GPay, UPI or card", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("Renews by itself. Cancel any time in Google Play.", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(
+                "Manage my subscription", color = V.Pink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).press {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Billing.manageUrl(ctx))).setPackage("com.android.vending")) }
+                        .onFailure { Ui.toast("Open Play Store → Profile → Payments and subscriptions") }
+                }.padding(8.dp),
+            )
         }
     }
-    if (soon) AlertDialog(
-        onDismissRequest = { soon = false },
-        title = { Text("Coming soon") },
-        text = { Text("You'll soon be able to upgrade with UPI (GPay, PhonePe, Paytm). Nothing has been charged.") },
-        confirmButton = { TextButton({ soon = false }) { Text("OK", color = V.Pink, fontWeight = FontWeight.Bold) } },
-    )
+    Billing.note?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { Billing.note = null },
+            text = { Text(msg, style = Type.body) },
+            confirmButton = { TextButton({ Billing.note = null }) { Text("OK", color = V.Pink, fontWeight = FontWeight.Bold) } },
+        )
+    }
+}
+
+@Composable
+private fun PlanBox(c: PlanCard, period: String, myPlan: String, onBuy: () -> Unit) {
+    val p = Billing.price(c.product, period)
+    val mine = myPlan == c.key
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.padding(top = 12.dp).fillMaxWidth()
+            .shadow(if (c.popular) 14.dp else 3.dp, shape, ambientColor = V.Pink, spotColor = V.Pink)
+            .clip(shape).background(Color.White)
+            .border(if (c.popular) 2.dp else 1.dp, if (c.popular) V.Pink else V.Border, shape).padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon3D(c.icon, 40.dp); Spacer(Modifier.width(10.dp))
+            Text(c.name + if (mine) " · Your plan" else "", style = Type.h2, modifier = Modifier.weight(1f))
+            if (c.popular) Text("Most popular", color = Color(0xFF72243E), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFBEAF0)).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(if (period == "monthly") p.total else p.perMonth, color = V.Ink, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Text(" a month", style = Type.body, modifier = Modifier.padding(bottom = 5.dp))
+        }
+        Text(
+            when (period) {
+                "monthly" -> "${p.total} paid every month"
+                "quarterly" -> "${p.total} paid every 3 months" + (p.save?.let { " · you save $it" } ?: "")
+                else -> "${p.total} paid once a year" + (p.save?.let { " · you save $it" } ?: "")
+            }, style = Type.small,
+        )
+        Spacer(Modifier.height(10.dp))
+        c.points.forEach { pt ->
+            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+                Text("✓", color = Color(0xFF1D9E75), fontWeight = FontWeight.Black, fontSize = 15.sp)
+                Spacer(Modifier.width(8.dp)); Text(pt, style = Type.body)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        val label = if (mine && Billing.current?.second == period) "Your plan" else if (mine) "Switch to this" else "Get ${c.name}"
+        if (c.popular) GradientButton(label, Modifier.fillMaxWidth(), height = 52.dp, onClick = onBuy)
+        else SoftButton(label, Modifier.fillMaxWidth(), onClick = onBuy)
+    }
+}
+
+private fun Context.findActivity(): android.app.Activity? {
+    var c: Context? = this
+    while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
+    return null
 }
 
 // ---------------- Festivals ----------------
