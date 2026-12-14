@@ -20,6 +20,13 @@ import java.security.MessageDigest
 object Backend {
     private const val BASE = "https://vegasatech.in"
 
+    /** A random id for this phone (not linked to the person). The backend uses it for the free daily allowance. */
+    @Volatile var device: String = ""
+    fun init(ctx: Context) {
+        val p = ctx.getSharedPreferences("vegasa", Context.MODE_PRIVATE)
+        device = p.getString("device", null) ?: java.util.UUID.randomUUID().toString().also { p.edit().putString("device", it).apply() }
+    }
+
     /** A plain-words error to show the owner. */
     class Problem(msg: String) : Exception(msg)
 
@@ -33,6 +40,7 @@ object Backend {
             connectTimeout = 15_000
             readTimeout = timeoutSec * 1000
             setRequestProperty("User-Agent", "VegasaAdsAndroid")
+            if (device.isNotEmpty()) setRequestProperty("x-vegasa-device", device)
         }
 
     private fun postJson(path: String, body: JSONObject, timeoutSec: Int = 90): ByteArray {

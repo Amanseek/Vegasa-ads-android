@@ -8,6 +8,7 @@ class VegasaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.load(this)
+        com.vegasatech.ads.data.Backend.init(this)
         Reminders.createChannel(this)
     }
 }

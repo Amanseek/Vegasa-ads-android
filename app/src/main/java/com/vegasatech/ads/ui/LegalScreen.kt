@@ -15,6 +15,7 @@ private val PRIVACY = listOf(
     "In short" to "Your ads, photos and logo are saved on your phone. When you ask the AI for help, only what it needs is sent to Vegasa Tech. We don't sell your data and we don't show you ads.",
     "What the app keeps" to "Your business name, type, phone number and city, your logo, the photos you add, and the ads you make. All of it is saved inside the app on this phone only.",
     "When you use the AI" to "To write your ad, record the voice, add music or make a picture, the app sends your business name, type, city, phone number and the ad's words to Vegasa Tech's server. It uses Google's Gemini AI to make the result. If you tap \"Better photo\", that photo is sent too. Voices and pictures are kept on our server for up to 30 days so you can use them again, then deleted.",
+    "Phone id" to "The app makes a random number for your phone. It is used only to count your free AI uses each day. It doesn't show who you are.",
     "Shop board photos" to "When you snap your shop board, the words are read on your phone (using Google's on-phone text reader). The photo is not uploaded.",
     "Speaking to the app" to "When you tap the mic, your phone's voice typing (usually Google) turns your words into text. Vegasa Tech doesn't receive or keep your voice.",
     "Sharing" to "Your ad only leaves the phone when you tap Share or Save. Then it goes to the app you choose, like WhatsApp, or to your gallery.",
