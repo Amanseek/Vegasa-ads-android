@@ -47,3 +47,34 @@ jobs:
           body: Open this page on your phone and tap the .apk file below to install.
           files: VegasaAds-${{ github.run_number }}.apk
           make_latest: true
+
+      - name: Send to Appetize
+        continue-on-error: true
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+          APK_URL: https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/VegasaAds-${{ github.run_number }}.apk
+        run: |
+          if [ -z "$APPETIZE_TOKEN" ]; then echo "No Appetize token saved; skipping."; exit 0; fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          tok = os.environ["APPETIZE_TOKEN"]; url = os.environ["APK_URL"]
+          NOTE = "Vegasa Ads (auto from GitHub)"
+          def call(method, path, body=None):
+              req = urllib.request.Request("https://api.appetize.io/v1" + path, method=method,
+                  data=None if body is None else json.dumps(body).encode(),
+                  headers={"X-API-KEY": tok, "Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  return json.loads(r.read() or b"{}")
+          key = None
+          try:
+              apps = call("GET", "/apps")
+              items = apps.get("data", apps if isinstance(apps, list) else [])
+              for a in items:
+                  if a.get("note") == NOTE or a.get("bundle") == "com.vegasatech.ads":
+                      key = a.get("publicKey"); break
+          except Exception as e:
+              print("Could not list apps:", e)
+          body = {"platform": "android", "fileType": "apk", "url": url, "note": NOTE}
+          res = call("POST", "/apps/" + key if key else "/apps", body)
+          print("::notice title=Appetize::" + ("Updated" if key else "Created") + " the app on Appetize (version " + str(res.get("versionCode")) + ")")
+          PY
