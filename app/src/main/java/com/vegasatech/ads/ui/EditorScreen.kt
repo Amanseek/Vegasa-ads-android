@@ -76,7 +76,7 @@ private data class Msg(val me: Boolean, val text: String)
 @Composable
 fun EditorScreen(id: String) {
     val ctx = LocalContext.current
-    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    val ad = Store.ad(id) ?: run { Box(Modifier.fillMaxSize().background(Color(0xFF120E24))); return }
     val history = remember(id) { mutableStateListOf<Ad>() }
     val msgs = remember(id) { mutableStateListOf(Msg(false, "Tap a word on the ad, or tell me what to change. Try “make text bigger” or “add 20% off”.")) }
     var input by remember { mutableStateOf("") }

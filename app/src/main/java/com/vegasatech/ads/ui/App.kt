@@ -83,6 +83,9 @@ fun Root() {
             Onboarding()
         } else {
             val route = Ui.route
+            // Keep showing the last page while it slides away.
+            var lastRoute by remember { androidx.compose.runtime.mutableStateOf<Route?>(null) }
+            if (route != null) lastRoute = route
             Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = Ui.tab,
@@ -107,7 +110,7 @@ fun Root() {
                 enter = slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = 380f)) { it } + fadeIn(),
                 exit = slideOutHorizontally(tween(260)) { it } + fadeOut(),
             ) {
-                AnimatedContent(targetState = route, label = "route") { r ->
+                AnimatedContent(targetState = route ?: lastRoute, label = "route") { r ->
                     Box(Modifier.fillMaxSize().background(V.Bg)) {
                         when (r) {
                             is Route.Editor -> EditorScreen(r.id)

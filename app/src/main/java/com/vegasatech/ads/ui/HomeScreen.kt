@@ -118,7 +118,7 @@ private fun Hero() {
         Box(Modifier.matchParentSize().background(Brush.linearGradient(
             listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent),
             start = androidx.compose.ui.geometry.Offset(shine * 1200f, 0f), end = androidx.compose.ui.geometry.Offset(shine * 1200f + 500f, 900f))))
-        Icon3D("video", 120.dp, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 8.dp)
+        Icon3D("video", 104.dp, Modifier.align(Alignment.TopEnd).padding(top = 128.dp, end = 10.dp)
             .graphicsLayer { if (!calm) { translationY = bob * density; rotationZ = 10f + bob / 2 } ; alpha = 0.95f })
         Column(Modifier.statusBarsPadding().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
