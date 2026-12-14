@@ -10,13 +10,25 @@ read W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 echo "screen $W x $H"
 
 open() { adb shell am start -W -S -n $A --es screen "$1" > /dev/null; }
-shot() { open "$1"; sleep "${2:-5}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+cap() { # retry until we get a real picture
+  for t in 1 2 3 4 5; do
+    adb wait-for-device
+    adb exec-out screencap -p > "$1"
+    [ -s "$1" ] && return 0
+    sleep 3
+  done
+  echo "screencap failed for $1"
+}
+shot() { open "$1"; sleep "${2:-5}"; cap "$OUT/$1.png"; }
 rec() { # rec name seconds  (then run actions)
   adb shell "screenrecord --time-limit $2 --bit-rate 6000000 /sdcard/$1.mp4" &
   RP=$!
 }
 recdone() { wait $RP; sleep 1; adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4"; adb shell rm "/sdcard/$1.mp4"; }
 
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+sleep 20
 # warm up (first start is slow)
 open home; sleep 12
 
@@ -26,9 +38,9 @@ done
 # scrolled home
 open home; sleep 6
 adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
-adb exec-out screencap -p > $OUT/home-scrolled.png
+cap $OUT/home-scrolled.png
 adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
-adb exec-out screencap -p > $OUT/home-scrolled2.png
+cap $OUT/home-scrolled2.png
 
 # Recordings: home motion (scroll, festival rail, tilt), making an ad, editor typing
 open home; sleep 6
@@ -50,5 +62,7 @@ rec onboarding-motion 8
 sleep 1; adb shell input swipe $((W/2)) $((H/4)) $((W/2+60)) $((H/4+60)) 1500
 recdone onboarding-motion
 
+adb logcat -d -b crash > $OUT/crash.txt 2>&1
+adb logcat -d -t 400 '*:E' > $OUT/errors.txt 2>&1
 ls -la $OUT
 cd $OUT && zip -q ../screens.zip * && cd ..
