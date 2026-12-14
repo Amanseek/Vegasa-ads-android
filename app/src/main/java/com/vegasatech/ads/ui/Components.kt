@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -316,7 +317,7 @@ private class Animatable2 {
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.rotateRect(c: Color, at: Offset, deg: Float, alpha: Float) {
-    androidx.compose.ui.graphics.drawscope.rotate(deg, at) {
+    rotate(deg, at) {
         drawRect(c.copy(alpha = alpha.coerceIn(0f, 1f)), topLeft = Offset(at.x - 6f, at.y - 10f), size = androidx.compose.ui.geometry.Size(12f, 20f))
     }
 }
