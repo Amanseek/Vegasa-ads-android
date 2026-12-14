@@ -133,7 +133,8 @@ object Ui {
             val ad = res.getOrNull()?.let { ideas ->
                 val pal = brandPal ?: (0 until Catalog.PAL.size).random()
                 val list = ideas.mapIndexed { n, it -> Backend.toAd(it, fmt, pal, st.brand.phone).copy(
-                    bg = if (n == 0) com.vegasatech.ads.render.Photos.next(st.brand.cat) else com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, n)) }
+                    bg = com.vegasatech.ads.render.Photos.forSeason(it.season, n)
+                        ?: if (n == 0) com.vegasatech.ads.render.Photos.next(st.brand.cat) else com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, n + 3)) }
                 Store.update { it.copy(aiIdeas = (list.drop(1) + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
                 list.first()
             } ?: run {

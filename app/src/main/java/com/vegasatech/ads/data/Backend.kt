@@ -92,6 +92,7 @@ object Backend {
     data class AiIdea(
         val title: String, val big: String, val small: String, val badge: String, val cta: String,
         val mood: List<String>, val season: String, val caption: String, val hashtags: List<String>,
+        val points: List<String> = emptyList(), val quote: String = "", val accent: String = "", val templates: List<String> = emptyList(),
     )
 
     private fun about(b: Brand, extra: String): String = listOf(
@@ -115,6 +116,8 @@ object Backend {
                 badge = x.optString("badge"), cta = x.optString("cta"),
                 mood = x.optJSONArray("mood").strings(), season = x.optString("season", "none"),
                 caption = x.optString("caption"), hashtags = x.optJSONArray("hashtags").strings(),
+                points = x.optJSONArray("points").strings(), quote = x.optString("quote"), accent = x.optString("accent"),
+                templates = x.optJSONArray("templates").strings(),
             )
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI didn't come up with ideas this time. Please try again.") }
     }
@@ -126,6 +129,9 @@ object Backend {
         title = i.big.take(60), sub = i.small.take(60), badge = i.badge.take(14).uppercase(), pal = pal, fmt = fmt,
         caption = (i.caption + if (i.hashtags.isNotEmpty()) "\n\n" + i.hashtags.joinToString(" ") { "#$it" } else "").take(900),
         music = musicFor(i), mood = i.mood.joinToString("|"), season = i.season, cta = i.cta.take(30),
+        points = i.points.take(6).joinToString("|") { it.replace("|", "/") }, quote = i.quote.take(140), accent = i.accent.take(16),
+        tpls = com.vegasatech.ads.render.Designs.fromWebsite(i.templates).joinToString("|"),
+        tpl = com.vegasatech.ads.render.Designs.fromWebsite(i.templates).firstOrNull() ?: "big",
     )
 
     /** Picks background music that suits the idea. */

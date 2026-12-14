@@ -38,6 +38,16 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.vegasatech.ads.data.Catalog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -147,45 +157,106 @@ fun EditorScreen(id: String) {
     val last = msgs.lastOrNull()?.takeIf { !it.me && msgs.size > 1 }?.text
 
     Box(Modifier.fillMaxSize().background(V.Bg)) {
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         // Top bar: back, title, size, undo
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TopIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.back() }
             Text(tr("yourAd"), color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(start = 4.dp))
-            val f = Fmt.of(ad.fmt)
-            Text(fmtName(f) + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text(fmtName(Fmt.of(ad.fmt)) + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(50))
                     .press { panel = "size" }.padding(horizontal = 12.dp, vertical = 7.dp))
             TopIcon(Icons.AutoMirrored.Rounded.Undo, "Undo") {
                 if (history.isEmpty()) Ui.toast("Nothing to undo") else { Store.keep(history.removeAt(history.lastIndex)); bump++; msgs.add(Msg(false, "Undone.")) }
             }
         }
-        // The ad, big. Tap it to change the words.
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            AdPreview(
-                ad,
-                Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                    .shadow(18.dp, RoundedCornerShape(18.dp))
-                    .press(scaleTo = 0.98f) { panel = "words" },
-                scale = 0.55f,
-            )
+        // Designs: swipe left and right. The AI's best pick is first.
+        val designs = remember(ad.id, ad.tpls) { com.vegasatech.ads.render.Designs.order(ad) }
+        val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = designs.indexOf(ad.tpl).coerceAtLeast(0)) { designs.size }
+        LaunchedEffect(pager.settledPage) {
+            val k = designs.getOrNull(pager.settledPage) ?: return@LaunchedEffect
+            val cur = Store.ad(id) ?: return@LaunchedEffect
+            if (cur.tpl != k) Store.keep(cur.copy(tpl = k))
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val f = Fmt.of(ad.fmt)
+            val h = maxHeight - 8.dp
+            val w = minOf(h * (f.w.toFloat() / f.h), maxWidth * 0.7f)
+            androidx.compose.foundation.pager.HorizontalPager(
+                pager, Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = (maxWidth - w) / 2), pageSpacing = 14.dp,
+            ) { i ->
+                val key = designs[i]
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AdPreview(
+                        ad.copy(tpl = key),
+                        Modifier.width(w).graphicsLayer {
+                            val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction).let { kotlin.math.abs(it) }.coerceIn(0f, 1f)
+                            val sc = 1f - 0.1f * off
+                            scaleX = sc * (if (i == pager.currentPage) pop.value else 1f); scaleY = scaleX; alpha = 1f - 0.45f * off
+                        }.shadow(16.dp, RoundedCornerShape(16.dp)).press(scaleTo = 0.98f) { panel = "words" },
+                        scale = 0.5f, corner = 16.dp, showKind = false,
+                    )
+                }
+            }
             if (Ui.aiBusy.isNotEmpty()) Text(
                 msgs.lastOrNull()?.text ?: "✨ Working…", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
-        if (last != null && Ui.aiBusy.isEmpty()) Text(last, style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-        // Two main changes
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlainButton("✏️  Change words", Modifier.weight(1f)) { panel = "words" }
-            PlainButton("🖼️  Change picture", Modifier.weight(1f)) { panel = "picture" }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text("‹  ", color = V.Muted, fontSize = 15.sp)
+            Text("Design ${pager.currentPage + 1} of ${designs.size} · " + com.vegasatech.ads.render.Designs.name(designs[pager.currentPage]),
+                color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("  ›", color = V.Muted, fontSize = 15.sp)
         }
-        // More + Share
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(16.dp)).press { panel = "more" },
-                contentAlignment = Alignment.Center) { Text("⋯", color = V.Ink, fontSize = 24.sp, fontWeight = FontWeight.Black) }
-            Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(V.Green).press { Ui.share(ctx, ad, whatsApp = true) },
-                contentAlignment = Alignment.Center) { Text(tr("shareWa"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+        // Pictures: own photo, camera, AI, then matching photos
+        PhotoRow(ad, onPick = { path -> change(ad.copy(bg = path), "Picture changed.") }, onAi = { picture("bg") }, onMore = {
+            if (Ui.aiBusy.isNotEmpty()) return@PhotoRow
+            Ui.aiBusy = "photo"; msgs.add(Msg(false, "Finding more photos…"))
+            Ui.scope.launch {
+                val p = withContext(Dispatchers.IO) { com.vegasatech.ads.render.Photos.another("web", Store.state.brand.cat, ad.fmt) }
+                Ui.aiBusy = ""; msgs.removeAt(msgs.lastIndex)
+                change(ad.copy(bg = p), "New photo added.")
+            }
+        })
+        // Ask AI: always visible, highlighted
+        if (last != null && Ui.aiBusy.isEmpty()) Text("✨ " + last.removePrefix("✨ "), color = V.Purple, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 6.dp), maxLines = 2)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(54.dp)
+                .border(2.dp, Brush.horizontalGradient(listOf(V.Pink, V.Purple)), RoundedCornerShape(27.dp))
+                .clip(RoundedCornerShape(27.dp)).background(Color.White).padding(start = 14.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (input.isEmpty()) Text("Ask AI: “make it for Lohri, in Hindi”", color = V.Muted, fontSize = 14.sp, maxLines = 1)
+                androidx.compose.foundation.text.BasicTextField(
+                    input, { input = it.take(160) }, singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = V.Ink, fontSize = 15.sp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { say(input); input = "" }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Box(Modifier.size(42.dp).clip(CircleShape).background(V.ctaBrush()).press(scaleTo = 0.88f) {
+                if (input.isBlank()) Ui.listen { say(it) } else { say(input); input = "" }
+            }, contentAlignment = Alignment.Center) {
+                Icon(if (input.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send, if (input.isBlank()) "Speak" else "Send", tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
+        // More · Words · Share
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(16.dp)).press { panel = "more" },
+                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MoreHoriz, "More", tint = V.Ink) }
+            Row(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(16.dp)).press { panel = "words" },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Edit, null, tint = V.Ink, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                Text("Words", color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.weight(1.7f).height(54.dp).clip(RoundedCornerShape(16.dp)).background(V.Green).press { Ui.share(ctx, ad, whatsApp = true) },
+                contentAlignment = Alignment.Center) { Text(tr("shareWa"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
         }
     }
 
@@ -197,51 +268,16 @@ fun EditorScreen(id: String) {
         WordRow("Small line", ad.sub) { edit = "sub" }
         WordRow("Sticker", ad.badge.ifBlank { "None" }) { edit = "badge" }
         Spacer(Modifier.height(12.dp))
-        Text("Or tell us what to change", style = Type.small)
+        Text("Quick changes", style = Type.small)
         Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = input, onValueChange = { input = it.take(120) },
-                placeholder = { Text(tr("chatPh"), color = V.Muted, fontSize = 14.sp) },
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)), singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { say(input); input = ""; panel = "" }),
-                colors = TextFieldDefaults.colors(focusedContainerColor = V.Surface2, unfocusedContainerColor = V.Surface2, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-            )
-            Spacer(Modifier.width(8.dp))
-            RoundAction(if (input.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send) {
-                if (input.isBlank()) Ui.listen { say(it); panel = "" } else { say(input); input = ""; panel = "" }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(listOf("✨ New idea", "Make text bigger", "Add 20% off", "Make it Hindi", "Smaller text")) { sug ->
+            items(listOf("✨ New idea", "Make text bigger", "Smaller text", "Add 20% off", "Make it Hindi")) { sug ->
                 Text(sug, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(V.Surface2).border(1.dp, V.Border, RoundedCornerShape(50))
                         .press { panel = ""; if (sug.startsWith("✨")) { msgs.add(Msg(true, "New idea")); askAi(null) } else say(sug) }
                         .padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
-    }
-    Panel(panel == "picture", onClose = { panel = "" }) {
-        Text("Change picture", style = Type.h2)
-        Spacer(Modifier.height(6.dp))
-        MenuRow("🔄", "Another photo", "Free") {
-            panel = ""
-            if (Ui.aiBusy.isNotEmpty()) return@MenuRow
-            Ui.aiBusy = "photo"; msgs.add(Msg(false, "Finding another photo…"))
-            Ui.scope.launch {
-                val p = withContext(Dispatchers.IO) { com.vegasatech.ads.render.Photos.another(ad.bg, Store.state.brand.cat, ad.fmt) }
-                Ui.aiBusy = ""; msgs.removeAt(msgs.lastIndex)
-                change(ad.copy(bg = p), "New photo added.")
-            }
-        }
-        MenuRow("🖼️", "My photo from gallery", "Your shop, product or room") { panel = ""; Ui.pickPhoto { p -> change(ad.copy(bg = p), "Added your photo.") } }
-        MenuRow("📷", "Take a photo", null) { panel = ""; Ui.takePhoto { p -> change(ad.copy(bg = p), "Added your photo.") } }
-        MenuRow("✨", "Make a picture with AI", "Made just for this ad · about 20 seconds") { panel = ""; picture("bg") }
-        if (ad.bg.isNotBlank() && !com.vegasatech.ads.render.Photos.isBuiltIn(ad.bg) && !java.io.File(ad.bg).name.startsWith("web_"))
-            MenuRow("✨", "Make my photo look better", "Better light and colour") { panel = ""; picture("enhance") }
-        MenuRow("🎨", "No photo, just colours", null) { panel = ""; change(ad.copy(bg = ""), "Removed the photo.") }
     }
     Panel(panel == "size", onClose = { panel = "" }) {
         Text("Size", style = Type.h2)
@@ -262,6 +298,9 @@ fun EditorScreen(id: String) {
             SoundRow(ad, onWords = { words = true }, onChange = { n, msg -> change(n, msg) })
             Spacer(Modifier.height(6.dp))
         }
+        if (ad.bg.isNotBlank() && !com.vegasatech.ads.render.Photos.isBuiltIn(ad.bg) && !java.io.File(ad.bg).name.startsWith("web_"))
+            MenuRow("✨", "Make my photo look better", "Better light and colour") { panel = ""; picture("enhance") }
+        MenuRow("🎨", "No photo, just colours", null) { panel = ""; change(ad.copy(bg = ""), "Removed the photo.") }
         MenuRow("📅", tr("schedule"), "We remind you at the time you pick") { panel = ""; Ui.sheet = Sheet.Schedule }
         MenuRow("⬇️", tr("save"), "Keep a copy in your phone gallery") { panel = ""; Ui.save(ctx, ad) }
         MenuRow("🔗", "Share in another app", "Instagram, Facebook and more") { panel = ""; Ui.share(ctx, ad, whatsApp = false) }
@@ -449,5 +488,46 @@ private fun Panel(open: Boolean, onClose: () -> Unit, content: @Composable andro
                 content()
             }
         }
+    }
+}
+
+/** A row of pictures to choose from: your photo, camera, AI, the matching built-in photos, and more online. */
+@Composable
+private fun PhotoRow(ad: Ad, onPick: (String) -> Unit, onAi: () -> Unit, onMore: () -> Unit) {
+    val cat = Store.state.brand.cat
+    val fest = Catalog.FEST.firstOrNull { f -> ad.season.isNotBlank() && ad.season != "none" && f.name.lowercase().contains(ad.season.lowercase().split(" ")[0]) }
+    val photos = remember(cat, fest, ad.bg) {
+        (listOfNotNull(ad.bg.takeIf { it.isNotBlank() }) + listOfNotNull(fest?.let { com.vegasatech.ads.render.Photos.fest(it.icon, 0) }, fest?.let { com.vegasatech.ads.render.Photos.fest(it.icon, 1) }) +
+            com.vegasatech.ads.render.Photos.all(cat)).distinct()
+    }
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        item { ToolTile(Icons.Rounded.AddPhotoAlternate, "My photo") { Ui.pickPhoto(onPick) } }
+        item { ToolTile(Icons.Rounded.PhotoCamera, "Camera") { Ui.takePhoto(onPick) } }
+        item { ToolTile(Icons.Rounded.AutoAwesome, "AI picture", ai = true) { onAi() } }
+        items(photos) { path -> Thumb(path, on = path == ad.bg) { onPick(path) } }
+        item { ToolTile(Icons.Rounded.Refresh, "More") { onMore() } }
+    }
+}
+
+@Composable
+private fun ToolTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, ai: Boolean = false, onClick: () -> Unit) {
+    Column(
+        Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)).background(if (ai) V.Purple.copy(alpha = 0.08f) else Color.White)
+            .border(1.dp, if (ai) V.Purple.copy(alpha = 0.5f) else V.Border, RoundedCornerShape(12.dp)).press(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = if (ai) V.Purple else V.Ink, modifier = Modifier.size(20.dp))
+        Text(label, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (ai) V.Purple else V.Ink2, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Thumb(path: String, on: Boolean, onClick: () -> Unit) {
+    val bmp by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) { com.vegasatech.ads.render.AdRenderer.photo(path, 240) }
+    }
+    Box(Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)).background(V.Surface2)
+        .border(if (on) 3.dp else 1.dp, if (on) V.Pink else V.Border, RoundedCornerShape(12.dp)).press(onClick = onClick)) {
+        bmp?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
 }

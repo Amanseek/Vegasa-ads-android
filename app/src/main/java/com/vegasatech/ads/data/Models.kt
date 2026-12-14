@@ -51,7 +51,14 @@ data class Ad(
     val voiceWho: String = "woman", // woman | man
     val script: String = "",        // words the voice says (empty = AI writes them)
     val music: String = "upbeat",   // music id, "" = no music
+    // Design (render/Designs): which look, and the extra words some looks use
+    val tpl: String = "big",
+    val tpls: String = "",          // designs the AI suggested, "|"-separated, best first
+    val points: String = "",        // list lines (what's included, menu items), "|"-separated
+    val quote: String = "",         // a customer's line for the review design
+    val accent: String = "",        // one small word above the big line (e.g. Celebrate)
 ) {
+    val pointList: List<String> get() = points.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("title", title).put("sub", sub).put("badge", badge)
         .put("pal", pal).put("size", size.toDouble()).put("fmt", fmt).put("bg", bg)
@@ -59,6 +66,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -71,6 +79,8 @@ data class Ad(
             caption = o.optString("caption"), cta = o.optString("cta"), mood = o.optString("mood"), season = o.optString("season"),
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
+            tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
+            quote = o.optString("quote"), accent = o.optString("accent"),
         )
     }
 }

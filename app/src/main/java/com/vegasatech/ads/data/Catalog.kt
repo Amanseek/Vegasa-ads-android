@@ -68,9 +68,18 @@ object Catalog {
         return l.drop(s) + l.take(s)
     }
 
-    fun adFrom(i: Idea, fmt: String = "video", pal: Int? = null, cat: String = Store.state.brand.cat) =
-        Ad(title = i.title, sub = i.sub, badge = i.badge, pal = pal ?: i.pal, fmt = fmt,
-            bg = com.vegasatech.ads.render.Photos.builtIn(cat, Math.floorMod(i.title.hashCode(), 3)))
+    fun adFrom(i: Idea, fmt: String = "video", pal: Int? = null, cat: String = Store.state.brand.cat): Ad {
+        val tpl = when {
+            i.badge.contains("₹") -> "price"
+            i.badge.contains("★") -> "review"
+            i.badge.equals("NEW", true) -> "newarrival"
+            i.badge.contains("%") || i.badge.equals("BOGO", true) -> "coupon"
+            i.badge.equals("FREE", true) -> "split"
+            else -> "big"
+        }
+        return Ad(title = i.title, sub = i.sub, badge = i.badge, pal = pal ?: i.pal, fmt = fmt, tpl = tpl, tpls = "$tpl|big|split|minimal",
+            bg = com.vegasatech.ads.render.Photos.builtIn(cat, Math.floorMod(i.title.hashCode(), 8)))
+    }
 
     /** Words for finding stock photos online, per business type. Tested to return fitting photos. */
     val PHOTO_Q = mapOf(
@@ -80,9 +89,11 @@ object Catalog {
     )
 
     fun festAd(f: Fest, days: Int) = Ad(
-        title = "Happy ${f.name}",
-        sub = "Special offers inside", badge = if (days <= 21) "OFFER" else "",
-        pal = FEST.indexOf(f) % PAL.size, fmt = "video",
+        title = (if (f.icon == "xmas") "Merry " else "Happy ") + f.name,
+        sub = "Wishing you and your family joy, health and success.", badge = if (days <= 21) "OFFER" else "",
+        pal = FEST.indexOf(f) % PAL.size, fmt = "video", tpl = "greeting", tpls = "greeting|big|countdown|minimal",
+        accent = if (f.icon == "xmas") "Merry" else "Happy", season = f.name.lowercase(),
+        bg = com.vegasatech.ads.render.Photos.fest(f.icon) ?: "", music = "festive",
     )
 
     val HI = mapOf(
