@@ -86,6 +86,7 @@ fun Sheets() {
                 Sheet.Schedule -> ScheduleSheet()
                 Sheet.Lang -> LangSheet()
                 Sheet.Snap -> SnapSheet()
+                Sheet.Music -> MusicSheet()
                 Sheet.None -> {}
             }
         }
@@ -149,8 +150,8 @@ private fun VoiceSheet() {
     val pulse by inf.animateFloat(1f, 1.12f, infiniteRepeatable(tween(800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
     fun go(t: String) {
         if (t.isBlank()) { Ui.toast("Tell us a little about your business"); return }
-        val h = Brain.understand(t, Ui.nextFmt)
-        Ui.make(h.ad.copy(pal = if (Store.state.theme != null) -1 else h.ad.pal), listOf(h.summary) + tr("making").split("|").drop(1))
+        val h = Brain.understand(t, Ui.nextFmt)   // picks out city, phone and business type on the phone
+        Ui.makeWithAi(Ui.nextFmt, own = t, firstStep = h.summary)
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
@@ -196,9 +197,8 @@ private fun SnapSheet() {
             Store.brand { b -> b.copy(name = name.ifBlank { b.name }, phone = phone ?: b.phone) }
             Ui.makingSteps = emptyList()
             Ui.toast(if (name.isNotBlank()) "Found: $name" + (phone?.let { " · $it" } ?: "") else "Couldn't read the name. Photo added — add your name in Brand.")
-            val idea = Catalog.ideasFor(Store.state.brand.cat, Store.state.ideaShift).first()
             Ui.makingPhoto = path
-            Ui.make(Catalog.adFrom(idea, Ui.nextFmt).copy(bg = path))
+            Ui.makeWithAi(Ui.nextFmt, own = null, photo = path)
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -310,4 +310,66 @@ private fun ScheduleSheet() {
             Ui.toast(if (ok) "Planned for $label · We'll remind you" else "Planned for $label. Turn on notifications to get the reminder.")
         }
     }
+}
+
+/** Pick background music for the video. Tap a tune to hear it. */
+@Composable
+private fun MusicSheet() {
+    val ctx = LocalContext.current
+    val id = (Ui.route as? Route.Editor)?.id
+    val ad = id?.let { Store.ad(it) } ?: return
+    SheetHead("Music", "Plays softly under the voice. Made for Vegasa Ads, so it's safe to post anywhere.")
+    var loading by remember { mutableStateOf("") }
+    fun pick(m: String) { Store.keep(ad.copy(music = m)); Player.stop() }
+    (listOf("" to "No music") + com.vegasatech.ads.data.Backend.MUSIC).chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 5.dp)) {
+            row.forEach { (k, n) ->
+                val on = ad.music == k
+                val (accent, _) = V.accent()
+                Row(
+                    Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) accent.copy(alpha = 0.07f) else Color.White)
+                        .border(if (on) 2.dp else 1.dp, if (on) accent else V.Border, RoundedCornerShape(16.dp))
+                        .press { pick(k) }.padding(start = 12.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(n, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = V.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    if (k.isNotEmpty()) {
+                        val playing = Player.now == k
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(if (playing) accent else V.Surface2)
+                            .press {
+                                if (playing) Player.stop() else {
+                                    loading = k
+                                    Ui.scope.launch {
+                                        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.vegasatech.ads.data.Backend.music(ctx, k) }.getOrNull() }
+                                        loading = ""
+                                        if (f != null) Player.play(f, k) else Ui.toast("Couldn't load that music. Check your internet.")
+                                    }
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                            Text(if (loading == k) "…" else if (playing) "■" else "▶", color = if (playing) Color.White else V.Ink, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    GradientButton("Done", Modifier.fillMaxWidth()) { Player.stop(); Ui.sheet = Sheet.None }
+}
+
+/** Plays one sound at a time (music or voice preview). */
+object Player {
+    private var mp: android.media.MediaPlayer? = null
+    var now by mutableStateOf("")
+    fun play(f: java.io.File, tag: String) {
+        stop()
+        runCatching {
+            mp = android.media.MediaPlayer().apply {
+                setDataSource(f.absolutePath); setOnCompletionListener { stop() }; prepare(); start()
+            }
+            now = tag
+        }.onFailure { Ui.toast("Couldn't play that sound.") }
+    }
+    fun stop() { runCatching { mp?.stop() }; runCatching { mp?.release() }; mp = null; now = "" }
 }

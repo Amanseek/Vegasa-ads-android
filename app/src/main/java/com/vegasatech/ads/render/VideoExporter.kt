@@ -19,11 +19,11 @@ object VideoExporter {
     const val W = 720
     const val H = 1280
     private const val FPS = 30
-    private const val SECONDS = 6
     private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 
-    fun export(ad: Ad, s: AppState, out: File, onProgress: (Float) -> Unit) {
-        val frames = FPS * SECONDS
+    /** [seconds] long; [audio] = ready sound track (voice + music) or null for a silent video. */
+    fun export(ad: Ad, s: AppState, out: File, seconds: Float = 6f, audio: Sound.Encoded? = null, onProgress: (Float) -> Unit) {
+        val frames = (FPS * seconds).toInt()
         val format = MediaFormat.createVideoFormat(MIME, W, H).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
             setInteger(MediaFormat.KEY_BIT_RATE, 3_500_000)
@@ -56,9 +56,9 @@ object VideoExporter {
                             codec.queueInputBuffer(idx, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
-                            // Hold the finished ad still for the last second.
-                            val t = (frame / (FPS * (SECONDS - 1f))).coerceAtMost(1f)
-                            AdRenderer.draw(canvas, W, H, ad, s, t)
+                            // Words fly in over the first 4 seconds; the slow zoom runs the whole video.
+                            val sec = frame / FPS.toFloat()
+                            AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
                             bmp.getPixels(argb, 0, W, 0, 0, W, H)
                             val image = codec.getInputImage(idx)
                             val size: Int
@@ -82,7 +82,11 @@ object VideoExporter {
                         o == MediaCodec.INFO_TRY_AGAIN_LATER -> draining = false
                         o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                             track = muxer.addTrack(codec.outputFormat)
+                            val aTrack = audio?.let { muxer.addTrack(it.format) }
                             muxer.start(); muxing = true
+                            if (audio != null && aTrack != null) audio.samples.forEach { (buf, bi) ->
+                                if (bi.presentationTimeUs <= (seconds * 1_000_000).toLong()) { buf.rewind(); muxer.writeSampleData(aTrack, buf, bi) }
+                            }
                         }
                         o >= 0 -> {
                             val data = codec.getOutputBuffer(o)

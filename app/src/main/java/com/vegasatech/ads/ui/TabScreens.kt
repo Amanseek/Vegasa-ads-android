@@ -53,6 +53,10 @@ import com.vegasatech.ads.data.Catalog
 import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.data.tr
 import com.vegasatech.ads.work.Reminders
+import com.vegasatech.ads.data.Backend
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -180,25 +184,45 @@ private fun StatusTag(ad: Ad, modifier: Modifier) {
 @Composable
 fun IdeasScreen() {
     val s = Store.state
-    val mine = Catalog.ideasFor(s.brand.cat, s.ideaShift)
+    val mine: List<Ad> = s.aiIdeas.ifEmpty {
+        Catalog.ideasFor(s.brand.cat, s.ideaShift).map { Catalog.adFrom(it, "video", pal = if (s.theme != null) -1 else null) }
+    }
+    var asking by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item { PageHero("bulb", tr("ideasH"), tr("ideasS")) }
         item { Spacer(Modifier.height(18.dp)); SectionTitle(tr("forYou")); Spacer(Modifier.height(10.dp)) }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(mine) { idea ->
-                    val ad = Catalog.adFrom(idea, "video", pal = if (s.theme != null) -1 else null)
+                items(mine) { ad ->
                     Column(Modifier.width(170.dp)) {
                         Box(Modifier.shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink).clip(RoundedCornerShape(20.dp)).tilt()) {
                             AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, corner = 20.dp)
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(idea.title, style = Type.h3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(ad.title, style = Type.h3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)).background(V.ctaBrush()).press { Ui.openEditor(ad.copy(id = Ad().id)) }, contentAlignment = Alignment.Center) {
                             Text(tr("useIt"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                     }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(14.dp))
+            SoftButton(if (asking) "✨ The AI is writing…" else "✨ Ask AI for fresh ideas", Modifier.fillMaxWidth().padding(horizontal = 16.dp), icon = "bulb") {
+                if (asking) return@SoftButton
+                asking = true
+                Ui.scope.launch {
+                    val st = Store.state
+                    val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, null, more = st.aiIdeas.isNotEmpty()) } }
+                    asking = false
+                    r.onSuccess { ideas ->
+                        val pal = if (st.theme != null) -1 else null
+                        val ads = ideas.mapIndexed { i, x -> Backend.toAd(x, "video", pal ?: (i % Catalog.PAL.size), st.brand.phone) }
+                        Store.update { it.copy(aiIdeas = (ads + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
+                        Ui.toast("${ads.size} fresh ideas for you ✨")
+                    }.onFailure { Ui.toast(it.message ?: "Couldn't reach the AI. Please try again.") }
                 }
             }
         }

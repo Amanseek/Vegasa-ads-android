@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,10 @@ import com.vegasatech.ads.data.Fmt
 import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.data.tr
 import com.vegasatech.ads.work.Reminders
+import com.vegasatech.ads.data.Backend
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class Msg(val me: Boolean, val text: String)
 
@@ -83,6 +88,7 @@ fun EditorScreen(id: String) {
     var bump by remember { mutableIntStateOf(0) }
     var edit by remember { mutableStateOf<String?>(null) } // "title" | "badge" | "sub"
     var confirmDelete by remember { mutableStateOf(false) }
+    var words by remember { mutableStateOf(false) }
     val chat = rememberScrollState()
 
     fun change(next: Ad, reply: String? = null) {
@@ -90,12 +96,44 @@ fun EditorScreen(id: String) {
         Store.keep(next); bump++
         reply?.let { msgs.add(Msg(false, it)) }
     }
+    /** Long or unusual requests go to the Vegasa AI, which rewrites the ad. */
+    fun askAi(request: String?) {
+        if (Ui.aiBusy.isNotEmpty()) return
+        Ui.aiBusy = "write"
+        msgs.add(Msg(false, "✨ Writing…"))
+        Ui.scope.launch {
+            val st = Store.state
+            val own = if (request == null) null else "Change this ad: $request. The ad now says: \"${ad.title}\" / \"${ad.sub}\"" + (if (ad.badge.isNotBlank()) " / sticker \"${ad.badge}\"" else "")
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, own, more = request == null) } }
+            Ui.aiBusy = ""
+            msgs.removeAt(msgs.lastIndex)
+            r.onSuccess { ideas ->
+                val i = ideas.first()
+                val fresh = Backend.toAd(i, ad.fmt, ad.pal, st.brand.phone)
+                change(ad.copy(title = fresh.title, sub = fresh.sub, badge = fresh.badge.ifBlank { ad.badge }, caption = fresh.caption,
+                    cta = fresh.cta, mood = fresh.mood, season = fresh.season, script = ""), if (request == null) "Here's a new idea ✨" else "Done ✨")
+            }.onFailure { msgs.add(Msg(false, it.message ?: "Couldn't reach the AI. Please try again.")) }
+        }
+    }
     fun say(t: String) {
         if (t.isBlank()) return
         msgs.add(Msg(true, t))
         val r = Brain.command(t, ad, Store.state.theme != null)
         r.phone?.let { p -> Store.brand { it.copy(phone = p) } }
-        change(r.ad, r.reply)
+        if (r.unknown) askAi(t) else change(r.ad.copy(script = if (r.ad.title != ad.title || r.ad.sub != ad.sub) "" else r.ad.script), r.reply)
+    }
+    fun picture(kind: String) {
+        if (Ui.aiBusy.isNotEmpty()) return
+        Ui.aiBusy = kind
+        msgs.add(Msg(false, if (kind == "bg") "✨ Making a background picture… (about 20 seconds)" else "✨ Making your photo look professional…"))
+        Ui.scope.launch {
+            val st = Store.state
+            val r = withContext(Dispatchers.IO) { runCatching { if (kind == "bg") Backend.aiBackground(ctx, st.brand, ad) else Backend.improvePhoto(ctx, ad.bg) } }
+            Ui.aiBusy = ""
+            msgs.removeAt(msgs.lastIndex)
+            r.onSuccess { p -> change(ad.copy(bg = p), if (kind == "bg") "Added an AI background ✨" else "Your photo looks better now ✨") }
+                .onFailure { msgs.add(Msg(false, it.message ?: "Couldn't reach the AI. Please try again.")) }
+        }
     }
     LaunchedEffect(msgs.size) { chat.animateScrollTo(chat.maxValue) }
 
@@ -129,6 +167,10 @@ fun EditorScreen(id: String) {
                         }.padding(horizontal = 14.dp, vertical = 8.dp),
                 ) { Text(label, color = if (on) V.Ink else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             }
+        }
+        if (ad.fmt == "video") {
+            Spacer(Modifier.height(8.dp))
+            SoundRow(ad, onWords = { words = true }, onChange = { n, msg -> change(n, msg) })
         }
         Spacer(Modifier.height(10.dp))
         // The ad. Tap top = sticker, middle = big line, bottom = small line.
@@ -170,13 +212,20 @@ fun EditorScreen(id: String) {
         }
         // Suggestions
         LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(listOf("Make text bigger", "Add 20% off", "Change colour", "Use my photo", "Make it Hindi", "Smaller text", "Remove sticker")) { sug ->
+            val sugs = listOf("✨ New idea", "✨ AI background") + (if (ad.bg.isNotBlank()) listOf("✨ Better photo") else emptyList()) +
+                listOf("Make text bigger", "Add 20% off", "Change colour", "Use my photo", "Make it Hindi", "Smaller text", "Remove sticker")
+            items(sugs) { sug ->
                 Text(
                     sug, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sug.startsWith("✨")) V.Pink.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f))
                         .press {
-                            if (sug == "Use my photo") Ui.pickPhoto { p -> msgs.add(Msg(true, sug)); change(ad.copy(bg = p), "Added your photo to the ad.") }
-                            else say(sug)
+                            when (sug) {
+                                "Use my photo" -> Ui.pickPhoto { p -> msgs.add(Msg(true, sug)); change(ad.copy(bg = p), "Added your photo to the ad.") }
+                                "✨ New idea" -> { msgs.add(Msg(true, "New idea")); askAi(null) }
+                                "✨ AI background" -> { msgs.add(Msg(true, "AI background")); picture("bg") }
+                                "✨ Better photo" -> { msgs.add(Msg(true, "Make my photo better")); picture("enhance") }
+                                else -> say(sug)
+                            }
                         }.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
@@ -204,6 +253,8 @@ fun EditorScreen(id: String) {
             ActionTile("check", tr("save"), Modifier.weight(1f)) { Ui.save(ctx, ad) }
         }
     }
+
+    if (words) WordsDialog(ad, onClose = { words = false }) { n -> change(n, "Updated the words the voice says.") }
 
     edit?.let { field ->
         var v by remember(field) { mutableStateOf(when (field) { "badge" -> ad.badge; "sub" -> ad.sub; else -> ad.title }) }
@@ -256,4 +307,82 @@ private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, o
     Box(Modifier.size(52.dp).clip(CircleShape).background(V.ctaBrush()).press(scaleTo = 0.88f, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = Color.White)
     }
+}
+
+/** Voice, music and the spoken words, for video ads. */
+@Composable
+private fun SoundRow(ad: Ad, onWords: () -> Unit, onChange: (Ad, String) -> Unit) {
+    val ctx = LocalContext.current
+    var listening by remember { mutableStateOf(false) }
+    val voiceLabel = if (!ad.voiceOn) "🎙 Voice: off" else if (ad.voiceWho == "man") "🎙 Man's voice" else "🎙 Woman's voice"
+    val musicLabel = "🎵 " + (Backend.MUSIC.firstOrNull { it.first == ad.music }?.second ?: "No music")
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            SoundChip(voiceLabel) {
+                val n = when { !ad.voiceOn -> ad.copy(voiceOn = true, voiceWho = "woman"); ad.voiceWho == "woman" -> ad.copy(voiceWho = "man"); else -> ad.copy(voiceOn = false) }
+                onChange(n, if (!n.voiceOn) "The video will have no voice." else if (n.voiceWho == "man") "A man's voice will read your ad." else "A woman's voice will read your ad.")
+            }
+        }
+        item { SoundChip(musicLabel) { Ui.sheet = Sheet.Music } }
+        if (ad.voiceOn) item { SoundChip("📝 Words") { onWords() } }
+        if (ad.voiceOn) item {
+            SoundChip(if (listening) "… Getting ready" else if (Player.now == "voice") "■ Stop" else "▶ Listen") {
+                if (Player.now == "voice") { Player.stop(); return@SoundChip }
+                if (listening) return@SoundChip
+                listening = true
+                Ui.scope.launch {
+                    val st = Store.state
+                    val r = withContext(Dispatchers.IO) {
+                        runCatching {
+                            var a = ad
+                            if (a.script.isBlank()) { a = a.copy(script = Backend.script(st.brand, a, st.lang)); Store.keep(a) }
+                            Backend.voice(ctx, a.script, a.voiceWho, st.lang)
+                        }
+                    }
+                    listening = false
+                    r.onSuccess { Player.play(it, "voice") }.onFailure { Ui.toast(it.message ?: "Couldn't make the voice. Please try again.") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoundChip(text: String, onClick: () -> Unit) {
+    Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+            .press(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
+}
+
+/** See and change the words the voice says. */
+@Composable
+private fun WordsDialog(ad: Ad, onClose: () -> Unit, onSave: (Ad) -> Unit) {
+    var v by remember { mutableStateOf(ad.script) }
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Words the voice says") },
+        text = {
+            Column {
+                OutlinedTextField(v, { v = it.take(600) }, minLines = 4, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Leave empty and the AI will write them when you share.") },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink))
+                Spacer(Modifier.height(8.dp))
+                Text(if (busy) "✨ Writing…" else "✨ Write with AI", color = V.Pink, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.press {
+                        if (busy) return@press
+                        busy = true
+                        Ui.scope.launch {
+                            val st = Store.state
+                            val r = withContext(Dispatchers.IO) { runCatching { Backend.script(st.brand, ad, st.lang) } }
+                            busy = false
+                            r.onSuccess { v = it }.onFailure { Ui.toast(it.message ?: "Couldn't write the words.") }
+                        }
+                    }.padding(vertical = 6.dp))
+            }
+        },
+        confirmButton = { TextButton({ onSave(ad.copy(script = v.trim())); onClose() }) { Text("Save", color = V.Pink, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClose) { Text("Cancel", color = V.Ink2) } },
+    )
 }

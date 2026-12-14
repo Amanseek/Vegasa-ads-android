@@ -1,0 +1,189 @@
+package com.vegasatech.ads.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Base64
+import com.vegasatech.ads.render.AdRenderer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/**
+ * Talks to the same Vegasa AI backend the website uses (vegasatech.in/ads/...).
+ * No secret keys live in the app: the backend holds them and applies its daily spending cap.
+ * Every call is blocking: run it off the main thread.
+ */
+object Backend {
+    private const val BASE = "https://vegasatech.in"
+
+    /** A plain-words error to show the owner. */
+    class Problem(msg: String) : Exception(msg)
+
+    private val LANG_NAME = mapOf("en" to "English", "hi" to "Hindi", "hing" to "Hinglish", "pa" to "Punjabi")
+
+    // ---------- low level ----------
+
+    private fun open(path: String, method: String = "GET", timeoutSec: Int = 60): HttpURLConnection =
+        (URL(BASE + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15_000
+            readTimeout = timeoutSec * 1000
+            setRequestProperty("User-Agent", "VegasaAdsAndroid")
+        }
+
+    private fun postJson(path: String, body: JSONObject, timeoutSec: Int = 90): ByteArray {
+        val c = open(path, "POST", timeoutSec)
+        try {
+            c.doOutput = true
+            c.setRequestProperty("content-type", "application/json")
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = c.responseCode
+            val bytes = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
+            if (code !in 200..299) {
+                val msg = runCatching { JSONObject(String(bytes)).optString("error") }.getOrNull()
+                throw Problem(msg?.takeIf { it.isNotBlank() } ?: friendly(code))
+            }
+            return bytes
+        } catch (e: Problem) { throw e
+        } catch (e: Exception) { throw Problem("No internet right now. Please check your connection and try again.")
+        } finally { c.disconnect() }
+    }
+
+    private fun get(path: String, timeoutSec: Int = 60): ByteArray {
+        val c = open(path, "GET", timeoutSec)
+        try {
+            val code = c.responseCode
+            if (code !in 200..299) throw Problem(friendly(code))
+            return c.inputStream.use { it.readBytes() }
+        } catch (e: Problem) { throw e
+        } catch (e: Exception) { throw Problem("No internet right now. Please check your connection and try again.")
+        } finally { c.disconnect() }
+    }
+
+    private fun friendly(code: Int) = when (code) {
+        429 -> "Too many tries just now. Please wait a few minutes."
+        in 500..599 -> "The AI is busy right now. Please try again in a minute."
+        else -> "Something went wrong. Please try again."
+    }
+
+    private fun hash(s: String): String =
+        MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).take(10).joinToString("") { "%02x".format(it) }
+
+    // ---------- ad ideas and writing ----------
+
+    data class AiIdea(
+        val title: String, val big: String, val small: String, val badge: String, val cta: String,
+        val mood: List<String>, val season: String, val caption: String, val hashtags: List<String>,
+    )
+
+    private fun about(b: Brand, extra: String): String = listOf(
+        b.type.ifBlank { Catalog.CATS.firstOrNull { it.key == b.cat }?.name ?: "" }.let { if (it.isNotBlank()) "Business type: $it" else "" },
+        if (b.city.isNotBlank()) "Area: ${b.city}" else "",
+        extra,
+    ).filter { it.isNotBlank() }.joinToString(". ").take(600)
+
+    /** Ad ideas from the owner's details. [own] = make one idea from what the owner said. */
+    fun ideas(brand: Brand, lang: String, own: String? = null, more: Boolean = false): List<AiIdea> {
+        val body = JSONObject()
+            .put("name", brand.name).put("lang", lang).put("goal", "")
+            .put("about", about(brand, own ?: ""))
+        if (!own.isNullOrBlank()) body.put("own", own.take(200))
+        if (more) body.put("more", true)
+        val o = JSONObject(String(postJson("/ads/plan", body)))
+        val arr = o.optJSONArray("ideas") ?: JSONArray()
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.map { x ->
+            AiIdea(
+                title = x.optString("title"), big = x.optString("big"), small = x.optString("small"),
+                badge = x.optString("badge"), cta = x.optString("cta"),
+                mood = x.optJSONArray("mood").strings(), season = x.optString("season", "none"),
+                caption = x.optString("caption"), hashtags = x.optJSONArray("hashtags").strings(),
+            )
+        }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI didn't come up with ideas this time. Please try again.") }
+    }
+
+    private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
+
+    /** Turns an AI idea into an ad. */
+    fun toAd(i: AiIdea, fmt: String, pal: Int, phone: String): Ad = Ad(
+        title = i.big.take(60), sub = i.small.take(60), badge = i.badge.take(14).uppercase(), pal = pal, fmt = fmt,
+        caption = (i.caption + if (i.hashtags.isNotEmpty()) "\n\n" + i.hashtags.joinToString(" ") { "#$it" } else "").take(900),
+        music = musicFor(i), mood = i.mood.joinToString("|"), season = i.season, cta = i.cta.take(30),
+    )
+
+    /** Picks background music that suits the idea. */
+    fun musicFor(i: AiIdea): String = when {
+        i.season.contains("lohri", true) || Store.state.lang == "pa" -> "bhangra"
+        i.season.contains("diwali", true) || i.season.contains("holi", true) || i.season.contains("wedding", true) -> "festive"
+        i.season.contains("christmas", true) || i.season.contains("new", true) -> "upbeat"
+        else -> "upbeat"
+    }
+
+    // ---------- sound ----------
+
+    /** The words the voice will say (about 12 seconds). */
+    fun script(brand: Brand, ad: Ad, lang: String): String {
+        val body = JSONObject()
+            .put("name", brand.name).put("type", brand.type).put("area", brand.city)
+            .put("title", ad.title).put("big", ad.title).put("small", ad.sub).put("badge", ad.badge)
+            .put("cta", ad.cta.ifBlank { "WhatsApp us today" }).put("phone", brand.phone)
+            .put("lang", LANG_NAME[lang] ?: "English").put("kind", "ad").put("seconds", 12)
+        return JSONObject(String(postJson("/ads/script", body))).optString("script").ifBlank { throw Problem("We couldn't write the words just now.") }
+    }
+
+    /** Recorded voice (WAV), kept on the phone so the same words never cost twice. */
+    fun voice(ctx: Context, script: String, who: String, lang: String): File {
+        val f = File(File(ctx.cacheDir, "voice").apply { mkdirs() }, hash("$who|$lang|$script") + ".wav")
+        if (f.exists() && f.length() > 1000) return f
+        val body = JSONObject().put("script", script).put("voice", who).put("lang", LANG_NAME[lang] ?: "English")
+        f.writeBytes(postJson("/ads/voice", body, 120))
+        return f
+    }
+
+    /** Background music (made once by Vegasa, kept on the phone after the first download). */
+    fun music(ctx: Context, id: String): File {
+        val f = File(File(ctx.filesDir, "music").apply { mkdirs() }, "$id.mp3")
+        if (f.exists() && f.length() > 10_000) return f
+        val tmp = File(f.parentFile, "$id.part")
+        tmp.writeBytes(get("/ads/music/$id.mp3", 90))
+        tmp.renameTo(f)
+        return f
+    }
+
+    val MUSIC = listOf(
+        "upbeat" to "Happy", "festive" to "Festive", "bhangra" to "Bhangra", "bollywood" to "Bollywood",
+        "calm" to "Calm", "luxury" to "Luxury", "devotional" to "Peaceful", "hills" to "Nature",
+        "business" to "Business", "cinematic" to "Cinematic", "lofi" to "Lo-fi", "playful" to "Playful",
+    )
+
+    // ---------- pictures ----------
+
+    /** AI background picture for this ad. Returns the saved photo path. */
+    fun aiBackground(ctx: Context, brand: Brand, ad: Ad): String {
+        val body = JSONObject().put("type", brand.type.ifBlank { brand.cat }).put("area", brand.city)
+            .put("title", ad.title).put("big", ad.title)
+            .put("mood", JSONArray(ad.mood.split("|").filter { it.isNotBlank() })).put("season", ad.season.ifBlank { "none" })
+        val src = JSONObject(String(postJson("/ads/aibg", body, 120))).optString("src")
+        if (src.isBlank()) throw Problem("We couldn't make a picture just now. Please try again.")
+        return savePicture(ctx, get(src, 60))
+    }
+
+    /** Better light, colour and sharpness for the owner's own photo. Nothing is added or removed. */
+    fun improvePhoto(ctx: Context, path: String): String {
+        val b = AdRenderer.photo(path, 1280) ?: throw Problem("Couldn't open that photo.")
+        val out = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 88, out)
+        val body = JSONObject().put("photo", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).put("ratio", b.width / b.height.toDouble())
+        val src = JSONObject(String(postJson("/ads/enhance", body, 120))).optString("src")
+        if (src.isBlank()) throw Problem("We couldn't improve that photo just now. Please try again.")
+        return savePicture(ctx, get(src, 60))
+    }
+
+    private fun savePicture(ctx: Context, bytes: ByteArray): String {
+        val f = File(Store.mediaDir(ctx), "ai_" + hash(bytes.size.toString() + System.nanoTime()) + ".jpg")
+        f.writeBytes(bytes)
+        return f.absolutePath
+    }
+}

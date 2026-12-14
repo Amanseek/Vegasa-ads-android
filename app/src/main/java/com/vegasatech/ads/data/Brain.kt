@@ -63,7 +63,7 @@ object Brain {
         return Heard(ad, "Heard you ✓" + if (bits.isEmpty()) "" else " · " + bits.joinToString(" · "))
     }
 
-    data class Result(val ad: Ad, val reply: String, val phone: String? = null)
+    data class Result(val ad: Ad, val reply: String, val phone: String? = null, val unknown: Boolean = false)
 
     /** Chat commands in the editor: "bigger", "20% off", "colour", "hindi", "title: ...", etc. */
     fun command(t: String, a: Ad, hasBrandColours: Boolean): Result {
@@ -102,7 +102,7 @@ object Brain {
             Regex("^(say|write|likho|likh do)\\s+").containsMatchIn(s) ->
                 Result(a.copy(title = t.replace(Regex("^(say|write|likho|likh do)\\s+", RegexOption.IGNORE_CASE), "").trim('"', '“', '”').take(60)), "Changed the big line.")
             t.length <= 28 -> Result(a.copy(title = t.trim()), "Put that as the big line. Say “colour” or “bigger” to style it.")
-            else -> Result(a.copy(sub = t.trim().take(50)), "Put that as the small line.")
+            else -> Result(a, "", unknown = true)
         }
     }
 

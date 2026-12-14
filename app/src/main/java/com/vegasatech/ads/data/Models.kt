@@ -42,12 +42,23 @@ data class Ad(
     val created: Long = System.currentTimeMillis(),
     val schedAt: Long = 0L,
     val schedWhere: String = "",
+    // From the AI and the sound panel
+    val caption: String = "",       // text sent along when sharing
+    val cta: String = "",
+    val mood: String = "",          // picture mood words, "|"-separated
+    val season: String = "",
+    val voiceOn: Boolean = true,
+    val voiceWho: String = "woman", // woman | man
+    val script: String = "",        // words the voice says (empty = AI writes them)
+    val music: String = "upbeat",   // music id, "" = no music
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("title", title).put("sub", sub).put("badge", badge)
         .put("pal", pal).put("size", size.toDouble()).put("fmt", fmt).put("bg", bg)
         .put("status", status).put("taps", taps).put("created", created)
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
+        .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
+        .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -57,6 +68,9 @@ data class Ad(
             bg = o.optString("bg"), status = o.optString("status", "draft"), taps = o.optInt("taps"),
             created = o.optLong("created", System.currentTimeMillis()),
             schedAt = o.optLong("schedAt"), schedWhere = o.optString("schedWhere"),
+            caption = o.optString("caption"), cta = o.optString("cta"), mood = o.optString("mood"), season = o.optString("season"),
+            voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
+            script = o.optString("script"), music = o.optString("music", "upbeat"),
         )
     }
 }
@@ -90,12 +104,14 @@ data class AppState(
     val fest: Boolean = true,
     val onboarded: Boolean = false,
     val ideaShift: Int = 0,
+    val aiIdeas: List<Ad> = emptyList(),   // fresh ideas the AI wrote for this business
 ) {
     fun toJson(): JSONObject {
         val arr = JSONArray(); ads.forEach { arr.put(it.toJson()) }
         val o = JSONObject().put("lang", lang).put("brand", brand.toJson()).put("plan", plan)
             .put("ads", arr).put("daily", daily).put("fest", fest).put("onboarded", onboarded)
             .put("ideaShift", ideaShift)
+            .put("aiIdeas", JSONArray().apply { aiIdeas.forEach { put(it.toJson()) } })
         theme?.let { t -> o.put("theme", JSONArray().apply { t.forEach { put(it) } }) }
         return o
     }
@@ -110,6 +126,7 @@ data class AppState(
                 theme = t?.takeIf { it.size >= 2 }, plan = o.optString("plan", "free"), ads = ads,
                 daily = o.optBoolean("daily"), fest = o.optBoolean("fest", true),
                 onboarded = o.optBoolean("onboarded"), ideaShift = o.optInt("ideaShift"),
+                aiIdeas = o.optJSONArray("aiIdeas")?.let { a -> (0 until a.length()).mapNotNull { runCatching { Ad.from(a.getJSONObject(it)) }.getOrNull() } } ?: emptyList(),
             )
         }
     }

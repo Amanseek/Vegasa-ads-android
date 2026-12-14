@@ -121,7 +121,8 @@ private val FAQ = listOf(
     "Which size should I pick?" to "Video and Story are tall (9:16) for WhatsApp Status and Reels. Post (4:5) and Square (1:1) are for Instagram and Facebook. Flyer is for printing.",
     "Where are my ads saved?" to "In “My ads” inside the app. Tap Save to also keep a copy in your phone gallery, in the “Vegasa Ads” folder.",
     "How do reminders work?" to "Turn them on in Brand. We remind you every morning and before festivals. For a planned post, we remind you at the time you picked so you can post it in one tap.",
-    "Is my data safe?" to "Your ads, photos and business details stay on your phone. We don't sell your data. You can delete everything any time from Brand → Clear my data.",
+    "Is my data safe?" to "Your ads and photos are saved on your phone. When you use the AI, only what it needs is sent to Vegasa Tech. We don't sell your data. You can delete everything any time from Brand → Clear my data.",
+    "How do I add voice and music?" to "Open a Video ad. Under the sizes you'll see Voice, Music and Words. Tap ▶ Listen to hear it. The voice and music are added when you share or save the video.",
     "How do I remove “Made with Vegasa Ads”?" to "It goes away on the Pro and Business plans. Payments are coming soon.",
 )
 
@@ -199,7 +200,7 @@ fun AboutScreen() {
             Text("Made in Pathankot, Punjab by Vegasa Tech", style = Type.small)
             Spacer(Modifier.height(16.dp))
             Section("Your privacy", null) {
-                Text("Your ads, photos, logo and business details stay on this phone. Shop board photos are read on your phone too. Nothing leaves your phone unless you share it yourself.", style = Type.body)
+                Text("Your ads, photos and logo are saved on this phone. Shop board photos are read on your phone. When you ask the AI for help, only what it needs is sent to Vegasa Tech.", style = Type.body)
                 Spacer(Modifier.height(8.dp))
                 LinkRow("memo", "Privacy policy", null) { Ui.go(Route.Privacy) }
                 LinkRow("check", "Terms of use", null) { Ui.go(Route.Terms) }

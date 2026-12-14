@@ -10,6 +10,11 @@ import com.vegasatech.ads.data.Fmt
 import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.data.tr
 import com.vegasatech.ads.render.Media
+import com.vegasatech.ads.render.Sound
+import com.vegasatech.ads.render.VideoExporter
+import com.vegasatech.ads.data.Backend
+import com.vegasatech.ads.data.Catalog
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +33,7 @@ sealed interface Route {
     data object Terms : Route
 }
 
-enum class Sheet { None, Type, Voice, Schedule, Lang, Snap }
+enum class Sheet { None, Type, Voice, Schedule, Lang, Snap, Music }
 
 /** Everything the screens share: where we are, sheets, overlays, toasts. */
 object Ui {
@@ -50,6 +55,9 @@ object Ui {
 
     /** 0..1 while a video is being made, null otherwise. */
     var exporting by mutableStateOf<Float?>(null)
+    var exportMsg by mutableStateOf("")
+    /** Name of the AI job running in the editor ("" = none). */
+    var aiBusy by mutableStateOf("")
 
     /** Format chosen in the "What do you want to make?" sheet; used by voice and snap too. */
     var nextFmt by mutableStateOf("video")
@@ -102,34 +110,92 @@ object Ui {
         }
     }
 
-    fun startWithFormat(fmt: Fmt) {
-        nextFmt = fmt.key
-        val b = Store.state.brand
-        val idea = com.vegasatech.ads.data.Catalog.ideasFor(b.cat, Store.state.ideaShift).first()
-        make(com.vegasatech.ads.data.Catalog.adFrom(idea, fmt.key, pal = if (Store.state.theme != null) -1 else null))
+    fun startWithFormat(fmt: Fmt) { nextFmt = fmt.key; makeWithAi(fmt.key, null) }
+
+    /**
+     * Asks the Vegasa AI for an ad while the "making" steps play.
+     * Without internet it still makes a quick ad from the ideas built into the app.
+     */
+    fun makeWithAi(fmt: String, own: String?, photo: String? = null, firstStep: String? = null) {
+        sheet = Sheet.None
+        val steps = (listOfNotNull(firstStep) + tr("making").split("|").drop(if (firstStep != null) 1 else 0))
+        makingSteps = steps; makingIndex = 0
+        scope.launch {
+            val st = Store.state
+            val brandPal = if (st.theme != null) -1 else null
+            val job = async(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, own) } }
+            var i = 0
+            while (!job.isCompleted || i < steps.size) {
+                makingIndex = minOf(i, steps.size - 1); delay(700); i++
+                if (i > 40) break
+            }
+            val res = job.await()
+            val ad = res.getOrNull()?.let { ideas ->
+                val pal = brandPal ?: (0 until Catalog.PAL.size).random()
+                val list = ideas.map { Backend.toAd(it, fmt, pal, st.brand.phone) }
+                Store.update { it.copy(aiIdeas = (list.drop(1) + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
+                list.first()
+            } ?: run {
+                toast("Couldn't reach the AI — made a quick ad instead. You can ask the AI again in the ad.")
+                val idea = Catalog.ideasFor(st.brand.cat, st.ideaShift).first()
+                Catalog.adFrom(idea, fmt, pal = brandPal)
+            }
+            val final = if (photo != null) ad.copy(bg = photo) else ad
+            Store.keep(final)
+            makingSteps = emptyList(); makingPhoto = null
+            revealId = final.id; confetti++
+        }
     }
 
-    /** Share as picture, or as an MP4 for video ads. */
+    /** Builds the MP4 with voice and music. Missing pieces are skipped, never blocking the video. */
+    private suspend fun makeVideo(ctx: Context, adIn: Ad): java.io.File? {
+        var ad = adIn
+        val s = Store.state
+        exporting = 0f
+        var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
+        withContext(Dispatchers.IO) {
+            if (ad.voiceOn) runCatching {
+                if (ad.script.isBlank()) {
+                    exportMsg = "Writing the words…"
+                    ad = ad.copy(script = Backend.script(s.brand, ad, s.lang)); Store.keep(ad)
+                }
+                exportMsg = "Recording the voice…"
+                voice = Sound.readWav(Backend.voice(ctx, ad.script, ad.voiceWho, s.lang))
+            }.onFailure { toast("Couldn't add the voice this time. Making the video without it.") }
+            if (ad.music.isNotBlank()) runCatching {
+                exportMsg = "Adding the music…"
+                music = Sound.decode(Backend.music(ctx, ad.music))
+            }.onFailure { toast("Couldn't get the music this time. Making the video without it.") }
+        }
+        exportMsg = "Making your video…"
+        val v = voice; val m = music
+        val seconds = when { v != null -> (v.seconds + 1.8f).coerceIn(6f, 20f); m != null -> 10f; else -> 6f }
+        val out = Media.videoFile(ctx, ad)
+        val ok = withContext(Dispatchers.Default) {
+            runCatching {
+                val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, seconds)) }.getOrNull() else null
+                VideoExporter.export(ad, s, out, seconds, audio) { p -> scope.launch { exporting = p } }
+            }.isSuccess
+        }
+        exporting = null; exportMsg = ""
+        return if (ok && out.length() > 0) out else null
+    }
+
+    /** Share as picture, or as an MP4 (with voice and music) for video ads. */
     fun share(ctx: Context, ad: Ad, whatsApp: Boolean = true) {
         if (exporting != null) return
         scope.launch {
             val s = Store.state
             val file = if (ad.fmt == "video") {
-                exporting = 0f
-                val out = Media.videoFile(ctx, ad)
-                val ok = withContext(Dispatchers.Default) {
-                    runCatching { com.vegasatech.ads.render.VideoExporter.export(ad, s, out) { p -> scope.launch { exporting = p } } }.isSuccess
-                }
-                exporting = null
-                if (ok && out.length() > 0) out else {
+                makeVideo(ctx, ad) ?: run {
                     toast("Couldn't make the video on this phone. Sharing a picture instead.")
                     withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
                 }
             } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
-            val text = (s.brand.name.ifBlank { "" }.let { if (it.isNotEmpty()) "$it — " else "" }) + ad.title
-            if (Media.share(ctx, file, text, whatsApp)) {
-                Store.keep(ad.copy(status = "shared"))
-            } else toast("No app found to share with.")
+            val latest = Store.ad(ad.id) ?: ad
+            val text = latest.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
+            if (Media.share(ctx, file, text, whatsApp)) Store.keep(latest.copy(status = "shared"))
+            else toast("No app found to share with.")
         }
     }
 
@@ -139,15 +205,8 @@ object Ui {
             if (!granted) { toast("Allow storage to save on this phone."); return@askStorage }
             scope.launch {
                 val s = Store.state
-                val file = if (ad.fmt == "video") {
-                    exporting = 0f
-                    val out = Media.videoFile(ctx, ad)
-                    val ok = withContext(Dispatchers.Default) {
-                        runCatching { com.vegasatech.ads.render.VideoExporter.export(ad, s, out) { p -> scope.launch { exporting = p } } }.isSuccess
-                    }
-                    exporting = null
-                    if (ok) out else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
-                } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
+                val file = if (ad.fmt == "video") makeVideo(ctx, ad) ?: withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
+                else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
                 val ok = withContext(Dispatchers.IO) { Media.saveToGallery(ctx, file) }
                 toast(if (ok) "Saved to your gallery ✓ (Vegasa Ads folder)" else "Couldn't save. Try Share instead.")
             }

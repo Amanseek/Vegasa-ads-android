@@ -299,7 +299,7 @@ private fun ExportOverlay() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Icon3D("video", 56.dp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Making your video…", style = Type.h3)
+                    Text(Ui.exportMsg.ifBlank { "Making your video…" }, style = Type.h3)
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(progress = { p ?: 0f }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = V.Pink, trackColor = V.Line)
                     Spacer(Modifier.height(6.dp))

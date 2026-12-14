@@ -78,7 +78,7 @@ object AdRenderer {
      * Draw onto any canvas. [t] in 0..1 animates it for video (zoom, slide-in, pulse);
      * t < 0 draws the still version.
      */
-    fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float) {
+    fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float, z: Float = t) {
         val k = W / 1080f
         val anim = t >= 0f
         val col = colours(ad, s)
@@ -92,10 +92,10 @@ object AdRenderer {
         // Photo (Ken Burns zoom in video)
         val photo = photo(ad.bg)
         if (photo != null) {
-            val zoom = if (anim) 1f + 0.10f * ease(t) else 1f
+            val zoom = if (anim) 1f + 0.10f * ease(z) else 1f
             val sc = max(W / photo.width.toFloat(), H / photo.height.toFloat()) * zoom
             val iw = photo.width * sc; val ih = photo.height * sc
-            val dx = if (anim) -W * 0.03f * t else 0f
+            val dx = if (anim) -W * 0.03f * z else 0f
             p.alpha = 235
             c.drawBitmap(photo, null, RectF((W - iw) / 2 + dx, (H - ih) / 2, (W + iw) / 2 + dx, (H + ih) / 2), p)
             p.alpha = 255
@@ -104,7 +104,7 @@ object AdRenderer {
             p.shader = null
         } else {
             p.color = Color.argb(20, 255, 255, 255)
-            val drift = if (anim) 40 * k * t else 0f
+            val drift = if (anim) 60 * k * z else 0f
             c.drawCircle(W * 0.85f - drift, H * 0.18f + drift, 260 * k, p)
             c.drawCircle(W * 0.10f + drift, H * 0.55f, 180 * k, p)
             c.drawCircle(W * 0.70f, H * 0.62f - drift, 110 * k, p)
@@ -178,7 +178,7 @@ object AdRenderer {
         c.drawText(ellipsize(sub, tp, W - 140 * k), 70 * k, H - 340 * k + (1 - subIn) * 30 * k, tp)
 
         // WhatsApp button (gentle pulse in video)
-        val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(t * 6.283f * 3).toFloat() * (if (t > 0.35f) 1f else 0f) else 1f
+        val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(z * 6.283f * 5).toFloat() * (if (t > 0.6f) 1f else 0f) else 1f
         val btnIn = if (anim) ease(((t - 0.3f) / 0.2f).coerceIn(0f, 1f)) else 1f
         if (btnIn > 0f) {
             c.save()
