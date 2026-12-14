@@ -321,7 +321,7 @@ private fun BestAd(ad: Ad) {
                 .press(scaleTo = 0.98f) { Ui.openEditor(ad.copy(id = Ad().id)) }) {
                 AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = false)
                 Text(if (Fmt.of(ad.fmt).h > Fmt.of(ad.fmt).w * 1.4f) "Reel · 9:16" else "Post · 4:5", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 4.dp))
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
