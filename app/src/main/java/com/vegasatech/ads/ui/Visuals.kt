@@ -61,6 +61,9 @@ fun Mesh(modifier: Modifier = Modifier) {
         Glow(a, 0.85f, Modifier.align(BiasAlignment(-1f, -0.6f)), 1.3f) { val k = t?.value ?: 0.5f; translationX = k * size.width * 0.35f; translationY = k * size.height * 0.15f }
         Glow(Color(0xFFFF8A3D), 0.6f, Modifier.align(BiasAlignment(1f, -1f)), 0.9f) { val k = t?.value ?: 0.5f; translationX = -k * size.width * 0.25f; translationY = k * size.height * 0.25f }
         Glow(b, 0.9f, Modifier.align(BiasAlignment(0.5f, 1f)), 1.1f) { val k = t?.value ?: 0.5f; translationX = -k * size.width * 0.3f }
+        // Soft shade behind the phone's status bar so time and battery stay readable.
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(64.dp)
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent))))
     }
 }
 
@@ -115,7 +118,7 @@ fun AdStack(ads: List<Ad>, modifier: Modifier = Modifier, width: Dp = 120.dp) {
                     .shadow(18.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black, spotColor = Color.Black)
                     .clip(RoundedCornerShape(16.dp))
                     .border(1.5.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
-            ) { AdPreview(ad.copy(fmt = "story"), Modifier.fillMaxWidth(), scale = 0.3f, corner = 16.dp, showKind = false) }
+            ) { AdPreview(ad.copy(fmt = "story", size = 1.35f), Modifier.fillMaxWidth(), scale = 0.5f, corner = 16.dp, showKind = false) }
         }
     }
 }
@@ -127,15 +130,15 @@ fun ActionTile(icon: String, label: String, modifier: Modifier = Modifier, dark:
         modifier.height(64.dp)
             .shadow(if (dark) 0.dp else 6.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple.copy(alpha = 0.3f), spotColor = V.Purple.copy(alpha = 0.3f))
             .clip(RoundedCornerShape(18.dp))
-            .background(if (dark) Color.White.copy(alpha = 0.12f) else Color.White)
-            .then(if (dark) Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(18.dp)) else Modifier)
+            .background(if (dark) Color.White.copy(alpha = 0.08f) else Color.White)
+            .then(if (dark) Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp)) else Modifier)
             .press(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon3D(icon, 28.dp)
         Spacer(Modifier.height(3.dp))
-        Text(label, color = if (dark) Color.White else V.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, fontFamily = Jakarta)
+        Text(label, color = if (dark) Color.White.copy(alpha = 0.85f) else V.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, fontFamily = Jakarta)
     }
 }
 

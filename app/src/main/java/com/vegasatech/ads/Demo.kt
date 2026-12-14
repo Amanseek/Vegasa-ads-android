@@ -46,6 +46,8 @@ object Demo {
             "about" -> Ui.go(Route.About)
             "plans" -> Ui.go(Route.Plans)
             "festivals" -> Ui.go(Route.Festivals)
+            "privacy" -> Ui.go(Route.Privacy)
+            "terms" -> Ui.go(Route.Terms)
             else -> {}
         }
         if (screen == "onboarding2") Ui.demoOnboardingStep = 1

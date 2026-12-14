@@ -24,6 +24,8 @@ sealed interface Route {
     data object About : Route
     data object Plans : Route
     data object Festivals : Route
+    data object Privacy : Route
+    data object Terms : Route
 }
 
 enum class Sheet { None, Type, Voice, Schedule, Lang, Snap }

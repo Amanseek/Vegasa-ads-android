@@ -145,8 +145,8 @@ fun BrandScreen() {
             Section("Help and support", "We're here for you") {
                 LinkRow("bulb", "Help center", "Answers to common questions") { Ui.go(Route.Help) }
                 LinkRow("phone", "Contact support", "Email or report a problem") { Ui.go(Route.Support) }
-                LinkRow("memo", "Privacy policy", "How your data is kept") { Links.open(ctx, Links.PRIVACY) }
-                LinkRow("check", "Terms of use", null) { Links.open(ctx, Links.TERMS) }
+                LinkRow("memo", "Privacy policy", "How your data is kept") { Ui.go(Route.Privacy) }
+                LinkRow("check", "Terms of use", null) { Ui.go(Route.Terms) }
                 LinkRow("globe", "About Vegasa Ads", "Version and licences") { Ui.go(Route.About) }
                 Spacer(Modifier.height(6.dp))
                 Text("Clear my data", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 15.sp,

@@ -166,7 +166,6 @@ fun SupportScreen() {
         Column(Modifier.padding(16.dp)) {
             Section("Talk to us", "We usually reply within one working day.") {
                 LinkRow("send", "Email us", Links.EMAIL) { Links.email(ctx, "Vegasa Ads help", "\n\n— ${Links.deviceInfo()}") }
-                LinkRow("globe", "Website", "vegasatech.in") { Links.open(ctx, Links.SITE + "/contact") }
             }
             Section("Report a problem", "Tell us what went wrong. We add your phone and app version so we can fix it faster.") {
                 OutlinedTextField(
@@ -200,10 +199,10 @@ fun AboutScreen() {
             Text("Made in Pathankot, Punjab by Vegasa Tech", style = Type.small)
             Spacer(Modifier.height(16.dp))
             Section("Your privacy", null) {
-                Text("Your ads, photos, logo and business details are kept only on this phone. Shop board text is read on your phone too. Nothing is uploaded unless you share it yourself.", style = Type.body)
+                Text("Your ads, photos, logo and business details stay on this phone. Shop board photos are read on your phone too. Nothing leaves your phone unless you share it yourself.", style = Type.body)
                 Spacer(Modifier.height(8.dp))
-                LinkRow("memo", "Privacy policy", null) { Links.open(ctx, Links.PRIVACY) }
-                LinkRow("check", "Terms of use", null) { Links.open(ctx, Links.TERMS) }
+                LinkRow("memo", "Privacy policy", null) { Ui.go(Route.Privacy) }
+                LinkRow("check", "Terms of use", null) { Ui.go(Route.Terms) }
             }
             Section("Open-source licences", "Thank you to these projects") {
                 listOf(
@@ -355,16 +354,16 @@ fun Onboarding() {
                                 Text(tr("heroTitle"), style = Type.h1.copy(fontSize = 25.sp, lineHeight = 30.sp))
                                 Spacer(Modifier.height(4.dp))
                                 Text(tr("heroSub"), style = Type.body)
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(20.dp))
                                 Text(tr("language").uppercase(), style = Type.label.copy(color = V.Muted))
-                                Spacer(Modifier.height(6.dp))
+                                Spacer(Modifier.height(10.dp))
                                 LangGrid()
                             }
                             1 -> {
                                 Text(tr("promoting"), style = Type.h1.copy(fontSize = 25.sp))
-                                Spacer(Modifier.height(12.dp))
+                                Spacer(Modifier.height(16.dp))
                                 CategoryGrid()
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(18.dp))
                                 OutlinedTextField(
                                     s.brand.name, { v -> Store.brand { it.copy(name = v.take(40)) } }, label = { Text(tr("bizName")) }, singleLine = true,
                                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
@@ -380,7 +379,7 @@ fun Onboarding() {
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(22.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         repeat(3) { i ->
@@ -395,25 +394,24 @@ fun Onboarding() {
                 }
                 if (step == 2) Text("Not now", color = V.Ink2, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().press { Store.update { it.copy(daily = false, fest = false) }; finish() }.padding(top = 12.dp))
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 TermsLine()
             }
         }
     }
 }
 
-/** Only the words "Terms" and "Privacy policy" are links. */
+/** Quiet legal line. Only "Terms" and "Privacy policy" are tappable, and they open pages inside the app. */
 @Composable
 private fun TermsLine() {
-    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = V.Deep, fontWeight = FontWeight.Bold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = V.Ink2, fontWeight = FontWeight.SemiBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
     val text = androidx.compose.ui.text.buildAnnotatedString {
         append("By continuing you agree to our ")
-        withLink(androidx.compose.ui.text.LinkAnnotation.Url(Links.TERMS, link)) { append("Terms") }
+        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("terms", link) { Ui.go(Route.Terms) }) { append("Terms") }
         append(" and ")
-        withLink(androidx.compose.ui.text.LinkAnnotation.Url(Links.PRIVACY, link)) { append("Privacy policy") }
-        append(".")
+        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) { Ui.go(Route.Privacy) }) { append("Privacy policy") }
     }
-    Text(text, style = Type.small.copy(fontSize = 12.sp, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+    Text(text, style = Type.small.copy(fontSize = 11.sp, lineHeight = 15.sp, textAlign = TextAlign.Center, color = V.Muted), modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -444,42 +442,61 @@ private fun ReminderVisual() {
         Icon3D("bell", 120.dp, Modifier.floaty(0, 8f, 10f))
         Spacer(Modifier.height(14.dp))
         NotifMock("sun", "Your ad for today is ready", "New stock arrived — tap to share on WhatsApp", 1)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         NotifMock("lohri", "Lohri is in 3 days", "Make your Lohri ad now and share it early", 2)
     }
 }
 
+/** Looks like a real Android notification. */
 @Composable
 private fun NotifMock(icon: String, title: String, body: String, phase: Int) {
-    Row(Modifier.fillMaxWidth().floaty(phase, 4f, 2f).glass(20.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { Icon3D(icon, 30.dp) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-            Text(body, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    Column(
+        Modifier.fillMaxWidth().floaty(phase, 4f, 0f)
+            .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White.copy(alpha = 0.94f))
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(18.dp).clip(CircleShape).background(V.ctaBrush()), contentAlignment = Alignment.Center) {
+                Text("V", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.width(6.dp))
+            Text("Vegasa Ads", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = V.Ink2)
+            Text("  ·  now", fontSize = 12.sp, color = V.Muted)
         }
-        Text("now", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = V.Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(body, color = V.Ink2, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(V.Surface2), contentAlignment = Alignment.Center) { Icon3D(icon, 30.dp) }
+        }
     }
 }
 
-/** All business types at once, 4 per row. */
+/** All business types at once, 4 per row. Neutral cards; colour only on the chosen one. */
 @Composable
 fun CategoryGrid() {
     val s = Store.state
+    val (accent, _) = V.accent()
     Catalog.CATS.chunked(4).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { c ->
                 val on = s.brand.cat == c.key
-                val sc by animateFloatAsState(if (on) 1.06f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f), label = "c")
+                val sc by animateFloatAsState(if (on) 1.04f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f), label = "c")
                 Column(
-                    Modifier.weight(1f).graphicsLayerScale(sc).clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(Color(c.c1), Color(c.c2))))
-                        .border(if (on) 2.5.dp else 0.dp, if (on) V.Pink else Color.Transparent, RoundedCornerShape(18.dp))
-                        .press { Store.brand { it.copy(cat = c.key) } }.padding(vertical = 8.dp),
+                    Modifier.weight(1f).graphicsLayerScale(sc).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) accent.copy(alpha = 0.07f) else V.Surface2)
+                        .border(if (on) 2.dp else 1.dp, if (on) accent else V.Border, RoundedCornerShape(16.dp))
+                        .press { Store.brand { it.copy(cat = c.key) } }.padding(top = 10.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon3D(c.key, 38.dp)
-                    Text(c.name, fontSize = 12.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Deep else V.Ink2, maxLines = 1)
+                    Icon3D(c.key, 36.dp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(c.name, fontSize = 12.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) accent else V.Ink2, maxLines = 1)
                 }
             }
         }

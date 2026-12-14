@@ -32,7 +32,7 @@ sleep 20
 # warm up (first start is slow)
 open home; sleep 12
 
-for s in onboarding onboarding2 onboarding3 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi; do
+for s in onboarding onboarding2 onboarding3 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi privacy terms; do
   shot $s 6
 done
 # scrolled home

@@ -234,17 +234,22 @@ fun LangGrid(onPicked: () -> Unit = {}) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 5.dp)) {
             row.forEach { (k, n) ->
                 val on = s.lang == k
+                val (accent, _) = V.accent()
                 Row(
-                    Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(18.dp))
-                        .background(if (on) V.ctaBrush() else Brush.linearGradient(listOf(Color(0xFFF7F3FF), Color(0xFFF7F3FF))))
-                        .press { Store.update { it.copy(lang = k) }; onPicked() }.padding(horizontal = 14.dp),
+                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) accent.copy(alpha = 0.07f) else Color.White)
+                        .border(if (on) 2.dp else 1.dp, if (on) accent else V.Border, RoundedCornerShape(16.dp))
+                        .press { Store.update { it.copy(lang = k) }; onPicked() }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Color.White.copy(alpha = 0.25f) else Color.White), contentAlignment = Alignment.Center) {
-                        Text(LANG_GLYPH[k] ?: "", fontWeight = FontWeight.Black, color = if (on) Color.White else V.Pink)
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (on) accent.copy(alpha = 0.14f) else V.Surface2), contentAlignment = Alignment.Center) {
+                        Text(LANG_GLYPH[k] ?: "", fontWeight = FontWeight.ExtraBold, color = if (on) accent else V.Ink2, fontSize = 15.sp)
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text(n, fontWeight = FontWeight.Bold, color = if (on) Color.White else V.Ink, fontSize = 15.sp)
+                    Text(n, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = V.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    if (on) Box(Modifier.size(20.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
+                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
         }

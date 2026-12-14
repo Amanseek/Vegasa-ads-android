@@ -81,6 +81,12 @@ fun Root() {
     Box(Modifier.fillMaxSize().background(V.Bg)) {
         if (!s.onboarded) {
             Onboarding()
+            val r = Ui.route
+            AnimatedVisibility(r is Route.Privacy || r is Route.Terms, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut()) {
+                var last by remember { androidx.compose.runtime.mutableStateOf(true) }
+                if (r is Route.Privacy) last = true else if (r is Route.Terms) last = false
+                LegalScreen(privacy = last)
+            }
         } else {
             val route = Ui.route
             // Keep showing the last page while it slides away.
@@ -121,6 +127,8 @@ fun Root() {
                             Route.About -> AboutScreen()
                             Route.Plans -> PlansScreen()
                             Route.Festivals -> FestivalsScreen()
+                            Route.Privacy -> LegalScreen(privacy = true)
+                            Route.Terms -> LegalScreen(privacy = false)
                             null -> {}
                         }
                     }

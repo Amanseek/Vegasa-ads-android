@@ -32,6 +32,8 @@ object V {
     val Line = Color(0xFFEDE7F6)
     val Gold = Color(0xFFFFD54F)
     val Green = Color(0xFF25D366)
+    val Surface2 = Color(0xFFF8F9FA)
+    val Border = Color(0xFFE5E7EB)
 
     /** Accent pair: the brand colours from the logo when set, else Vegasa pink/purple. */
     fun accent(): Pair<Color, Color> {

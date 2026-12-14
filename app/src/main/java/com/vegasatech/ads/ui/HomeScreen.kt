@@ -86,8 +86,8 @@ fun HomeScreen() {
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
             item { Hero() }
-            item { Spacer(Modifier.height(18.dp)); TodayCard() }
-            item { Spacer(Modifier.height(24.dp)); SectionTitle(tr("promoting")); Spacer(Modifier.height(10.dp)); CategoryRow() }
+            item { Spacer(Modifier.height(20.dp)); SectionTitle(tr("promoting")); Spacer(Modifier.height(12.dp)); CategoryRow() }
+            item { Spacer(Modifier.height(20.dp)); TodayCard() }
             item { Spacer(Modifier.height(24.dp)); SectionTitle(tr("comingUp"), action = tr("seeAll")) { Ui.go(Route.Festivals) }; Spacer(Modifier.height(10.dp)); FestRail() }
             item { Spacer(Modifier.height(24.dp)); SectionTitle(tr("trending"), action = tr("more")) { Store.update { it.copy(ideaShift = it.ideaShift + 1) } }; Spacer(Modifier.height(10.dp)) }
             val ideas = Catalog.ideasFor(s.brand.cat, s.ideaShift)
@@ -134,18 +134,18 @@ private fun Hero() {
             }
             Spacer(Modifier.height(16.dp))
             Box(
-                Modifier.fillMaxWidth().height(58.dp)
-                    .shadow(20.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink)
+                Modifier.fillMaxWidth().height(60.dp)
+                    .shadow(24.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink)
                     .clip(RoundedCornerShape(20.dp)).background(Color.White).sheen()
                     .press { Ui.sheet = Sheet.Type },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon3D("any", 26.dp); Spacer(Modifier.width(8.dp))
-                    Text(tr("makeMy"), color = V.Deep, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("makeMy"), color = V.Deep, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ActionTile("mic", tr("speak"), Modifier.weight(1f), dark = true) { Ui.sheet = Sheet.Voice }
                 ActionTile("cam", tr("snap").shortLabel(), Modifier.weight(1f), dark = true) { Ui.sheet = Sheet.Snap }
@@ -217,21 +217,21 @@ fun CategoryRow(onPick: (String) -> Unit = {}) {
                 onPick(c.key)
                 scope.launch { st.animateScrollToItem(maxOf(0, i - 1)) }
             }) {
+                val accent = V.accent().first
                 Box(
-                    Modifier.size(76.dp).graphicsLayer { scaleX = sc; scaleY = sc }
-                        .shadow(if (on) 14.dp else 4.dp, RoundedCornerShape(24.dp), ambientColor = V.Pink, spotColor = V.Pink)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Brush.linearGradient(listOf(Color(c.c1), Color(c.c2))))
-                        .border(if (on) 2.5.dp else 0.dp, if (on) V.Pink else Color.Transparent, RoundedCornerShape(24.dp)),
+                    Modifier.size(72.dp).graphicsLayer { scaleX = sc; scaleY = sc }
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (on) accent.copy(alpha = 0.07f) else V.Surface2)
+                        .border(if (on) 2.dp else 1.dp, if (on) accent else V.Border, RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon3D(c.key, 50.dp)
-                    if (on) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(V.Pink), contentAlignment = Alignment.Center) {
+                    Icon3D(c.key, 46.dp)
+                    if (on) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
                         Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(c.name, fontSize = 13.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Pink else V.Ink2)
+                Text(c.name, fontSize = 13.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.accent().first else V.Ink2)
             }
         }
     }
