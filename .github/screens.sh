@@ -35,7 +35,13 @@ adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 # warm up (first start is slow)
 open home; sleep 12
 
-for s in onboarding onboarding2 onboarding3 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi privacy terms; do
+rec wordpick 12
+open onboarding3
+sleep 11
+recdone wordpick
+shot onboarding3 9
+shot onboarding4 16
+for s in onboarding onboarding2 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi privacy terms; do
   shot $s 6
 done
 # every ad design, on the ad screen

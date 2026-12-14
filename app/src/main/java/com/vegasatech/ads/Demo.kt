@@ -58,8 +58,13 @@ object Demo {
                 Ui.go(Route.Editor("d1"))
             }
         }
+        Ui.demoOnboardingStep = 0; Ui.demoText = ""
         if (screen == "onboarding2") Ui.demoOnboardingStep = 1
-        if (screen == "onboarding3") Ui.demoOnboardingStep = 2
+        if (screen == "onboarding3" || screen == "onboarding4") {
+            Ui.demoOnboardingStep = if (screen == "onboarding4") 3 else 2
+            Ui.demoText = "Meri Pathankot mein men's accessories ki dukaan hai, Style Hub. Sunglasses, watches aur wallets bechte hain"
+            Store.brand { it.copy(kind = "business") }
+        }
         Catalog.FEST.size
     }
 }

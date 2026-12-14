@@ -72,6 +72,25 @@ object Backend {
         } finally { c.disconnect() }
     }
 
+    data class Biz(
+        val name: String, val type: String, val cat: String, val sells: List<String>, val city: String, val area: String, val phone: String,
+        val extra: List<String>, val rating: String, val reviews: Int, val found: Boolean, val praise: List<String>,
+    )
+
+    /** What the owner said about their business, understood by the AI. [quick] = no Google lookup (for live chips). */
+    fun biz(text: String, kind: String, lang: String, quick: Boolean): Biz {
+        val o = JSONObject(String(postJson("/ads/biz", JSONObject().put("text", text.take(500)).put("kind", kind).put("lang", lang).put("quick", quick), if (quick) 25 else 60)))
+        val g = o.optJSONObject("google")
+        fun JSONArray?.list() = this.strings()
+        return Biz(
+            name = g?.optString("name")?.takeIf { it.isNotBlank() } ?: o.optString("name"), type = o.optString("type"), cat = o.optString("cat", "any"),
+            sells = o.optJSONArray("sells").list(), city = o.optString("city"), area = o.optString("area"), phone = o.optString("phone"),
+            extra = o.optJSONArray("extra").list(),
+            rating = g?.optDouble("rating")?.takeIf { !it.isNaN() && it > 0 }?.let { "%.1f".format(it) } ?: "",
+            reviews = g?.optInt("reviews") ?: 0, found = g != null, praise = g?.optJSONArray("praise").list(),
+        )
+    }
+
     /** Tells our server about a Google Play purchase. Returns the plan period ("monthly"/"quarterly"/"yearly"). */
     fun verify(token: String, product: String): String {
         val o = JSONObject(String(postJson("/ads/verify", JSONObject().put("token", token).put("product", product), 30)))
@@ -97,9 +116,12 @@ object Backend {
 
     private fun about(b: Brand, extra: String): String = listOf(
         b.type.ifBlank { Catalog.CATS.firstOrNull { it.key == b.cat }?.name ?: "" }.let { if (it.isNotBlank()) "Business type: $it" else "" },
-        if (b.city.isNotBlank()) "Area: ${b.city}" else "",
+        if (b.sells.isNotBlank()) "Sells: " + b.sellList.joinToString(", ") else "",
+        listOf(b.area, b.city).filter { it.isNotBlank() }.joinToString(", ").let { if (it.isNotBlank()) "Area: $it" else "" },
+        if (b.rating.isNotBlank()) "Google rating ${b.rating} from ${b.reviews} reviews" else "",
+        if (b.about.isNotBlank()) "Owner says: " + b.about.take(300) else "",
         extra,
-    ).filter { it.isNotBlank() }.joinToString(". ").take(600)
+    ).filter { it.isNotBlank() }.joinToString(". ").take(900)
 
     /** Ad ideas from the owner's details. [own] = make one idea from what the owner said. */
     fun ideas(brand: Brand, lang: String, own: String? = null, more: Boolean = false): List<AiIdea> {

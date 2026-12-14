@@ -41,6 +41,10 @@ object Ui {
 
     var tab by mutableStateOf(0)
     var demoOnboardingStep by mutableStateOf(0)
+    /** Screenshot builds: words typed into "Tell us" automatically. */
+    var demoText = ""
+    /** The owner's first photo from setup, used for their first ad. */
+    var firstPhoto: String? = null
     val stack = mutableStateListOf<Route>()
     var sheet by mutableStateOf(Sheet.None)
 
@@ -68,6 +72,7 @@ object Ui {
     var takePhoto: (onPath: (String) -> Unit) -> Unit = {}
     var askNotify: (onResult: (Boolean) -> Unit) -> Unit = { it(true) }
     var askStorage: (onResult: (Boolean) -> Unit) -> Unit = { it(true) }
+    var askMic: (onResult: (Boolean) -> Unit) -> Unit = { it(false) }
 
     val route: Route? get() = stack.lastOrNull()
     fun go(r: Route) { stack.add(r) }

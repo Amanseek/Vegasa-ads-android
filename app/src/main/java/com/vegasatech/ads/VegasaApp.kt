@@ -11,6 +11,7 @@ class VegasaApp : Application() {
         Store.load(this)
         com.vegasatech.ads.data.Backend.init(this)
         com.vegasatech.ads.data.Billing.init(this)
+        com.vegasatech.ads.ui.Sfx.init(this)
         Reminders.createChannel(this)
     }
 }

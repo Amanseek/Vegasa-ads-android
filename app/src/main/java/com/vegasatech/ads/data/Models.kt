@@ -128,12 +128,13 @@ data class AppState(
     val onboarded: Boolean = false,
     val ideaShift: Int = 0,
     val aiIdeas: List<Ad> = emptyList(),   // fresh ideas the AI wrote for this business
+    val sounds: Boolean = true,            // little pops and sparkles (never when the phone is on silent)
 ) {
     fun toJson(): JSONObject {
         val arr = JSONArray(); ads.forEach { arr.put(it.toJson()) }
         val o = JSONObject().put("lang", lang).put("brand", brand.toJson()).put("plan", plan)
             .put("ads", arr).put("daily", daily).put("fest", fest).put("onboarded", onboarded)
-            .put("ideaShift", ideaShift)
+            .put("ideaShift", ideaShift).put("sounds", sounds)
             .put("aiIdeas", JSONArray().apply { aiIdeas.forEach { put(it.toJson()) } })
         theme?.let { t -> o.put("theme", JSONArray().apply { t.forEach { put(it) } }) }
         return o
@@ -147,7 +148,7 @@ data class AppState(
             return AppState(
                 lang = o.optString("lang", "en"), brand = Brand.from(o.optJSONObject("brand")),
                 theme = t?.takeIf { it.size >= 2 }, plan = o.optString("plan", "free"), ads = ads,
-                daily = o.optBoolean("daily"), fest = o.optBoolean("fest", true),
+                daily = o.optBoolean("daily"), fest = o.optBoolean("fest", true), sounds = o.optBoolean("sounds", true),
                 onboarded = o.optBoolean("onboarded"), ideaShift = o.optInt("ideaShift"),
                 aiIdeas = o.optJSONArray("aiIdeas")?.let { a -> (0 until a.length()).mapNotNull { runCatching { Ad.from(a.getJSONObject(it)) }.getOrNull() } } ?: emptyList(),
             )

@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Hooks() {
     val ctx = LocalContext.current
-    val holder = remember { arrayOfNulls<(Any?) -> Unit>(5) }
+    val holder = remember { arrayOfNulls<(Any?) -> Unit>(6) }
 
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
@@ -74,6 +74,7 @@ private fun Hooks() {
     }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> holder[3]?.invoke(ok) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> holder[4]?.invoke(ok) }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> holder[5]?.invoke(ok) }
 
     SideEffect {
         Ui.listen = { onText ->
@@ -111,6 +112,12 @@ private fun Hooks() {
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 holder[3] = { ok -> onResult(ok == true) }
                 notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else onResult(true)
+        }
+        Ui.askMic = { onResult ->
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                holder[5] = { ok -> onResult(ok == true) }
+                mic.launch(Manifest.permission.RECORD_AUDIO)
             } else onResult(true)
         }
         Ui.askStorage = { onResult ->
