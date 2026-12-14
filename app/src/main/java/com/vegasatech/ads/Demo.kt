@@ -12,7 +12,7 @@ import com.vegasatech.ads.ui.Ui
 
 /** Only in the screenshot build: opens a screen with sample data. */
 object Demo {
-    fun open(screen: String?) {
+    fun open(screen: String?, ctx: android.content.Context? = null) {
         if (!BuildConfig.DEMO || screen == null) return
         val now = System.currentTimeMillis()
         val ads = listOf(
@@ -46,6 +46,7 @@ object Demo {
             "about" -> Ui.go(Route.About)
             "plans" -> Ui.go(Route.Plans)
             "festivals" -> Ui.go(Route.Festivals)
+            "export" -> { Ui.go(Route.Editor("d1")); if (ctx != null) Ui.save(ctx, Store.ad("d1")!!) }
             "privacy" -> Ui.go(Route.Privacy)
             "terms" -> Ui.go(Route.Terms)
             else -> {}

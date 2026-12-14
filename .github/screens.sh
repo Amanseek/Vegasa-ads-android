@@ -57,6 +57,15 @@ rec make 12
 open make
 recdone make
 
+# Real AI test: make an ad with the Vegasa AI and wait for the result
+open make; sleep 45; cap $OUT/make-done.png
+
+# Real video test: voice + music + picture, saved to the gallery, then pulled back for checking
+open export; sleep 30; cap $OUT/export-progress.png; sleep 120
+adb shell ls -la "/sdcard/Movies/Vegasa Ads/" || true
+for f in $(adb shell ls "/sdcard/Movies/Vegasa\ Ads/" 2>/dev/null | tr -d '\r'); do adb pull "/sdcard/Movies/Vegasa Ads/$f" "$OUT/exported.mp4"; done
+cap $OUT/export-done.png
+
 open onboarding; sleep 4
 rec onboarding-motion 8
 sleep 1; adb shell input swipe $((W/2)) $((H/4)) $((W/2+60)) $((H/4+60)) 1500
