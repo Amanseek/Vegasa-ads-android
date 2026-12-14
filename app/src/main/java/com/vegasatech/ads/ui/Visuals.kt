@@ -26,6 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,19 +51,28 @@ import com.vegasatech.ads.data.Store
 @Composable
 fun Mesh(modifier: Modifier = Modifier) {
     val calm = LocalMotion.current.calm
-    val inf = rememberInfiniteTransition(label = "mesh")
-    val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t")
     val (a, b) = V.accent()
-    val k = if (calm) 0.5f else t
-    Canvas(modifier) {
-        val w = size.width; val h = size.height; val m = size.maxDimension
-        drawRect(Brush.linearGradient(listOf(Color(0xFF1A0B3D), Color(0xFF2E1065), Color(0xFF14082E)), Offset.Zero, Offset(w, h)))
-        fun blob(c: Color, x: Float, y: Float, r: Float, alpha: Float) =
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = alpha), c.copy(alpha = 0f)), Offset(x, y), r), r, Offset(x, y))
-        blob(a, w * (0.10f + 0.25f * k), h * (0.25f + 0.15f * k), m * 0.70f, 0.85f)
-        blob(Color(0xFFFF8A3D), w * (1.0f - 0.20f * k), h * (0.05f + 0.25f * k), m * 0.50f, 0.65f)
-        blob(b, w * (0.70f - 0.30f * k), h * (0.95f - 0.10f * k), m * 0.60f, 0.90f)
-        blob(Color(0xFF38BDF8), w * (0.95f - 0.10f * k), h * (0.75f), m * 0.30f, 0.35f)
+    // Painted once; only moved afterwards (cheap for the phone).
+    Box(modifier.clipToBounds().drawBehind {
+        drawRect(Brush.linearGradient(listOf(Color(0xFF1A0B3D), Color(0xFF2E1065), Color(0xFF14082E)), Offset.Zero, Offset(size.width, size.height)))
+    }) {
+        val inf = if (calm) null else rememberInfiniteTransition(label = "mesh")
+        val t = inf?.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t")
+        Glow(a, 0.85f, Modifier.align(BiasAlignment(-1f, -0.6f)), 1.3f) { val k = t?.value ?: 0.5f; translationX = k * size.width * 0.35f; translationY = k * size.height * 0.15f }
+        Glow(Color(0xFFFF8A3D), 0.6f, Modifier.align(BiasAlignment(1f, -1f)), 0.9f) { val k = t?.value ?: 0.5f; translationX = -k * size.width * 0.25f; translationY = k * size.height * 0.25f }
+        Glow(b, 0.9f, Modifier.align(BiasAlignment(0.5f, 1f)), 1.1f) { val k = t?.value ?: 0.5f; translationX = -k * size.width * 0.3f }
+    }
+}
+
+@Composable
+private fun Glow(c: Color, alpha: Float, modifier: Modifier, rel: Float, move: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val d = maxOf(maxWidth, maxHeight) * rel
+        Box(
+            modifier.requiredSize(d)
+                .graphicsLayer(move)
+                .drawBehind { drawCircle(Brush.radialGradient(listOf(c.copy(alpha = alpha), c.copy(alpha = 0f)))) },
+        )
     }
 }
 
@@ -69,14 +84,18 @@ fun Modifier.floaty(phase: Int = 0, amount: Float = 6f, turn: Float = 3f): Modif
     this.graphicsLayer { translationY = v * amount * density; rotationZ += v * turn * 0.3f; rotationY += v * turn }
 }
 
-/** Soft light sweeping across a surface every few seconds. */
+/** Soft light sweeping across a surface every few seconds (moved, not redrawn). */
 fun Modifier.sheen(): Modifier = composed {
     if (LocalMotion.current.calm) return@composed this
     val inf = rememberInfiniteTransition(label = "sheen")
-    val x by inf.animateFloat(-1f, 2.5f, infiniteRepeatable(tween(3800, easing = LinearEasing)), label = "x")
-    this.then(Modifier.background(Brush.linearGradient(
-        listOf(Color.Transparent, Color.White.copy(alpha = 0.0f), Color.White.copy(alpha = 0.35f), Color.Transparent),
-        start = Offset(x * 600f - 300f, 0f), end = Offset(x * 600f, 300f))))
+    val x by inf.animateFloat(-0.6f, 1.6f, infiniteRepeatable(tween(3800, easing = LinearEasing)), label = "x")
+    this.drawWithContent {
+        drawContent()
+        val w = size.width * 0.35f
+        val left = x * size.width
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent), startX = left, endX = left + w),
+            topLeft = Offset(left, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop)
+    }
 }
 
 /** A fanned stack of three sample ads, tilted in 3D and floating. */

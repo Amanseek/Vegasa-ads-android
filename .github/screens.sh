@@ -9,11 +9,11 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 read W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 echo "screen $W x $H"
 
-open() { adb shell am start -W -S -n $A --es screen "$1" > /dev/null; }
+open() { timeout 30 adb shell am start -W -S -n $A --es screen "$1" > /dev/null; }
 cap() { # retry until we get a real picture
   for t in 1 2 3 4 5; do
-    adb wait-for-device
-    adb exec-out screencap -p > "$1"
+    timeout 20 adb wait-for-device
+    timeout 20 adb exec-out screencap -p > "$1"
     [ -s "$1" ] && return 0
     sleep 3
   done
@@ -27,7 +27,7 @@ rec() { # rec name seconds  (then run actions)
 recdone() { wait $RP; sleep 1; adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4"; adb shell rm "/sdcard/$1.mp4"; }
 
 adb wait-for-device
-until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 3; done
 sleep 20
 # warm up (first start is slow)
 open home; sleep 12
