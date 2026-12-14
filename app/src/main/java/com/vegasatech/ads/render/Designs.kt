@@ -51,7 +51,7 @@ object Designs {
     fun fromWebsite(list: List<String>): List<String> = list.mapNotNull { WEB[it.lowercase()] }.distinct()
 
     /** Designs to swipe through for this ad: the AI's picks first, then the rest. */
-    fun order(ad: Ad): List<String> = (listOf(ad.tpl) + ad.tpls.split("|") + ALL.map { it.key }).filter { it in KEYS }.distinct()
+    fun order(ad: Ad): List<String> = (ad.tpls.split("|") + ALL.map { it.key }).filter { it in KEYS }.distinct()
 
     /** Draws [ad] in its design. Returns false for "big" (AdRenderer draws that one). */
     fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float, z: Float): Boolean {
@@ -136,10 +136,10 @@ object Designs {
 
         fun layout(text: String, size: Float, weight: Int, color: Int, width: Float, maxLines: Int = 3, center: Boolean = false, min: Float = size * 0.45f): StaticLayout {
             var fs = size
-            tp.typeface = face(weight); tp.color = color; tp.alpha = 255
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face(weight); this.color = color }
             while (true) {
-                tp.textSize = fs
-                val l = staticLayout(text.ifBlank { " " }, tp, width.toInt(), center)
+                paint.textSize = fs
+                val l = staticLayout(text.ifBlank { " " }, paint, width.toInt(), center)
                 if (l.lineCount <= maxLines || fs <= min) return l
                 fs *= 0.92f
             }
@@ -281,8 +281,10 @@ object Designs {
             p.shader = RadialGradient(Wf / 2, Hf * 0.3f, max(Wf, Hf) * 0.85f, intArrayOf(col[0], col[1], col[2]), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             c.drawRect(rect, p); p.shader = null
             if (photo != null) {
-                photoIn(rect, alpha = 70)
-                p.shader = RadialGradient(Wf / 2, Hf * 0.3f, max(Wf, Hf) * 0.85f, intArrayOf(Color.argb(120, Color.red(col[1]), Color.green(col[1]), Color.blue(col[1])), col[2]), null, Shader.TileMode.CLAMP)
+                photoIn(rect)
+                val m = col[2]
+                p.shader = LinearGradient(0f, 0f, 0f, Hf, intArrayOf(Color.argb(150, Color.red(m), Color.green(m), Color.blue(m)), Color.argb(60, 0, 0, 0), Color.argb(200, Color.red(m), Color.green(m), Color.blue(m))),
+                    floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
                 c.drawRect(rect, p); p.shader = null
             }
             // dashed frame
@@ -400,7 +402,8 @@ object Designs {
                 val r = 120 * k; val cx = Wf - 170 * k; val cy = fy + 10 * k
                 c.save(); c.rotate(12f, cx, cy)
                 p.color = gold; c.drawCircle(cx, cy, r, p)
-                line(ad.badge.ifBlank { "NEW" }, cx, cy + 22 * k, 62 * k, 900, Color.rgb(0x3A, 0x26, 0x00), r * 1.8f, Paint.Align.CENTER)
+                val st = layout(ad.badge.ifBlank { "NEW" }, 60 * k, 900, Color.rgb(0x3A, 0x26, 0x00), r * 1.6f, 2, true, 30 * k)
+                place(st, cx - r * 0.8f, cy - st.height / 2f)
                 c.restore()
             }
             group(0.2f) { bottomWords(center = false) }
@@ -411,12 +414,13 @@ object Designs {
             photoIn(RectF(0f, 0f, Wf, Hf))
             p.color = Color.argb(150, 20, 10, 30); c.drawRect(0f, 0f, Wf, Hf, p)
             namePill()
-            val rating = Regex("""\d(\.\d)?""").find(ad.badge)?.value ?: "5.0"
+            val rating = if (ad.badge.contains("★") || ad.badge.contains("star", true)) Regex("""\d(\.\d)?""").find(ad.badge)?.value else null
             val top = if (tall) Hf * 0.22f else Hf * 0.2f
             group(0f) {
                 line("★★★★★", Wf / 2, top, 90 * k, 900, gold, Wf, Paint.Align.CENTER, 0.1f)
-                line(rating, Wf / 2, top + 190 * k, 170 * k, 900, Color.WHITE, Wf, Paint.Align.CENTER)
-                line(ad.title.take(40), Wf / 2, top + 260 * k, 40 * k, 600, Color.argb(225, 255, 255, 255), Wf - 160 * k, Paint.Align.CENTER)
+                if (rating != null) line(rating, Wf / 2, top + 190 * k, 170 * k, 900, Color.WHITE, Wf, Paint.Align.CENTER)
+                else { val l = layout(ad.title, 84 * k * ad.size, 900, Color.WHITE, Wf - 160 * k, 2, true); place(l, 80 * k, top + 50 * k) }
+                if (rating != null) line(ad.title.take(40), Wf / 2, top + 260 * k, 40 * k, 600, Color.argb(225, 255, 255, 255), Wf - 160 * k, Paint.Align.CENTER)
             }
             group(0.15f) {
                 val q = ad.quote.ifBlank { ad.sub }

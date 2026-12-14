@@ -80,7 +80,7 @@ object AdRenderer {
      * t < 0 draws the still version.
      */
     fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float, z: Float = t) {
-        if (Designs.draw(c, W, H, ad, s, t, z)) { mark(c, W, H, s); return }
+        if (Designs.draw(c, W, H, ad, s, t, z)) { mark(c, W, H, s, dark = ad.tpl == "minimal"); return }
         val k = W / 1080f
         val anim = t >= 0f
         val col = colours(ad, s)
@@ -218,12 +218,13 @@ object AdRenderer {
     }
 
     /** "Made with Vegasa Ads" on the Free plan: small, bottom right, with a soft shadow so it reads on any design. */
-    fun mark(c: Canvas, W: Int, H: Int, s: AppState) {
+    fun mark(c: Canvas, W: Int, H: Int, s: AppState, dark: Boolean = false) {
         if (s.plan != "free") return
         val k = W / 1080f
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        tp.typeface = face(700); tp.textSize = 28 * k; tp.color = Color.argb(225, 255, 255, 255)
-        tp.setShadowLayer(8 * k, 0f, 2 * k, Color.argb(140, 0, 0, 0))
+        tp.typeface = face(700); tp.textSize = 28 * k
+        if (dark) tp.color = Color.argb(150, 0, 0, 0)
+        else { tp.color = Color.argb(225, 255, 255, 255); tp.setShadowLayer(8 * k, 0f, 2 * k, Color.argb(140, 0, 0, 0)) }
         tp.textAlign = Paint.Align.RIGHT
         c.drawText("Made with Vegasa Ads", W - 46 * k, H - 44 * k, tp)
     }
