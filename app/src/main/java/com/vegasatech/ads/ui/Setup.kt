@@ -386,6 +386,7 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
     var editing by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        if (heard.text.isBlank() && Ui.demoText.isNotEmpty()) { heard.text = Ui.demoText; heard.chips.addAll(Words.find(Ui.demoText).map { it.label }) }
         val spotted = heard.chips.filter { !it.startsWith("📍") && !it.startsWith("🏪") && !it.startsWith("🏷") && !it.startsWith("📅") && !it.startsWith("🕗") }
             .map { it.substringAfter(" ") }
         sells.addAll(spotted)

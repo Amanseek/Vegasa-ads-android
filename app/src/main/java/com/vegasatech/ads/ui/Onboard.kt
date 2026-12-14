@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -196,12 +198,12 @@ private fun Welcome(onStart: () -> Unit) {
         // The moving wall of AI-made ads
         Box(Modifier.fillMaxWidth().height(470.dp).clip(RoundedCornerShape(0.dp))) {
             Row(
-                Modifier.requiredWidth(440.dp).align(Alignment.TopCenter).offset(y = (-40).dp).rotate(-8f),
+                Modifier.requiredWidth(440.dp).wrapContentHeight(Alignment.Top, unbounded = true).align(Alignment.TopCenter).offset(y = (-40).dp).rotate(-8f),
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 WALL.forEachIndexed { c, col ->
                     val up = c != 1
-                    Column(Modifier.weight(1f).graphicsLayer {
+                    Column(Modifier.weight(1f).requiredHeight(setH * 2).graphicsLayer {
                         val px = setH.toPx()
                         translationY = if (up) -px * v else -px * (1f - v)
                     }) {
