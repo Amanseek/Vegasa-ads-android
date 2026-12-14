@@ -100,6 +100,8 @@ import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.render.AdRenderer
 import com.vegasatech.ads.work.Reminders
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -390,19 +392,31 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
         val spotted = heard.chips.filter { !it.startsWith("📍") && !it.startsWith("🏪") && !it.startsWith("🏷") && !it.startsWith("📅") && !it.startsWith("🕗") }
             .map { it.substringAfter(" ") }
         sells.addAll(spotted)
-        launch { delay(900); if (stage == 0) stage = 1 }
-        val r = withContext(Dispatchers.IO) { runCatching { Backend.biz(heard.text.trim(), kind, s.lang, quick = false) } }
-        r.onSuccess { b ->
+        val text = heard.text.trim()
+        fun fill(b: Backend.Biz) {
             biz = b
-            name = b.name.ifBlank { heard.chips.firstOrNull { it.startsWith("🏪") }?.substringAfter(" ") ?: s.brand.name }
-            type = b.type; city = b.city; area = b.area; if (b.phone.isNotBlank()) phone = b.phone
+            if (b.name.isNotBlank()) name = b.name
+            if (b.type.isNotBlank()) type = b.type
+            if (b.city.isNotBlank()) city = b.city
+            if (b.area.isNotBlank()) area = b.area
+            if (b.phone.isNotBlank() && phone.isBlank()) phone = b.phone
             val have = sells.map { it.lowercase() }
             b.sells.filter { it.lowercase() !in have }.forEach { sells.add(it) }
-            (heard.aiChips + b.extra).distinct().filter { x -> sells.none { it.equals(x, true) } && x.isNotBlank() }.take(2).forEach { aiSells.add(it) }
-        }.onFailure {
-            failed = true
-            name = heard.chips.firstOrNull { it.startsWith("🏪") }?.substringAfter(" ") ?: s.brand.name
-            city = heard.chips.firstOrNull { it.startsWith("📍") }?.substringAfter(" ") ?: s.brand.city
+            (heard.aiChips + b.extra).distinct().filter { x -> x.isNotBlank() && sells.none { it.equals(x, true) } && aiSells.none { it.equals(x, true) } }
+                .take((2 - aiSells.size).coerceAtLeast(0)).forEach { aiSells.add(it) }
+        }
+        name = heard.chips.firstOrNull { it.startsWith("🏪") }?.substringAfter(" ") ?: s.brand.name
+        city = heard.chips.firstOrNull { it.startsWith("📍") }?.substringAfter(" ") ?: s.brand.city
+        // 1) What the AI understood (already done in Step 2 most of the time)
+        val quick = heard.quick ?: withContext(Dispatchers.IO) { runCatching { Backend.biz(text, kind, s.lang, quick = true) }.getOrNull() }
+        if (quick != null) fill(quick) else failed = true
+        stage = 1
+        // 2) Google: wait up to 15 seconds; if it's slower, show the card and add the stars when they come
+        if (kind == "business" || kind == "instagram" || kind.isBlank()) {
+            val google = async(Dispatchers.IO) { runCatching { Backend.biz(text, kind, s.lang, quick = false) }.getOrNull() }
+            val g = withTimeoutOrNull(15_000) { google.await() }
+            if (g != null) { fill(g); failed = false }
+            else launch { google.await()?.let { fill(it); failed = false; if (it.found) Sfx.sparkle() } }
         }
         stage = 2
         if (biz != null) Sfx.sparkle()
