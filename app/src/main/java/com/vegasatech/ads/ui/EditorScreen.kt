@@ -153,7 +153,7 @@ fun EditorScreen(id: String) {
             TopIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.back() }
             Text(tr("yourAd"), color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(start = 4.dp))
             val f = Fmt.of(ad.fmt)
-            Text(fmtName(f) + " · " + f.sizeLabel + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text(fmtName(f) + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(50))
                     .press { panel = "size" }.padding(horizontal = 12.dp, vertical = 7.dp))
             TopIcon(Icons.AutoMirrored.Rounded.Undo, "Undo") {
@@ -185,7 +185,7 @@ fun EditorScreen(id: String) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, V.Border, RoundedCornerShape(16.dp)).press { panel = "more" },
                 contentAlignment = Alignment.Center) { Text("⋯", color = V.Ink, fontSize = 24.sp, fontWeight = FontWeight.Black) }
             Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(V.Green).press { Ui.share(ctx, ad, whatsApp = true) },
-                contentAlignment = Alignment.Center) { Text(tr("share"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+                contentAlignment = Alignment.Center) { Text(tr("shareWa"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
         }
     }
 

@@ -29,6 +29,9 @@ recdone() { wait $RP; sleep 1; adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4"; adb shel
 adb wait-for-device
 for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 3; done
 sleep 20
+# The emulator's own home screen app sometimes freezes and its "isn't responding" box covers our screenshots
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 # warm up (first start is slow)
 open home; sleep 12
 
