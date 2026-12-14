@@ -363,10 +363,11 @@ fun FestivalsScreen() {
 
 // ---------------- Onboarding ----------------
 
+/** The older setup steps (business type and reminders). Shown after the new Welcome and "What will you make?" pages until those are rebuilt too. */
 @Composable
-fun Onboarding() {
+fun LegacySetup(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var step by remember { mutableIntStateOf(Ui.demoOnboardingStep) }
+    var step by remember { mutableIntStateOf(1) }
     var langOpen by remember { mutableStateOf(false) }
     val s = Store.state
     val finish = {
@@ -374,7 +375,7 @@ fun Onboarding() {
         Reminders.syncDaily(ctx)
     }
     LightStatusBar()
-    androidx.activity.compose.BackHandler(enabled = step > 0) { step-- }
+    androidx.activity.compose.BackHandler(enabled = true) { if (step > 1) step-- else onBack() }
     Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().imePaddingCompat()) {
         // Top: brand + language on page 1, progress afterwards
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -387,7 +388,7 @@ fun Onboarding() {
                     modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, V.Border, RoundedCornerShape(50)).press { langOpen = true }
                         .padding(horizontal = 12.dp, vertical = 6.dp))
             } else {
-                Box(Modifier.size(40.dp).clip(CircleShape).press { step-- }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(CircleShape).press { if (step > 1) step-- else onBack() }, contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink)
                 }
                 Spacer(Modifier.width(8.dp))

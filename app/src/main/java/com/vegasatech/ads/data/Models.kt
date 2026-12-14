@@ -92,14 +92,27 @@ data class Brand(
     val city: String = "",
     val logo: String = "",
     val cat: String = "shop",
+    // Filled in by the AI from what the owner said (and Google): see the setup screens
+    val kind: String = "business",  // business | instagram | party | festival
+    val sells: String = "",         // what they sell, "|"-separated
+    val about: String = "",         // the owner's own words
+    val area: String = "",
+    val insta: String = "",
+    val rating: String = "",        // Google rating, e.g. "4.6"
+    val reviews: Int = 0,
 ) {
+    val sellList: List<String> get() = sells.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("phone", phone)
         .put("city", city).put("logo", logo).put("cat", cat)
+        .put("kind", kind).put("sells", sells).put("about", about).put("area", area).put("insta", insta)
+        .put("rating", rating).put("reviews", reviews)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) Brand() else Brand(
             o.optString("name"), o.optString("type"), o.optString("phone"),
             o.optString("city"), o.optString("logo"), o.optString("cat", "shop"),
+            kind = o.optString("kind", "business"), sells = o.optString("sells"), about = o.optString("about"),
+            area = o.optString("area"), insta = o.optString("insta"), rating = o.optString("rating"), reviews = o.optInt("reviews"),
         )
     }
 }

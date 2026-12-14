@@ -88,6 +88,9 @@ object Photos {
         "stock_shop_7" to R.drawable.stock_shop_7,
     )
 
+    /** Drawable id for a "res:..." photo path. */
+    fun resIdOf(path: String): Int? = RES[path.removePrefix("res:")]
+
     /** Drawable id of a built-in photo (for screens that show it directly). */
     fun resId(cat: String, n: Int = 0): Int = RES.getValue(builtIn(cat, n).removePrefix("res:"))
 
