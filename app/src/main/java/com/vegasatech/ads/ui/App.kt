@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.animation.core.RepeatMode
+
+import androidx.compose.material.icons.rounded.AutoAwesome
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -137,6 +141,7 @@ fun Root() {
         }
         Sheets()
         MakingOverlay()
+        StoryViewer()
         RevealOverlay()
         ExportOverlay()
         Confetti(Ui.confetti)
@@ -148,41 +153,35 @@ private data class TabItem(val icon: ImageVector, val key: String)
 
 @Composable
 private fun BottomBar(modifier: Modifier) {
-    val tabs = listOf(TabItem(Icons.Rounded.Home, "tHome"), TabItem(Icons.Rounded.Collections, "tAds"), TabItem(Icons.Rounded.Lightbulb, "tIdeas"), TabItem(Icons.Rounded.Storefront, "tKit"))
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+    // A small floating dark bar: Home, the glowing AI button, My ads
+    Box(modifier.navigationBarsPadding().padding(bottom = 14.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(70.dp)
-                .shadow(24.dp, RoundedCornerShape(26.dp), ambientColor = V.Purple, spotColor = V.Purple)
-                .clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha = 0.97f)),
+            Modifier.height(66.dp).shadow(24.dp, RoundedCornerShape(33.dp), ambientColor = V.Purple, spotColor = V.Purple)
+                .clip(RoundedCornerShape(33.dp)).background(Color(0xFF15111F)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEachIndexed { i, t ->
-                if (i == 2) Spacer(Modifier.width(66.dp))
-                val on = Ui.tab == i
-                val lift by animateDpAsState(if (on) (-3).dp else 0.dp, spring(dampingRatio = 0.5f), label = "lift")
-                val sc by animateFloatAsState(if (on) 1.12f else 1f, spring(dampingRatio = 0.45f), label = "sc")
-                Column(
-                    Modifier.weight(1f).press { Ui.tab = i }.offset(y = lift),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier.size(width = 46.dp, height = 30.dp).clip(RoundedCornerShape(15.dp))
-                            .background(if (on) V.Pink.copy(alpha = 0.12f) else Color.Transparent),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(t.icon, null, tint = if (on) V.Pink else V.Muted, modifier = Modifier.scale(sc)) }
-                    Text(tr(t.key), fontSize = 11.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = if (on) V.Pink else V.Muted, maxLines = 1)
-                }
-            }
+            BarItem(Icons.Rounded.Home, "Home", Ui.tab == 0) { Ui.tab = 0 }
+            Spacer(Modifier.width(10.dp))
+            val spin by animateFloatAsState(if (Ui.sheet == Sheet.Type) 45f else 0f, spring(dampingRatio = 0.5f), label = "fab")
+            val glow = rememberInfiniteTransition(label = "glow")
+            val g by glow.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "g")
+            Box(
+                Modifier.size(52.dp).shadow((14 * g).dp, CircleShape, ambientColor = V.Pink, spotColor = V.Pink)
+                    .clip(CircleShape).background(AiBrush)
+                    .press(scaleTo = 0.88f) { Ui.sheet = if (Ui.sheet == Sheet.Type) Sheet.None else Sheet.Type },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.AutoAwesome, "Make with AI", tint = Color.White, modifier = Modifier.size(26.dp).rotate(spin)) }
+            Spacer(Modifier.width(10.dp))
+            BarItem(Icons.Rounded.Collections, "My ads", Ui.tab == 1) { Ui.tab = 1 }
         }
-        // Centre "make" button
-        val spin by animateFloatAsState(if (Ui.sheet == Sheet.Type) 45f else 0f, spring(dampingRatio = 0.5f), label = "fab")
-        Box(
-            Modifier.align(Alignment.TopCenter).offset(y = (-18).dp).size(64.dp)
-                .shadow(18.dp, CircleShape, ambientColor = V.Pink, spotColor = V.Pink)
-                .clip(CircleShape).background(V.ctaBrush())
-                .press(scaleTo = 0.88f) { Ui.sheet = if (Ui.sheet == Sheet.Type) Sheet.None else Sheet.Type },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Add, "Make an ad", tint = Color.White, modifier = Modifier.size(34.dp).rotate(spin)) }
+    }
+}
+
+@Composable
+private fun BarItem(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    Column(Modifier.width(74.dp).press(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, label, tint = if (on) Color.White else Color.White.copy(alpha = 0.45f), modifier = Modifier.size(23.dp))
+        Text(label, fontSize = 11.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = if (on) Color.White else Color.White.copy(alpha = 0.45f), maxLines = 1)
     }
 }
 

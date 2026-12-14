@@ -224,6 +224,31 @@ object Backend {
     }
 
     /** A free stock photo (Pixabay, through our server) for this business type. [n] picks a different one each time. */
+    /** AI ads left today on this phone: (used, max). Null if the server can't be reached. */
+    fun usage(): Pair<Int, Int>? = runCatching {
+        val o = JSONObject(String(get("/ads/usage", 15))).getJSONObject("ideas")
+        o.optInt("used") to o.optInt("max", 5)
+    }.getOrNull()
+
+    /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */
+    fun photoFor(ctx: Context, query: String, tall: Boolean, n: Int = 0): String? {
+        if (query.isBlank()) return null
+        repeat(2) { attempt ->
+            val o = JSONObject(String(get("/ads/photos?q=" + java.net.URLEncoder.encode(query.take(60), "UTF-8") + if (tall) "&o=tall" else "", 30)))
+            val arr = o.optJSONArray("photos")
+            if (arr != null && arr.length() > 0) {
+                val pick = arr.getJSONObject(n % minOf(4, arr.length())).optString("src")
+                if (pick.isNotBlank()) {
+                    val f = File(Store.mediaDir(ctx), "web_" + hash(pick) + ".jpg")
+                    if (!f.exists()) f.writeBytes(get(pick, 60))
+                    return f.absolutePath
+                }
+            }
+            if (attempt == 0) Thread.sleep(1500)
+        }
+        return null
+    }
+
     fun webPhoto(ctx: Context, cat: String, tall: Boolean, n: Int): String? {
         for (q in Catalog.PHOTO_Q[cat] ?: listOf("shopping")) {
             repeat(2) { attempt ->

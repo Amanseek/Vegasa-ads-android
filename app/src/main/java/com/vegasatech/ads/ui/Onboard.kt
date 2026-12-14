@@ -158,6 +158,7 @@ fun DarkButton(text: String, modifier: Modifier = Modifier, arrow: Boolean = tru
 fun Onboarding() {
     var page by remember { mutableIntStateOf(Ui.demoOnboardingStep.coerceIn(0, 3)) }
     val heard = remember { Heard() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     LightStatusBar()
     AnimatedContent(page, transitionSpec = {
         if (targetState > initialState) (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
@@ -167,7 +168,7 @@ fun Onboarding() {
             0 -> Welcome { page = 1 }
             1 -> MakeChoice(onBack = { page = 0 }) { page = 2 }
             2 -> TellUs(heard, onBack = { page = 1 }) { page = 3 }
-            else -> BizCardStep(heard, onBack = { page = 2 }) { }
+            else -> BizCardStep(heard, onBack = { page = 2 }) { if (!Ui.demo) Ui.freshIdeas(ctx) }
         }
     }
     androidx.activity.compose.BackHandler(enabled = page > 0) { page-- }

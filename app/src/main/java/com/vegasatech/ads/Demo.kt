@@ -30,12 +30,14 @@ object Demo {
             ads = if (screen == "myads-empty") emptyList() else ads, daily = false, fest = true,
         )
         Store.replace(base)
+        Ui.demo = true; Ui.story = null; Ui.aiLeft = 2 to 5
         Ui.stack.clear(); Ui.sheet = Sheet.None; Ui.revealId = null; Ui.tab = 0
         when (screen) {
             "lang-hi" -> Store.update { it.copy(lang = "hi") }
             "myads", "myads-empty" -> Ui.tab = 1
             "ideas" -> Ui.tab = 2
             "brand" -> Ui.tab = 3
+            "story" -> Ui.story = "Today" to ads.take(3).map { it.copy(fmt = "post") }
             "editor" -> Ui.go(Route.Editor("d1"))
             "editor-post" -> Ui.go(Route.Editor("d2"))
             "fest-ad" -> Ui.openEditor(Catalog.festAd(Catalog.FEST.first { it.icon == "lohri" }, 29))

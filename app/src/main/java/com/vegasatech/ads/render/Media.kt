@@ -66,7 +66,7 @@ object Media {
         File(File(ctx.cacheDir, "share").apply { mkdirs() }, safeName(ad) + ".mp4")
 
     /** Opens the share sheet; [whatsApp] tries WhatsApp first. */
-    fun share(ctx: Context, file: File, text: String, whatsApp: Boolean): Boolean {
+    fun share(ctx: Context, file: File, text: String, whatsApp: Boolean, instagram: Boolean = false): Boolean {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
         val mime = if (file.name.endsWith(".mp4")) "video/mp4" else "image/png"
         val base = Intent(Intent.ACTION_SEND).apply {
@@ -75,8 +75,8 @@ object Media {
             putExtra(Intent.EXTRA_TEXT, text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        if (whatsApp) {
-            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+        if (whatsApp || instagram) {
+            for (pkg in if (instagram) listOf("com.instagram.android") else listOf("com.whatsapp", "com.whatsapp.w4b")) {
                 val i = Intent(base).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (runCatching { ctx.startActivity(i) }.isSuccess) return true
             }

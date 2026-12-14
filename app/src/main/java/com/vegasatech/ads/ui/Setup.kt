@@ -137,6 +137,8 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
     var typing by remember { mutableStateOf(heard.text.isNotEmpty() || Ui.demoText.isNotEmpty()) }
     var base by remember { mutableStateOf("") }          // words before this round of speaking
     var checking by remember { mutableStateOf(false) }
+    var checks by remember { mutableStateOf(0) }
+    var lastChecked by remember { mutableStateOf(0) }
     var msg by remember { mutableStateOf<String?>(null) }
     val removed = remember { mutableStateListOf<String>() }
 
@@ -176,7 +178,10 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
     LaunchedEffect(heard.text, LiveListener.listening) {
         val t = heard.text.trim()
         if (t.length < 12 || LiveListener.listening) return@LaunchedEffect
+        // Each check uses a little of the day's AI, so: only when enough is new, and at most 4 times
+        if (checks >= 4 || t.length < lastChecked + 8) return@LaunchedEffect
         delay(1300)
+        checks++; lastChecked = t.length
         checking = true
         val r = withContext(Dispatchers.IO) { runCatching { Backend.biz(t, kind, Store.state.lang, quick = true) } }
         checking = false

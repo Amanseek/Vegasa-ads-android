@@ -189,8 +189,49 @@ object Ui {
         return if (ok && out.length() > 0) out else null
     }
 
+    // ---- Home ----
+    var demo = false   // screenshot build: no network calls on their own
+    var ideasBusy by mutableStateOf(false)
+    var aiLeft by mutableStateOf<Pair<Int, Int>?>(null)       // (used, max) AI ads today
+    var story by mutableStateOf<Pair<String, List<Ad>>?>(null)  // open story: title and its ads
+
+    fun refreshUsage() { scope.launch { aiLeft = withContext(Dispatchers.IO) { Backend.usage() } ?: aiLeft } }
+
+    /**
+     * Fresh ad ideas written by the AI for this business, each with a photo that matches it
+     * (searched with the AI's own picture words, then what they sell). Their own photo goes first.
+     */
+    fun freshIdeas(ctx: Context, more: Boolean = false) {
+        if (ideasBusy) return
+        ideasBusy = true
+        scope.launch {
+            val st = Store.state
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, null, more) } }
+            r.onSuccess { ideas ->
+                val pal = if (st.theme != null) -1 else null
+                val sells = st.brand.sellList
+                val ads = withContext(Dispatchers.IO) {
+                    ideas.mapIndexed { i, x ->
+                        val ad = Backend.toAd(x, "post", pal ?: (i % Catalog.PAL.size), st.brand.phone)
+                        val words = x.mood.take(2).joinToString(" ").ifBlank { sells.getOrNull(i % maxOf(1, sells.size)) ?: "" }
+                        val photo = firstPhoto.takeIf { i == 0 && !more }
+                            ?: runCatching { Backend.photoFor(ctx, words, tall = true, n = i) }.getOrNull()
+                            ?: sells.getOrNull(i % maxOf(1, sells.size))?.let { runCatching { Backend.photoFor(ctx, it, tall = true, n = i) }.getOrNull() }
+                            ?: com.vegasatech.ads.render.Photos.builtIn(st.brand.cat, i)
+                        ad.copy(bg = photo)
+                    }
+                }
+                firstPhoto = null
+                Store.update { it.copy(aiIdeas = (ads + it.aiIdeas).distinctBy { a -> a.title }.take(12)) }
+                if (more) toast("${ads.size} fresh ideas for you ✨")
+            }.onFailure { toast(it.message ?: "Couldn't reach the AI. Please try again.") }
+            ideasBusy = false
+            refreshUsage()
+        }
+    }
+
     /** Share as picture, or as an MP4 (with voice and music) for video ads. */
-    fun share(ctx: Context, ad: Ad, whatsApp: Boolean = true) {
+    fun share(ctx: Context, ad: Ad, whatsApp: Boolean = true, instagram: Boolean = false) {
         if (exporting != null) return
         scope.launch {
             val s = Store.state
@@ -202,7 +243,7 @@ object Ui {
             } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
             val latest = Store.ad(ad.id) ?: ad
             val text = latest.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
-            if (Media.share(ctx, file, text, whatsApp)) Store.keep(latest.copy(status = "shared"))
+            if (Media.share(ctx, file, text, whatsApp, instagram)) Store.keep(latest.copy(status = "shared"))
             else toast("No app found to share with.")
         }
     }
