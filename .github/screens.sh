@@ -38,6 +38,9 @@ open home; sleep 12
 for s in onboarding onboarding2 onboarding3 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi privacy terms; do
   shot $s 6
 done
+# every ad design, on the ad screen
+for t in price countdown greeting coupon menu newarrival review split minimal; do shot tpl-$t 6; done
+shot fest-ad 6
 # scrolled home
 open home; sleep 6
 adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2

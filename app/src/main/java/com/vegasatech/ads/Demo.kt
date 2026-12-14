@@ -16,7 +16,9 @@ object Demo {
         if (!BuildConfig.DEMO || screen == null) return
         val now = System.currentTimeMillis()
         val ads = listOf(
-            Ad(id = "d1", bg = "res:stock_shop_0", title = "Diwali Sale", sub = "Big savings this week", badge = "30% OFF", pal = 0, fmt = "video", status = "shared", created = now - 1000),
+            Ad(id = "d1", bg = "res:stock_shop_0", title = "Winter Sale", sub = "Big savings this week", badge = "30% OFF", pal = 0, fmt = "video", status = "shared", created = now - 1000,
+                points = "Woollen suits - ₹999|Kurtis - ₹499|Shawls - ₹699|Sweaters - ₹599|Jackets - ₹1,299", quote = "Best quality in Pathankot, and the prices are fair. My whole family shops here.",
+                accent = "Winter", tpls = "big|price|coupon"),
             Ad(id = "d2", bg = "res:stock_shop_1", title = "New stock arrived", sub = "Fresh collection is here", badge = "NEW", pal = 1, fmt = "post", status = "scheduled", schedAt = now + 86_400_000, created = now - 2000),
             Ad(id = "d3", bg = "res:stock_any_0", title = "Buy 1 get 1 free", sub = "Only for this weekend", badge = "BOGO", pal = 2, fmt = "story", status = "draft", created = now - 3000),
             Ad(id = "d4", bg = "res:stock_shop_2", title = "Customer reviews", sub = "See why people love us", badge = "★ 4.8", pal = 3, fmt = "square", status = "shared", created = now - 4000),
@@ -36,6 +38,7 @@ object Demo {
             "brand" -> Ui.tab = 3
             "editor" -> Ui.go(Route.Editor("d1"))
             "editor-post" -> Ui.go(Route.Editor("d2"))
+            "fest-ad" -> Ui.openEditor(Catalog.festAd(Catalog.FEST.first { it.icon == "lohri" }, 29))
             "type" -> Ui.sheet = Sheet.Type
             "voice" -> Ui.sheet = Sheet.Voice
             "snap" -> Ui.sheet = Sheet.Snap
@@ -49,7 +52,11 @@ object Demo {
             "export" -> { Ui.go(Route.Editor("d1")); if (ctx != null) Ui.save(ctx, Store.ad("d1")!!) }
             "privacy" -> Ui.go(Route.Privacy)
             "terms" -> Ui.go(Route.Terms)
-            else -> {}
+            else -> if (screen?.startsWith("tpl-") == true) {
+                // Show ad d1 in one design (screenshot test of every design)
+                Store.keep(Store.ad("d1")!!.copy(tpl = screen.removePrefix("tpl-")))
+                Ui.go(Route.Editor("d1"))
+            }
         }
         if (screen == "onboarding2") Ui.demoOnboardingStep = 1
         if (screen == "onboarding3") Ui.demoOnboardingStep = 2
