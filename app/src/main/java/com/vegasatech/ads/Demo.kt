@@ -1,0 +1,55 @@
+package com.vegasatech.ads
+
+import com.vegasatech.ads.data.Ad
+import com.vegasatech.ads.data.AppState
+import com.vegasatech.ads.data.Brand
+import com.vegasatech.ads.data.Catalog
+import com.vegasatech.ads.data.Fmt
+import com.vegasatech.ads.data.Store
+import com.vegasatech.ads.ui.Route
+import com.vegasatech.ads.ui.Sheet
+import com.vegasatech.ads.ui.Ui
+
+/** Only in the screenshot build: opens a screen with sample data. */
+object Demo {
+    fun open(screen: String?) {
+        if (!BuildConfig.DEMO || screen == null) return
+        val now = System.currentTimeMillis()
+        val ads = listOf(
+            Ad(id = "d1", title = "Diwali Sale", sub = "Big savings this week", badge = "30% OFF", pal = 0, fmt = "video", status = "shared", created = now - 1000),
+            Ad(id = "d2", title = "New stock arrived", sub = "Fresh collection is here", badge = "NEW", pal = 1, fmt = "post", status = "scheduled", schedAt = now + 86_400_000, created = now - 2000),
+            Ad(id = "d3", title = "Buy 1 get 1 free", sub = "Only for this weekend", badge = "BOGO", pal = 2, fmt = "story", status = "draft", created = now - 3000),
+            Ad(id = "d4", title = "Customer reviews", sub = "See why people love us", badge = "★ 4.8", pal = 3, fmt = "square", status = "shared", created = now - 4000),
+            Ad(id = "d5", title = "Wedding Special", sub = "Lehengas and sherwanis", badge = "20% OFF", pal = 4, fmt = "flyer", status = "draft", created = now - 5000),
+        )
+        val base = AppState(
+            lang = "en", onboarded = !screen.startsWith("onboarding"),
+            brand = Brand(name = "Gupta Cloth House", type = "Clothes shop", phone = "9876543210", city = "Pathankot", cat = "shop"),
+            ads = if (screen == "myads-empty") emptyList() else ads, daily = false, fest = true,
+        )
+        Store.replace(base)
+        Ui.stack.clear(); Ui.sheet = Sheet.None; Ui.revealId = null; Ui.tab = 0
+        when (screen) {
+            "lang-hi" -> Store.update { it.copy(lang = "hi") }
+            "myads", "myads-empty" -> Ui.tab = 1
+            "ideas" -> Ui.tab = 2
+            "brand" -> Ui.tab = 3
+            "editor" -> Ui.go(Route.Editor("d1"))
+            "editor-post" -> Ui.go(Route.Editor("d2"))
+            "type" -> Ui.sheet = Sheet.Type
+            "voice" -> Ui.sheet = Sheet.Voice
+            "snap" -> Ui.sheet = Sheet.Snap
+            "reveal" -> { Ui.revealId = "d1"; Ui.confetti++ }
+            "make" -> Ui.startWithFormat(Fmt.VIDEO)
+            "help" -> Ui.go(Route.Help)
+            "support" -> Ui.go(Route.Support)
+            "about" -> Ui.go(Route.About)
+            "plans" -> Ui.go(Route.Plans)
+            "festivals" -> Ui.go(Route.Festivals)
+            else -> {}
+        }
+        if (screen == "onboarding2") Ui.demoOnboardingStep = 1
+        if (screen == "onboarding3") Ui.demoOnboardingStep = 2
+        Catalog.FEST.size
+    }
+}

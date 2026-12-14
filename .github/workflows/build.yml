@@ -28,7 +28,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+          gradle --no-daemon --stacktrace assembleRelease assembleDebug 2>&1 | tee build.log
 
       - name: Show errors
         if: failure()
@@ -78,3 +78,29 @@ jobs:
           res = call("POST", "/apps/" + key if key else "/apps", body)
           print("::notice title=Appetize::" + ("Updated" if key else "Created") + " the app on Appetize (version " + str(res.get("versionCode")) + ")")
           PY
+
+      - name: Turn on fast virtual phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take screenshots on a virtual phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/screens.sh
+
+      - name: Add screenshots to the release
+        if: always()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: screens.zip

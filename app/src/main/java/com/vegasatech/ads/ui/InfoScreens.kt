@@ -299,7 +299,7 @@ fun FestivalsScreen() {
 @Composable
 fun Onboarding() {
     val ctx = LocalContext.current
-    var step by remember { mutableIntStateOf(0) }
+    var step by remember { mutableIntStateOf(Ui.demoOnboardingStep) }
     val s = Store.state
     Box(Modifier.fillMaxSize().background(V.heroBrush())) {
         AnimatedContent(step, transitionSpec = {

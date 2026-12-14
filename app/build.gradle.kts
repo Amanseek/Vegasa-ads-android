@@ -28,12 +28,16 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("boolean", "DEMO", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("test")
         }
         debug {
+            // Screenshot build: can open any screen with sample data (used by GitHub to take pictures).
+            buildConfigField("boolean", "DEMO", "true")
+            applicationIdSuffix = ".demo"
             signingConfig = signingConfigs.getByName("test")
         }
     }

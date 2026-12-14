@@ -34,6 +34,9 @@ object Store {
         }
     }
 
+    /** Replace everything (used by the screenshot build). */
+    fun replace(s: AppState) { state = s; persist() }
+
     fun keep(ad: Ad) = update { s ->
         val i = s.ads.indexOfFirst { it.id == ad.id }
         s.copy(ads = if (i < 0) s.ads + ad else s.ads.toMutableList().also { it[i] = ad })

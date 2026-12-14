@@ -33,6 +33,7 @@ object Ui {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     var tab by mutableStateOf(0)
+    var demoOnboardingStep by mutableStateOf(0)
     val stack = mutableStateListOf<Route>()
     var sheet by mutableStateOf(Sheet.None)
 

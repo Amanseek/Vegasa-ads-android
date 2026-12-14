@@ -1,0 +1,54 @@
+#!/bin/bash
+# Runs on the virtual phone in GitHub: opens each screen, takes pictures and short recordings.
+set -x
+P=com.vegasatech.ads.demo
+A=$P/com.vegasatech.ads.MainActivity
+OUT=screens
+mkdir -p $OUT
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+read W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
+echo "screen $W x $H"
+
+open() { adb shell am start -W -S -n $A --es screen "$1" > /dev/null; }
+shot() { open "$1"; sleep "${2:-5}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+rec() { # rec name seconds  (then run actions)
+  adb shell "screenrecord --time-limit $2 --bit-rate 6000000 /sdcard/$1.mp4" &
+  RP=$!
+}
+recdone() { wait $RP; sleep 1; adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4"; adb shell rm "/sdcard/$1.mp4"; }
+
+# warm up (first start is slow)
+open home; sleep 12
+
+for s in onboarding onboarding2 onboarding3 home myads myads-empty ideas brand editor editor-post type voice snap reveal help support about plans festivals lang-hi; do
+  shot $s 6
+done
+# scrolled home
+open home; sleep 6
+adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
+adb exec-out screencap -p > $OUT/home-scrolled.png
+adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 600; sleep 2
+adb exec-out screencap -p > $OUT/home-scrolled2.png
+
+# Recordings: home motion (scroll, festival rail, tilt), making an ad, editor typing
+open home; sleep 6
+rec home-motion 14
+sleep 2
+adb shell input swipe $((W*2/3)) $((H/2)) $((W/3)) $((H/2)) 1500
+adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/3)) 900; sleep 1
+adb shell input swipe $((W*4/5)) $((H/2)) $((W/5)) $((H/2)) 900; sleep 1
+adb shell input swipe $((W/3)) $((H/2)) $((W*2/3)) $((H/2+80)) 1800; sleep 2
+recdone home-motion
+
+open home; sleep 6
+rec make 12
+open make
+recdone make
+
+open onboarding; sleep 4
+rec onboarding-motion 8
+sleep 1; adb shell input swipe $((W/2)) $((H/4)) $((W/2+60)) $((H/4+60)) 1500
+recdone onboarding-motion
+
+ls -la $OUT
+cd $OUT && zip -q ../screens.zip * && cd ..

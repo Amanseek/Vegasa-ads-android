@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openFromNotification(i: Intent?) {
+        Demo.open(i?.getStringExtra("screen"))
         val id = i?.getStringExtra("adId") ?: return
         Store.ad(id)?.let { Ui.openEditor(it) }
     }
