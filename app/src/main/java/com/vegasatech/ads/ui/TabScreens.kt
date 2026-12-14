@@ -1,0 +1,231 @@
+package com.vegasatech.ads.ui
+
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vegasatech.ads.data.Ad
+import com.vegasatech.ads.data.Catalog
+import com.vegasatech.ads.data.Store
+import com.vegasatech.ads.data.tr
+import com.vegasatech.ads.work.Reminders
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+/** Coloured page header used by My ads, Ideas and Brand. */
+@Composable
+fun PageHero(icon: String, title: String, sub: String, extra: @Composable () -> Unit = {}) {
+    val shine = shineOffset()
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).background(V.heroBrush())) {
+        Box(Modifier.matchParentSize().background(Brush.linearGradient(
+            listOf(Color.Transparent, Color.White.copy(alpha = 0.15f), Color.Transparent),
+            start = Offset(shine * 1200f, 0f), end = Offset(shine * 1200f + 500f, 900f))))
+        Icon3D(icon, 96.dp, Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 14.dp))
+        Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 22.dp)) {
+            Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Text(sub, color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.72f))
+            Spacer(Modifier.height(14.dp))
+            extra()
+        }
+    }
+}
+
+// ---------------- My ads ----------------
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MyAdsScreen() {
+    val s = Store.state
+    val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var filter by remember { mutableIntStateOf(0) }
+    var askDelete by remember { mutableStateOf<Ad?>(null) }
+    val all = s.ads.sortedByDescending { it.created }
+    val list = when (filter) {
+        1 -> all.filter { it.status == "shared" }
+        2 -> all.filter { it.status == "scheduled" }
+        3 -> all.filter { it.status == "draft" }
+        else -> all
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item {
+            PageHero("video", tr("myAdsH"), tr("myAdsS")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassStat(s.ads.size, tr("sMade"), Modifier.weight(1f))
+                    GlassStat(s.ads.count { it.status == "shared" }, tr("fShared"), Modifier.weight(1f))
+                    GlassStat(s.ads.count { it.status == "scheduled" }, tr("sSched"), Modifier.weight(1f))
+                }
+            }
+        }
+        item {
+            LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val names = listOf(tr("fAll"), tr("fShared"), tr("fPlanned"), tr("fDraft"))
+                items(names.size) { i -> Pill(names[i], filter == i) { filter = i } }
+            }
+        }
+        if (list.isEmpty()) {
+            item { Empty("video", tr("emptyT"), tr("emptyS"), tr("emptyB")) { Ui.sheet = Sheet.Type } }
+        } else {
+            val rows = list.chunked(2)
+            items(rows) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { ad ->
+                        Column(Modifier.weight(1f)) {
+                            Box(
+                                Modifier.shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple, spotColor = V.Purple)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .tilt(6f)
+                                    .combinedClickable(
+                                        onClick = { Ui.openEditor(ad) },
+                                        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askDelete = ad },
+                                    ),
+                            ) {
+                                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f)
+                                StatusTag(ad, Modifier.align(Alignment.TopEnd).padding(8.dp))
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(ad.title, style = Type.h3.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (ad.status == "scheduled" && ad.schedAt > 0) "⏰ " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.schedAt)
+                                else com.vegasatech.ads.data.Fmt.of(ad.fmt).sizeLabel,
+                                style = Type.small.copy(fontSize = 12.sp), maxLines = 1,
+                            )
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            item { Text("Tip: press and hold an ad to delete it.", style = Type.small, modifier = Modifier.padding(20.dp)) }
+        }
+    }
+    askDelete?.let { ad ->
+        AlertDialog(
+            onDismissRequest = { askDelete = null },
+            title = { Text("Delete “${ad.title}”?") },
+            text = { Text("It will be removed from this phone. This can't be undone.") },
+            confirmButton = { TextButton({ Reminders.cancelPost(ctx, ad.id); Store.delete(ctx, ad.id); askDelete = null; Ui.toast("Ad deleted") }) { Text("Delete", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton({ askDelete = null }) { Text("Keep it", color = V.Ink2) } },
+        )
+    }
+}
+
+@Composable
+private fun GlassStat(n: Int, label: String, modifier: Modifier) {
+    var start by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { start = true }
+    val shown by animateIntAsState(if (start) n else 0, tween(900), label = "count")
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.18f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("$shown", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun StatusTag(ad: Ad, modifier: Modifier) {
+    val (txt, col) = when (ad.status) {
+        "shared" -> "✓ " + tr("fShared") to V.Green
+        "scheduled" -> "⏰ " + tr("fPlanned") to V.Purple
+        else -> tr("fDraft") to Color(0xFF8F8AA8)
+    }
+    Text(txt, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(col).padding(horizontal = 7.dp, vertical = 3.dp))
+}
+
+// ---------------- Ideas ----------------
+
+@Composable
+fun IdeasScreen() {
+    val s = Store.state
+    val mine = Catalog.ideasFor(s.brand.cat, s.ideaShift)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item { PageHero("bulb", tr("ideasH"), tr("ideasS")) }
+        item { Spacer(Modifier.height(18.dp)); SectionTitle(tr("forYou")); Spacer(Modifier.height(10.dp)) }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(mine) { idea ->
+                    val ad = Catalog.adFrom(idea, "video", pal = if (s.theme != null) -1 else null)
+                    Column(Modifier.width(170.dp)) {
+                        Box(Modifier.shadow(14.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Pink).clip(RoundedCornerShape(20.dp)).tilt()) {
+                            AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, corner = 20.dp)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(idea.title, style = Type.h3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)).background(V.ctaBrush()).press { Ui.openEditor(ad.copy(id = Ad().id)) }, contentAlignment = Alignment.Center) {
+                            Text(tr("useIt"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)); SectionTitle(tr("handpicked")); Spacer(Modifier.height(4.dp)) }
+        Catalog.CATS.filter { it.key != s.brand.cat }.forEach { c ->
+            item {
+                Row(Modifier.padding(start = 20.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(c.key, 36.dp, listOf(Color(c.c1), Color(c.c2)))
+                    Spacer(Modifier.width(8.dp))
+                    Text(c.name, style = Type.h3)
+                }
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(Catalog.ideasFor(c.key)) { idea ->
+                        val ad = Catalog.adFrom(idea, "post")
+                        Column(Modifier.width(112.dp).press { Ui.openEditor(ad.copy(id = Ad().id)) }) {
+                            AdPreview(ad, Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(14.dp)), scale = 0.2f, corner = 14.dp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(idea.title, style = Type.small.copy(color = V.Ink2, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

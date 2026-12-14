@@ -1,0 +1,116 @@
+package com.vegasatech.ads.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * Standard ad sizes. Every size is a ratio the big apps accept without cropping.
+ * (designW x designH) is what we draw and save; video is encoded at a lighter size.
+ */
+enum class Fmt(val key: String, val w: Int, val h: Int, val icon: String) {
+    VIDEO("video", 1080, 1920, "video"),   // 9:16 Reels / Status / Shorts
+    POST("post", 1080, 1350, "post"),      // 4:5 Instagram / Facebook feed
+    SQUARE("square", 1080, 1080, "post"),  // 1:1 any feed, WhatsApp DP
+    STORY("story", 1080, 1920, "story"),   // 9:16 WhatsApp Status / Stories
+    FLYER("flyer", 1240, 1754, "flyer");   // A-paper ratio (1:1.414) for printing
+
+    val sizeLabel: String get() = when (this) {
+        VIDEO -> "9:16 · 1080×1920"
+        POST -> "4:5 · 1080×1350"
+        SQUARE -> "1:1 · 1080×1080"
+        STORY -> "9:16 · 1080×1920"
+        FLYER -> "A4/A5 · 1240×1754"
+    }
+
+    companion object {
+        fun of(k: String?): Fmt = entries.firstOrNull { it.key == k } ?: VIDEO
+    }
+}
+
+data class Ad(
+    val id: String = UUID.randomUUID().toString().take(12),
+    val title: String = "Big Sale",
+    val sub: String = "Limited time only",
+    val badge: String = "SALE",
+    val pal: Int = 0,           // -1 = brand colours from logo
+    val size: Float = 1f,       // title size factor 0.6..1.5
+    val fmt: String = "video",
+    val bg: String = "",        // path of a photo in app storage
+    val status: String = "draft", // draft | shared | scheduled
+    val taps: Int = 0,
+    val created: Long = System.currentTimeMillis(),
+    val schedAt: Long = 0L,
+    val schedWhere: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("title", title).put("sub", sub).put("badge", badge)
+        .put("pal", pal).put("size", size.toDouble()).put("fmt", fmt).put("bg", bg)
+        .put("status", status).put("taps", taps).put("created", created)
+        .put("schedAt", schedAt).put("schedWhere", schedWhere)
+
+    companion object {
+        fun from(o: JSONObject) = Ad(
+            id = o.optString("id", UUID.randomUUID().toString().take(12)),
+            title = o.optString("title"), sub = o.optString("sub"), badge = o.optString("badge"),
+            pal = o.optInt("pal"), size = o.optDouble("size", 1.0).toFloat(), fmt = o.optString("fmt", "video"),
+            bg = o.optString("bg"), status = o.optString("status", "draft"), taps = o.optInt("taps"),
+            created = o.optLong("created", System.currentTimeMillis()),
+            schedAt = o.optLong("schedAt"), schedWhere = o.optString("schedWhere"),
+        )
+    }
+}
+
+data class Brand(
+    val name: String = "",
+    val type: String = "",
+    val phone: String = "",
+    val city: String = "",
+    val logo: String = "",
+    val cat: String = "shop",
+) {
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("phone", phone)
+        .put("city", city).put("logo", logo).put("cat", cat)
+
+    companion object {
+        fun from(o: JSONObject?) = if (o == null) Brand() else Brand(
+            o.optString("name"), o.optString("type"), o.optString("phone"),
+            o.optString("city"), o.optString("logo"), o.optString("cat", "shop"),
+        )
+    }
+}
+
+data class AppState(
+    val lang: String = "en",
+    val brand: Brand = Brand(),
+    val theme: List<Int>? = null,   // two ARGB colours taken from the logo
+    val plan: String = "free",
+    val ads: List<Ad> = emptyList(),
+    val daily: Boolean = false,
+    val fest: Boolean = true,
+    val onboarded: Boolean = false,
+    val ideaShift: Int = 0,
+) {
+    fun toJson(): JSONObject {
+        val arr = JSONArray(); ads.forEach { arr.put(it.toJson()) }
+        val o = JSONObject().put("lang", lang).put("brand", brand.toJson()).put("plan", plan)
+            .put("ads", arr).put("daily", daily).put("fest", fest).put("onboarded", onboarded)
+            .put("ideaShift", ideaShift)
+        theme?.let { t -> o.put("theme", JSONArray().apply { t.forEach { put(it) } }) }
+        return o
+    }
+
+    companion object {
+        fun from(o: JSONObject): AppState {
+            val arr = o.optJSONArray("ads") ?: JSONArray()
+            val ads = (0 until arr.length()).mapNotNull { runCatching { Ad.from(arr.getJSONObject(it)) }.getOrNull() }
+            val t = o.optJSONArray("theme")?.let { a -> (0 until a.length()).map { a.getInt(it) } }
+            return AppState(
+                lang = o.optString("lang", "en"), brand = Brand.from(o.optJSONObject("brand")),
+                theme = t?.takeIf { it.size >= 2 }, plan = o.optString("plan", "free"), ads = ads,
+                daily = o.optBoolean("daily"), fest = o.optBoolean("fest", true),
+                onboarded = o.optBoolean("onboarded"), ideaShift = o.optInt("ideaShift"),
+            )
+        }
+    }
+}

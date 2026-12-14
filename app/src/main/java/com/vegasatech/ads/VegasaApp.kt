@@ -1,0 +1,13 @@
+package com.vegasatech.ads
+
+import android.app.Application
+import com.vegasatech.ads.data.Store
+import com.vegasatech.ads.work.Reminders
+
+class VegasaApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Store.load(this)
+        Reminders.createChannel(this)
+    }
+}

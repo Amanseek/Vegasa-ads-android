@@ -1,0 +1,2 @@
+-keep class com.vegasatech.ads.work.** { *; }
+-dontwarn com.google.mlkit.**

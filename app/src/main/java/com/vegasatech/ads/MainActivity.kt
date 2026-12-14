@@ -1,0 +1,122 @@
+package com.vegasatech.ads
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.vegasatech.ads.data.SPEECH_LANG
+import com.vegasatech.ads.data.Store
+import com.vegasatech.ads.render.Media
+import com.vegasatech.ads.ui.Root
+import com.vegasatech.ads.ui.Ui
+import com.vegasatech.ads.ui.VegasaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        openFromNotification(intent)
+        setContent {
+            VegasaTheme {
+                Hooks()
+                BackHandler(enabled = Ui.sheet != com.vegasatech.ads.ui.Sheet.None || Ui.stack.isNotEmpty() || Ui.revealId != null || Ui.tab != 0) { Ui.back() }
+                Root()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFromNotification(intent)
+    }
+
+    private fun openFromNotification(i: Intent?) {
+        val id = i?.getStringExtra("adId") ?: return
+        Store.ad(id)?.let { Ui.openEditor(it) }
+    }
+}
+
+/** Connects the screens to the phone: microphone, camera, gallery, permissions. */
+@Composable
+private fun Hooks() {
+    val ctx = LocalContext.current
+    val holder = remember { arrayOfNulls<(Any?) -> Unit>(5) }
+
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        holder[0]?.invoke(text)
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        holder[1]?.invoke(uri)
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        holder[2]?.invoke(ok)
+    }
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> holder[3]?.invoke(ok) }
+    val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> holder[4]?.invoke(ok) }
+
+    SideEffect {
+        Ui.listen = { onText ->
+            holder[0] = { t -> (t as? String)?.takeIf { it.isNotBlank() }?.let(onText) }
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPEECH_LANG[Store.state.lang] ?: "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell us about your business and offer")
+            }
+            if (runCatching { speech.launch(i) }.isFailure) Ui.toast("Voice typing isn't available on this phone. Please type instead.")
+        }
+        Ui.pickPhoto = { onPath ->
+            holder[1] = { u ->
+                (u as? Uri)?.let { uri ->
+                    Ui.scope.launch {
+                        val p = withContext(Dispatchers.IO) { Media.importPhoto(ctx, uri) }
+                        if (p != null) onPath(p) else Ui.toast("Couldn't open that photo.")
+                    }
+                }
+            }
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Ui.takePhoto = { onPath ->
+            val uri = Media.newCameraUri(ctx)
+            holder[2] = { ok ->
+                if (ok == true) Ui.scope.launch {
+                    val p = withContext(Dispatchers.IO) { Media.importPhoto(ctx, uri) }
+                    if (p != null) onPath(p) else Ui.toast("Couldn't open that photo.")
+                }
+            }
+            if (runCatching { camera.launch(uri) }.isFailure) Ui.toast("No camera app found. Pick from gallery instead.")
+        }
+        Ui.askNotify = { onResult ->
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                holder[3] = { ok -> onResult(ok == true) }
+                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else onResult(true)
+        }
+        Ui.askStorage = { onResult ->
+            if (Build.VERSION.SDK_INT < 29 &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                holder[4] = { ok -> onResult(ok == true) }
+                storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            } else onResult(true)
+        }
+    }
+}
