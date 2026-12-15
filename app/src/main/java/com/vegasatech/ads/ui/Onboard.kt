@@ -156,22 +156,33 @@ fun DarkButton(text: String, modifier: Modifier = Modifier, arrow: Boolean = tru
 
 @Composable
 fun Onboarding() {
+    // One straight path: Welcome, what the ad is for, 1-3 questions, what to make. Then the ads are made in front of them.
     var page by remember { mutableIntStateOf(Ui.demoOnboardingStep.coerceIn(0, 3)) }
-    val heard = remember { Heard() }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var qi by remember { mutableIntStateOf(0) }
     LightStatusBar()
-    AnimatedContent(page, transitionSpec = {
+    fun toKind() { page = 3 }
+    AnimatedContent(page * 10 + qi, transitionSpec = {
         if (targetState > initialState) (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
         else (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
-    }, label = "setup") { p ->
+    }, label = "setup") { key ->
+        val p = key / 10; val i = key % 10
         when (p) {
             0 -> Welcome { page = 1 }
-            1 -> MakeChoice(onBack = { page = 0 }) { page = 2 }
-            2 -> TellUs(heard, onBack = { page = 1 }) { page = 3 }
-            else -> BizCardStep(heard, onBack = { page = 2 }) { if (!Ui.demo) Ui.freshIdeas(ctx) }
+            1 -> FirstAsk(onBack = { page = 0 }) { qi = 0; if (FirstRun.questions.isEmpty()) toKind() else page = 2 }
+            2 -> FirstQuestion(i, onBack = { if (i > 0) qi = i - 1 else page = 1 }) {
+                if (i + 1 < FirstRun.questions.size) qi = i + 1 else toKind()
+            }
+            else -> FirstKind(onBack = { if (FirstRun.questions.isEmpty()) page = 1 else { qi = FirstRun.questions.size - 1; page = 2 } })
         }
     }
-    androidx.activity.compose.BackHandler(enabled = page > 0) { page-- }
+    androidx.activity.compose.BackHandler(enabled = page > 0) {
+        when {
+            page == 2 && qi > 0 -> qi--
+            page == 3 && FirstRun.questions.isNotEmpty() -> { qi = FirstRun.questions.size - 1; page = 2 }
+            page == 3 -> page = 1
+            else -> page--
+        }
+    }
 }
 
 // ---------- Page 1: Welcome ----------
@@ -249,7 +260,7 @@ private fun Welcome(onStart: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(26.dp))
-            AiButton("Start creating", Modifier.padding(horizontal = 22.dp), onClick = onStart)
+            AiButton("Make my first ad", Modifier.padding(horizontal = 22.dp), onClick = onStart)
             Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) { TermsLineNew() }
             Spacer(Modifier.height(14.dp))

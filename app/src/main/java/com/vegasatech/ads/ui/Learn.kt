@@ -120,23 +120,9 @@ fun LearnScreen() {
                         val cur = q!!
                         DkTitle(cur.q, if (cur.why.isNotBlank()) cur.why else null)
                         Spacer(Modifier.height(18.dp))
-                        Text("AI's guesses: tap one, or change it below", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            cur.options.forEachIndexed { i, o -> ChoiceRow(o, null, selected = answer == o, modifier = Modifier.enterUp(i)) { answer = o } }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Text("Your answer", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp)).padding(start = 16.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) {
-                                if (answer.isEmpty()) Text("Type, or tap a guess above", color = Color.White.copy(alpha = 0.35f), fontSize = 15.sp)
-                                BasicTextField(answer, { answer = it.take(160) }, cursorBrush = SolidColor(V.Pink),
-                                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = Jakarta), modifier = Modifier.fillMaxWidth())
-                            }
-                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(AiBrush).press(scaleTo = 0.88f) { Ui.listen { heard -> answer = heard } },
-                                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(20.dp)) }
-                        }
+                        val focus = remember(cur.q) { androidx.compose.ui.focus.FocusRequester() }
+                        AnswerBox(answer, { answer = it.take(160) }, "Your answer", focus, lines = 2) { Ui.listen { heard -> answer = heard } }
+                        Examples(cur.options)
                     }
                 }
             }

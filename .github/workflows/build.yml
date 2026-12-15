@@ -90,7 +90,7 @@ jobs:
 
       # Screenshots only when asked: a push whose message has [screens], or a manual run with the box ticked
       - name: Turn on fast virtual phone
-        if: contains(github.event.head_commit.message, '[screens]') || inputs.screens
+        if: contains(github.event.head_commit.message, '[screens]') || contains(github.event.head_commit.message, '[human]') || inputs.screens
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -117,3 +117,26 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           files: screens.zip
+
+      # Customer test only when asked: a push whose message has [human]. Uses the real AI (a few rupees).
+      - name: Use the app like a customer on a virtual phone
+        if: contains(github.event.head_commit.message, '[human]')
+        continue-on-error: true
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/human.sh
+
+      - name: Add the customer test to the release
+        if: always() && contains(github.event.head_commit.message, '[human]')
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: human.zip

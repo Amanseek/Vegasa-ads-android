@@ -143,6 +143,9 @@ object Flow {
     var checking by mutableStateOf(false)  // asking the AI if anything important is missing
     var question by mutableStateOf<Backend.Ask?>(null)
     private var extra = ""                 // their answer to the quick question, added to what they asked
+    val drafts = mutableStateListOf<String>()   // the 3 ads' headlines, shown while their pictures are made
+    var picsDone by mutableStateOf(0)
+    var startedAt by mutableStateOf(0L)
     private var run = 0
     /** The scene pictures being made for a story video, by ad. Making waits for them. */
     val storyJobs = mutableMapOf<String, kotlinx.coroutines.Deferred<Unit>>()
@@ -158,7 +161,7 @@ object Flow {
             val st = Store.state
             val q = withContext(Dispatchers.IO) { Backend.ask(st.brand, want, fmt, st.lang) }
             checking = false
-            if (q != null && q.options.isNotEmpty()) { question = q; Ui.go(Route.Ask) } else make(ctx)
+            if (q != null) { question = q; Ui.go(Route.Ask) } else make(ctx)
         }
     }
 
@@ -174,6 +177,9 @@ object Flow {
         Ui.stack.removeAll { it is Route.Ask }
         make(ctx)
     }
+
+    /** Make with answers already given (the first-time path asks its own questions). */
+    fun makeWith(ctx: Context, answers: String) { extra = answers; make(ctx) }
 
     /** Opens Create with these words (empty = they type on the page) and maybe a size already picked. */
     fun start(words: String = "", kind: String? = null) {
@@ -199,7 +205,7 @@ object Flow {
     fun make(ctx: Context) {
         if (busy || want.isBlank()) return
         val n = ++run
-        busy = true; error = null; step = 0; made.clear()
+        busy = true; error = null; step = 0; made.clear(); drafts.clear(); picsDone = 0; startedAt = System.currentTimeMillis()
         Ui.stack.removeAll { it is Route.Pick }
         Ui.go(Route.Pick)
         Ui.scope.launch {
@@ -212,13 +218,14 @@ object Flow {
             r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); return@launch }
             val res = r.getOrThrow()
             understood = res.understood; step = 1
+            drafts.addAll(res.ads.map { m -> (m.scenes.firstOrNull()?.words ?: m.big).ifBlank { m.big } })
             val base = (0 until Catalog.PAL.size).shuffled()
             val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone, st.brand) }
             step = 2
             val pics = withContext(Dispatchers.IO) {
                 res.ads.mapIndexed { i, m ->
                     async {
-                        when {
+                        val pic = when {
                             // Story videos: every cover is an AI picture of scene 1 (the other scenes are made for the one they pick)
                             m.scenes.size > 1 -> runCatching { Backend.aiProduct(ctx, m.scenes[0].pic, "life", m.season, i, tall = true) }.getOrNull()
                                 ?: runCatching { Backend.photoFor(ctx, res.subject, tall = true, n = i) }.getOrNull() ?: ""
@@ -228,6 +235,8 @@ object Flow {
                             else -> runCatching { Backend.photoFor(ctx, m.picture.ifBlank { res.subject }, tall = true, n = i) }.getOrNull()
                                 ?: Photos.forSeason(m.season, i) ?: ""
                         }
+                        withContext(Dispatchers.Main) { picsDone++ }
+                        pic
                     }
                 }.map { it.await() }
             }
@@ -415,8 +424,10 @@ fun AskScreen() {
     val ctx = LocalContext.current
     val q = Flow.question ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
     var text by remember { mutableStateOf("") }
-    DkPage {
-        Column(Modifier.fillMaxSize().imePadding()) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    DkPage(Modifier.imePadding()) {
+        Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
                 Spacer(Modifier.height(18.dp))
@@ -426,30 +437,16 @@ fun AskScreen() {
                     Text("One quick question", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
-                DkTitle(q.q, "So your ad says the right thing.")
+                DkTitle(q.q, "So your ad says the right thing.", size = 26)
                 Spacer(Modifier.height(18.dp))
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    q.options.forEachIndexed { i, o -> ChoiceRow(o, null, selected = false, modifier = Modifier.enterUp(i)) { Flow.answer(ctx, o) } }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("Or type it", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(start = 16.dp, end = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        if (text.isEmpty()) Text("Your answer", color = Color.White.copy(alpha = 0.35f), fontSize = 15.sp)
-                        BasicTextField(text, { text = it.take(120) }, singleLine = true, cursorBrush = SolidColor(V.Pink),
-                            textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = Jakarta), modifier = Modifier.fillMaxWidth())
-                    }
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(AiBrush).press(scaleTo = 0.88f) {
-                        if (text.isNotBlank()) Flow.answer(ctx, text) else Ui.listen { heard -> Flow.answer(ctx, heard) }
-                    }, contentAlignment = Alignment.Center) {
-                        Icon(if (text.isNotBlank()) Icons.Rounded.Check else Icons.Rounded.Mic, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
+                AnswerBox(text, { text = it.take(120) }, "Your answer", focus) { Ui.listen { heard -> text = heard } }
+                Examples(q.options)
             }
         }
-        DkFooter { GhostButton("Skip, just make it", Modifier.weight(1f)) { Flow.answer(ctx, "") } }
+        DkFooter {
+            GhostButton("Skip", Modifier.weight(1f)) { Flow.answer(ctx, "") }
+            WhiteButton("Make my ads", Modifier.weight(1.6f), enabled = text.isNotBlank()) { Flow.answer(ctx, text) }
+        }
     }
 }
 
@@ -463,7 +460,7 @@ fun PickScreen() {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, step = 2, steps = if (video) 3 else 2)
             Spacer(Modifier.height(18.dp))
-            DkTitle("Which one do\nyou like?", if (Flow.busy) "AI is making 3 ads for you…" else if (Flow.error != null) null else
+            DkTitle(if (Flow.busy) "Making your\n3 ads" else "Which one do\nyou like?", if (Flow.busy) null else if (Flow.error != null) null else
                 (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
             Spacer(Modifier.height(18.dp))
             when {
@@ -481,18 +478,43 @@ fun PickScreen() {
 
 @Composable
 private fun PickLoading() {
-    val labels = listOf("Reading what you want…", "Writing the words…", "Making the pictures…")
-    Box(Modifier.fillMaxWidth().height(470.dp), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.width(250.dp).aspectRatio(9f / 16f * 1.02f).rainbowEdge(24.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1C1630), Color(0xFF2B1F4A), Color(0xFF3A1F45)))).shimmerSweep(),
-            contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.height(14.dp))
-                Text(labels[Flow.step.coerceIn(0, 2)], color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("About 20 seconds", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    // Real steps, the 3 headlines as soon as they're written, pictures counted, and the time left
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    val n = Flow.drafts.size.coerceAtLeast(3)
+    val left = (38 - ((now - Flow.startedAt) / 1000).toInt() - Flow.picsDone * 4).coerceAtLeast(0)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+        LoadStep(if (Flow.step >= 1) 2 else 1, if (Flow.step >= 1) "Understood: ${Flow.understood.ifBlank { "what you want" }}" else "Understanding what you want")
+        LoadStep(if (Flow.step >= 1) 2 else 0, if (Flow.step >= 1) "Wrote 3 different ads" else "Writing 3 different ads")
+        LoadStep(when { Flow.step < 2 -> 0; Flow.picsDone >= n -> 2; else -> 1 }, if (Flow.step < 2) "Making the pictures" else "Making the pictures · ${Flow.picsDone.coerceAtMost(n)} of $n")
+        Spacer(Modifier.height(16.dp))
+        Flow.drafts.forEachIndexed { i, t ->
+            val ready = i < Flow.picsDone
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).enterUp(i).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, if (ready) V.Lilac.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp)).then(if (ready) Modifier else Modifier.shimmerSweep())
+                .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Ad ${i + 1}", color = V.Lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(t, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Text(if (ready) "✓" else "picture…", color = if (ready) V.Lilac else V.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
+        Text(if (left > 3) "About $left seconds left" else "Almost done…", color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun LoadStep(state: Int, text: String) {   // 0 waiting, 1 working, 2 done
+    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(if (state == 2) Color.White else Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+            when (state) {
+                2 -> Icon(Icons.Rounded.Check, null, tint = V.OnBtn, modifier = Modifier.size(15.dp))
+                1 -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(text, color = if (state == 0) V.Muted else Color.White, fontSize = 15.sp, fontWeight = if (state == 1) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
