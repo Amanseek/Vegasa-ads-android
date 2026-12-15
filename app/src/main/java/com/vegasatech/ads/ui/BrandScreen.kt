@@ -106,13 +106,13 @@ fun BrandScreen() {
                 Field("store", tr("bizName"), s.brand.name) { v -> Store.brand { it.copy(name = v.take(40)) } }
                 Field("tag", tr("bizType"), s.brand.type) { v -> Store.brand { it.copy(type = v.take(40)) } }
                 var sellsText by remember { mutableStateOf(s.brand.sellList.joinToString(", ")) }
-                Field("store", "What you sell (with commas)", sellsText) { v ->
+                Field("sell", "What you sell (with commas)", sellsText) { v ->
                     sellsText = v.take(200)
                     Store.brand { it.copy(sells = v.split(",").map { x -> x.trim() }.filter { x -> x.isNotEmpty() }.take(8).joinToString("|")) }
                 }
                 Field("phone", tr("phone"), s.brand.phone, KeyboardType.Phone) { v -> Store.brand { it.copy(phone = v.filter { c -> c.isDigit() || c == '+' || c == ' ' }.take(15)) } }
                 Field("pin", tr("city"), s.brand.city) { v -> Store.brand { it.copy(city = v.take(30)) } }
-                Field("globe", "Instagram", s.brand.insta) { v -> Store.brand { it.copy(insta = v.trim().removePrefix("@").take(40)) } }
+                Field("insta", "Instagram", s.brand.insta) { v -> Store.brand { it.copy(insta = v.trim().removePrefix("@").take(40)) } }
                 Spacer(Modifier.height(6.dp))
                 Text(tr("promoting"), style = Type.label)
                 Spacer(Modifier.height(8.dp))

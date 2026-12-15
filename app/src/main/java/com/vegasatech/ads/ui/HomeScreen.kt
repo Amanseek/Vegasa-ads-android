@@ -283,15 +283,15 @@ private fun PillButton(label: String, icon: androidx.compose.ui.graphics.vector.
 
 // ---------------- What do you want to do? ----------------
 
-private data class Goal(val label: String, val icon: ImageVector, val say: () -> String)
+private data class Goal(val label: String, val icon: String, val sub: () -> String, val say: () -> String)
 
 private val GOALS = listOf(
-    Goal("More customers", Icons.Rounded.Groups) { "I want more customers" },
-    Goal("Clear old stock", Icons.Rounded.Inventory2) { "I want to clear my old stock" },
-    Goal("New arrivals", Icons.Rounded.AutoAwesome) { "I have new stock to show" },
-    Goal("Festival offer", Icons.Rounded.Celebration) { "I want an offer for " + Catalog.festsSorted().first().first.name },
-    Goal("More Google reviews", Icons.Rounded.StarOutline) { "I want more Google reviews" },
-    Goal("Thank customers", Icons.Rounded.FavoriteBorder) { "I want to thank my customers" },
+    Goal("More customers", "megaphone", { "Bring new people in" }) { "I want more customers" },
+    Goal("Clear old stock", "money", { "Sell what is left" }) { "I want to clear my old stock" },
+    Goal("New arrivals", "gift", { "Show what just came" }) { "I have new stock to show" },
+    Goal("Festival offer", "fire", { Catalog.festsSorted().first().let { (f, d) -> if (d == 0) "${f.name} today" else "${f.name} in $d days" } }) { "I want an offer for " + Catalog.festsSorted().first().first.name },
+    Goal("Google reviews", "star", { "Get more stars" }) { "I want more Google reviews" },
+    Goal("Thank customers", "heart", { "Keep them coming back" }) { "I want to thank my customers" },
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -306,15 +306,20 @@ private fun GoalSection() {
         Text("Tell AI your goal. It plans your posts.", color = Color(0xFF777777), fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
         if (plan == null && !Ui.planBusy) { Spacer(Modifier.height(12.dp)); AskBox(text, { text = it }, "“I have 20 old watches to sell”", ::send) }
         Spacer(Modifier.height(12.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GOALS.forEach { g ->
-                val on = plan?.goal == g.say() || Ui.planGoal == g.say()
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
-                    .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(14.dp))
-                    .press(scaleTo = 0.95f) { if (!Ui.planBusy) ask(g.say()) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(g.icon, null, tint = Color(0xFF6A4CF0), modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp))
-                    Text(g.label, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        GOALS.chunked(2).forEach { row ->
+            Row(Modifier.padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                row.forEach { g ->
+                    val on = plan?.goal == g.say() || Ui.planGoal == g.say()
+                    Row(Modifier.weight(1f).height(72.dp).shadow(if (on) 0.dp else 4.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(Color.White)
+                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(20.dp))
+                        .press(scaleTo = 0.95f) { if (!Ui.planBusy) ask(g.say()) }.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon3D(g.icon, 44.dp); Spacer(Modifier.width(9.dp))
+                        Column {
+                            Text(g.label, color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 16.sp, maxLines = 2)
+                            Text(g.sub(), color = Color(0xFF888888), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 1)
+                        }
+                    }
                 }
             }
         }

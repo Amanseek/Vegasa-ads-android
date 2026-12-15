@@ -156,9 +156,23 @@ fun lineIcon(key: String): androidx.compose.ui.graphics.vector.ImageVector = wit
 private val TINTS = listOf(Color(0xFFFDEEF5) to Color(0xFFD6246E), Color(0xFFF3EFFF) to Color(0xFF6A4CF0), Color(0xFFEEF3FF) to Color(0xFF3A6EE8),
     Color(0xFFE7F9EE) to Color(0xFF1E9E57), Color(0xFFFFF4E5) to Color(0xFFD97A00))
 
-/** A line icon in a soft coloured rounded square. */
+/** Glossy 3D icons (3dicons by Vijay Verma, CC0, the pink-purple "gradient" style) for the keys we have them for. */
+fun icon3d(key: String): Int? = when (key) {
+    "video" -> R.drawable.i3d_video_camera; "cam", "insta" -> R.drawable.i3d_camera; "post", "palette", "logo" -> R.drawable.i3d_picture
+    "story", "phone", "phonetap" -> R.drawable.i3d_mobile; "mic" -> R.drawable.i3d_mic; "bulb" -> R.drawable.i3d_bulb
+    "gem", "crown" -> R.drawable.i3d_crown; "rocket", "up" -> R.drawable.i3d_rocket; "bell" -> R.drawable.i3d_notify_heart
+    "cal", "date", "sun" -> R.drawable.i3d_calender; "pin" -> R.drawable.i3d_map_pin; "tag", "sell" -> R.drawable.i3d_gift
+    "trophy" -> R.drawable.i3d_trophy; "check" -> R.drawable.i3d_tick; "send", "chat" -> R.drawable.i3d_chat
+    "megaphone" -> R.drawable.i3d_megaphone; "money" -> R.drawable.i3d_money_bag; "gift" -> R.drawable.i3d_gift; "fire", "lohri" -> R.drawable.i3d_fire
+    "star", "target" -> R.drawable.i3d_star; "heart", "valentine" -> R.drawable.i3d_heart; "magic", "any" -> R.drawable.i3d_magic_trick
+    "medal" -> R.drawable.i3d_medal; "sprout" -> R.drawable.i3d_star
+    else -> null
+}
+
+/** A glossy 3D icon if we have one for [key], else a line icon in a soft coloured rounded square. */
 @Composable
 fun Icon3D(key: String, size: Dp, modifier: Modifier = Modifier) {
+    icon3d(key)?.let { Image(painterResource(it), null, modifier.size(size)); return }
     val (bg, fg) = TINTS[Math.floorMod(key.hashCode(), TINTS.size)]
     Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(bg), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(lineIcon(key), null, tint = fg, modifier = Modifier.size(size * 0.54f))

@@ -204,6 +204,16 @@ fun AboutScreen() {
             Text("Version ${BuildConfig.VERSION_NAME}", style = Type.small)
             Text("Made in Pathankot, Punjab by Vegasa Tech", style = Type.small)
             Spacer(Modifier.height(16.dp))
+            Section("Your phone code", "Send this to Vegasa Tech if we ask for it") {
+                val code = com.vegasatech.ads.data.Backend.device
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F5F9)).press {
+                    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Phone code", code))
+                    Ui.toast("Phone code copied")
+                }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(code, color = V.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("Copy", color = V.Purple, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 10.dp))
+                }
+            }
             Section("Your privacy", null) {
                 Text("Your ads, photos and logo are saved on this phone. Shop board photos are read on your phone. When you ask the AI for help, only what it needs is sent to Vegasa Tech.", style = Type.body)
                 Spacer(Modifier.height(8.dp))
@@ -212,7 +222,8 @@ fun AboutScreen() {
             }
             Section("Open-source licences", "Thank you to these projects") {
                 listOf(
-                    "Fluent Emoji 3D icons" to "© Microsoft Corporation · MIT License",
+                    "3dicons" to "by Vijay Verma · CC0 (public domain)",
+                    "Photos" to "Pixabay · Pixabay Content License",
                     "Jetpack Compose, AndroidX, WorkManager, Palette" to "© The Android Open Source Project · Apache License 2.0",
                     "Kotlin and kotlinx.coroutines" to "© JetBrains · Apache License 2.0",
                     "ML Kit Text Recognition" to "© Google · ML Kit Terms of Service",
@@ -300,8 +311,9 @@ private fun PlanBox(c: PlanCard, period: String, myPlan: String, onBuy: () -> Un
     ) {
         if (c.popular) Text("Most popular", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush).padding(horizontal = 10.dp, vertical = 4.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(c.name + if (mine) " · Your plan" else "", color = V.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(bottom = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon3D(c.icon, 44.dp); Spacer(Modifier.width(10.dp))
+            Text(c.name + if (mine) " · Your plan" else "", color = V.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             Text(if (period == "monthly") p.total else p.perMonth, color = V.Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
             Text(" / month", color = Color(0xFF888888), fontSize = 12.sp, modifier = Modifier.padding(bottom = 5.dp))
         }
