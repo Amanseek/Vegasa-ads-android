@@ -133,7 +133,7 @@ fun Root() {
                             Route.Festivals -> FestivalsScreen()
                             Route.Privacy -> LegalScreen(privacy = true)
                             Route.Terms -> LegalScreen(privacy = false)
-                            is Route.Make -> MakeScreen(r.text)
+                            is Route.Make -> MakeScreen(r.text, r.forAd)
                             is Route.Ready -> ReadyScreen(r.id)
                             is Route.Post -> PostScreen(r.id)
                             null -> {}

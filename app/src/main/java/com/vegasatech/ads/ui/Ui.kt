@@ -32,7 +32,7 @@ sealed interface Route {
     data object Privacy : Route
     data object Terms : Route
     /** "Have a photo?" then AI pictures, for what they asked for in [text]. */
-    data class Make(val text: String) : Route
+    data class Make(val text: String, val forAd: String? = null) : Route
     /** "Your ad, ready": the new ad with the AI's design and other designs to try. */
     data class Ready(val id: String) : Route
     /** "Where will you post it?" */

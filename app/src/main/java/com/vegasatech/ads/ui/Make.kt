@@ -131,7 +131,7 @@ private val LOOK_WHY = mapOf(
 private class Pic(val look: String) { var path by mutableStateOf<String?>(null); var failed by mutableStateOf<String?>(null) }
 
 @Composable
-fun MakeScreen(text: String) {
+fun MakeScreen(text: String, forAd: String? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val subject = remember(text) { subjectOf(text) }
@@ -163,19 +163,24 @@ fun MakeScreen(text: String) {
         page = 1
     }
 
+    /** Their picture: into the ad they're editing, or a new ad made with it. */
+    fun use(path: String) {
+        val a = forAd?.let { Store.ad(it) }
+        if (a != null) { Store.keep(a.copy(bg = path)); Ui.back(); Ui.toast("Picture changed") } else Ui.photoToAd(path, text)
+    }
     LaunchedEffect(Unit) { Ui.refreshUsage(); if (Ui.demo && Ui.demoMakePick) make(LOOKS.take(3)) }
     GlowPage {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             StepTop(done = page + 1, onBack = { if (page == 1) page = 0 else Ui.back() })
             if (page == 0) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
-                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (forAd == null) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
                         Text("You said", color = Color(0xFF8A85A0), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text("Edit", color = V.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.press { Ui.createText = text; Ui.back(); Ui.sheet = Sheet.Type; Ui.createFocus = !Ui.createFocus })
                     }
-                    Text(said(text), color = Color(0xFF3C3850), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                    if (forAd == null) Text(said(text), color = Color(0xFF3C3850), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(24.dp))
                     TwoToneTitle("Have a photo of", "your $subject?", 30)
                     Spacer(Modifier.height(18.dp))
@@ -188,8 +193,8 @@ fun MakeScreen(text: String) {
                     AiButton(if (n <= 0) "No AI pictures left today" else if (n == 3) "Make 3 pictures" else "Make $n pictures", enabled = n > 0) { make(LOOKS.take(n)) }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftPill(Icons.Rounded.PhotoCamera, "Camera", Modifier.weight(1f)) { Ui.takePhoto { p -> Ui.photoToAd(p, text) } }
-                        SoftPill(Icons.Rounded.PhotoLibrary, "Gallery", Modifier.weight(1f)) { Ui.pickPhoto { p -> Ui.photoToAd(p, text) } }
+                        SoftPill(Icons.Rounded.PhotoCamera, "Camera", Modifier.weight(1f)) { Ui.takePhoto { p -> use(p) } }
+                        SoftPill(Icons.Rounded.PhotoLibrary, "Gallery", Modifier.weight(1f)) { Ui.pickPhoto { p -> use(p) } }
                     }
                     Text(when { left == null -> "Uses 3 of today's AI pictures"; left <= 0 -> "Use your own photo, or more AI pictures come tomorrow"; else -> "Uses ${minOf(3, left)} of the $left AI pictures you have left today" },
                         color = Color(0xFFAAAAAA), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
@@ -240,7 +245,7 @@ fun MakeScreen(text: String) {
                 }
                 val chosen = pics.getOrNull(sel)?.path
                 Box(Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) {
-                    if (chosen != null) DarkButton("Use this picture") { Ui.photoToAd(chosen, text) }
+                    if (chosen != null) DarkButton("Use this picture") { use(chosen) }
                     else DarkButton("Waiting for the picture…", arrow = false) { }
                 }
             }
