@@ -482,10 +482,13 @@ fun PickScreen() {
             DkTitle(if (Flow.busy) "Making your\n3 ads" else "Which one do\nyou like?", if (Flow.busy) null else if (Flow.error != null) null else
                 (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
             Spacer(Modifier.height(18.dp))
-            when {
-                Flow.error != null -> PickError()
-                Flow.busy || Flow.made.isEmpty() -> PickLoading()
-                else -> PickPager()
+            // scrolls, and leaves room at the bottom, so the scene cards are never hidden behind the buttons
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 104.dp)) {
+                when {
+                    Flow.error != null -> PickError()
+                    Flow.busy || Flow.made.isEmpty() -> PickLoading()
+                    else -> PickPager()
+                }
             }
         }
         if (!Flow.busy && Flow.error == null && Flow.made.isNotEmpty()) DkFooter {
@@ -844,7 +847,7 @@ fun ReadyScreen(id: String) {
                         else -> AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = ad.isVideo)
                     }
                     if (ad.isVideo && ad.music.isNotBlank()) Text("♪ " + (TRACKS.firstOrNull { it.id == ad.music }?.name ?: "Music"), color = Color.White, fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold, modifier = Modifier.padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 9.dp, vertical = 4.dp))
+                        fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 9.dp, vertical = 4.dp))
                 }
                 if (ad.isCarousel) Text("Swipe to see all ${ad.slideList.size} slides", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 if (ad.why.isNotBlank()) Text("✦ " + ad.why, color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

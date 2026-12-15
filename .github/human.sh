@@ -7,7 +7,8 @@ mkdir -p $OUT
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 timeout 960 bash .github/human-steps.sh 2>&1 | tee $OUT/steps-log.txt
 adb exec-out run-as $P sh -c 'ls -laR cache files 2>/dev/null | head -80' > $OUT/files.txt 2>&1
-adb exec-out run-as $P sh -c 'cat $(ls -t cache/*/*.mp4 2>/dev/null | head -1)' > $OUT/video.mp4 2>/dev/null || true
+# the ad video made (newest .mp4 that isn't a stock clip); names can have spaces
+adb exec-out run-as $P sh -c 'f=$(ls -t cache/*/*.mp4 files/*/*.mp4 2>/dev/null | grep -v "/clips/" | head -1); cat "$f"' > $OUT/video.mp4 2>/dev/null || true
 adb logcat -d -b crash > $OUT/crash.txt 2>&1
 adb logcat -d -t 800 '*:E' > $OUT/errors.txt 2>&1
 adb logcat -d -s VegasaAds > $OUT/vegasa-log.txt 2>&1
