@@ -196,16 +196,16 @@ object AdRenderer {
         // WhatsApp button: white pill with a green dot (gentle pulse in video)
         val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(z * 6.283f * 5).toFloat() * (if (t > 0.6f) 1f else 0f) else 1f
         val btnIn = if (anim) ease(((t - 0.3f) / 0.2f).coerceIn(0f, 1f)) else 1f
-        if (btnIn > 0f) {
+        if (btnIn > 0f && ad.btn) {
             tp.typeface = face(800); tp.textSize = 44 * k; tp.color = ink
-            val label = ellipsize(if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp", tp, W - 300 * k)
+            val label = ellipsize(if (!ad.wa) ad.cta.ifBlank { "Visit us today" } else if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp", tp, W - 300 * k)
             val bw = tp.measureText(label) + 140 * k
             c.save()
             c.translate(left, ctaCy + (1 - btnIn) * 60 * k)
             c.scale(pulse, pulse, bw / 2, 0f)
             p.color = Color.WHITE; p.alpha = (255 * btnIn).toInt()
             c.drawRoundRect(RectF(0f, -ctaH / 2, bw, ctaH / 2), ctaH / 2, ctaH / 2, p)
-            p.color = Color.rgb(0x25, 0xD3, 0x66); p.alpha = (255 * btnIn).toInt()
+            p.color = if (ad.wa) Color.rgb(0x25, 0xD3, 0x66) else Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = (255 * btnIn).toInt()
             c.drawCircle(56 * k, 0f, 22 * k, p)
             p.alpha = 255
             tp.alpha = (255 * btnIn).toInt()

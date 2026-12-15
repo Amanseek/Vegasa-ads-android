@@ -69,6 +69,8 @@ data class Ad(
     val why: String = "",           // the AI's reason for this ad, in plain words (shown on "Your ad, ready")
     val slides: String = "",        // carousel: the line on each slide, "|"-separated (empty = one picture)
     val scenes: String = "",        // story video: JSON list of scenes {role, words, sub, pic, bg} (empty = one picture)
+    val wa: Boolean = true,         // show the WhatsApp button (else the ad's own action words, like "Visit us today")
+    val btn: Boolean = true,        // draw the action button at all (off on the middle scenes of a story video; not saved)
 ) {
     /** The scenes of a story video, in order (scene 1 is the ad itself). */
     val sceneList: List<Scene> get() = Scene.parse(scenes)
@@ -78,8 +80,11 @@ data class Ad(
         val l = sceneList
         if (l.size < 2) return this
         val c = l[i.coerceIn(0, l.lastIndex)]
-        return copy(title = c.words.ifBlank { title }, sub = c.sub, bg = c.bg.ifBlank { if (i == 0) bg else bg },
-            badge = if (c.role == "offer" || i == 0) badge else "", scenes = "")
+        val last = i >= l.lastIndex
+        return copy(title = c.words.ifBlank { title }, sub = c.sub, bg = c.bg.ifBlank { bg },
+            badge = if (c.role == "offer" || i == 0) badge else "", scenes = "",
+            // the action button and number only on the last scene, so the story isn't covered by it
+            btn = last)
     }
     val slideList: List<String> get() = slides.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     /** Moving ads (video and reel) are shared as an MP4 with music. */
@@ -100,7 +105,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
-        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -114,7 +119,7 @@ data class Ad(
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
-            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"),
+            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true),
         )
     }
 }
@@ -134,19 +139,21 @@ data class Brand(
     val insta: String = "",
     val rating: String = "",        // Google rating, e.g. "4.6"
     val reviews: Int = 0,
+    val facts: String = "",         // what the owner told the AI about the business ("Question|Answer" per line), used in every ad
 ) {
+    val factList: List<Pair<String, String>> get() = facts.lines().mapNotNull { l -> l.split("|", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0] to it[1] } }
     val sellList: List<String> get() = sells.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("phone", phone)
         .put("city", city).put("logo", logo).put("cat", cat)
         .put("kind", kind).put("sells", sells).put("about", about).put("area", area).put("insta", insta)
-        .put("rating", rating).put("reviews", reviews)
+        .put("rating", rating).put("reviews", reviews).put("facts", facts)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) Brand() else Brand(
             o.optString("name"), o.optString("type"), o.optString("phone"),
             o.optString("city"), o.optString("logo"), o.optString("cat", "shop"),
             kind = o.optString("kind", "business"), sells = o.optString("sells"), about = o.optString("about"),
-            area = o.optString("area"), insta = o.optString("insta"), rating = o.optString("rating"), reviews = o.optInt("reviews"),
+            area = o.optString("area"), insta = o.optString("insta"), rating = o.optString("rating"), reviews = o.optInt("reviews"), facts = o.optString("facts"),
         )
     }
 }

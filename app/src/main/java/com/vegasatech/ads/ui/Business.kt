@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -73,6 +74,9 @@ fun BusinessScreen() {
                 if (s.plan != "business") Text(if (s.plan == "free") "Upgrade" else "See plans", color = V.OnBtn, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).press { Ui.go(Route.Plans) }.padding(horizontal = 13.dp, vertical = 9.dp))
             }
+            // What the AI knows about the business
+            ChoiceRow("Help AI know your business", if (s.brand.factList.isEmpty()) "a few quick questions, much better ads" else "AI knows ${s.brand.factList.size} things · add more or change them",
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(2), lead = { IconBox(Icons.Rounded.AutoAwesome, bg = Color(0x33FF3D8B)) }) { Ui.go(Route.Learn) }
             Spacer(Modifier.height(22.dp))
             SectionLabel("More")
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {

@@ -140,6 +140,7 @@ fun Root() {
                             Route.Create -> CreateScreen()
                             Route.Pick -> PickScreen()
                             Route.Ask -> AskScreen()
+                            Route.Learn -> LearnScreen()
                             is Route.Music -> MusicScreen(r.id)
                             is Route.Making -> MakingScreen(r.id)
                             Route.Business -> BusinessScreen()

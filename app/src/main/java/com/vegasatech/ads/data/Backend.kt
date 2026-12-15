@@ -121,8 +121,9 @@ object Backend {
         listOf(b.area, b.city).filter { it.isNotBlank() }.joinToString(", ").let { if (it.isNotBlank()) "Area: $it" else "" },
         if (b.rating.isNotBlank()) "Google rating ${b.rating} from ${b.reviews} reviews" else "",
         if (b.about.isNotBlank()) "Owner says: " + b.about.take(300) else "",
+        if (b.factList.isNotEmpty()) "The owner told us: " + b.factList.joinToString("; ") { (q, a) -> "$q $a" }.take(700) else "",
         extra,
-    ).filter { it.isNotBlank() }.joinToString(". ").take(900)
+    ).filter { it.isNotBlank() }.joinToString(". ").take(1500)
 
     /** Ad ideas from the owner's details. [own] = make one idea from what the owner said. */
     fun ideas(brand: Brand, lang: String, own: String? = null, more: Boolean = false): List<AiIdea> {
@@ -149,7 +150,7 @@ object Backend {
     data class Made(val understood: String, val subject: String, val ads: List<MadeAd>)
     data class MadeAd(val look: String, val picture: String, val big: String, val small: String, val cta: String, val badge: String,
                       val why: String, val slides: List<String>, val music: String, val season: String, val caption: String, val hashtags: List<String>,
-                      val scenes: List<Scene> = emptyList())
+                      val scenes: List<Scene> = emptyList(), val wa: Boolean = true)
     fun make3(brand: Brand, want: String, fmt: String, lang: String, scenes: Int = 5): Made {
         val body = JSONObject().put("want", want.take(600)).put("fmt", fmt).put("lang", lang).put("scenes", scenes).put("about", about(brand, "Name: ${brand.name}"))
         val o = JSONObject(String(postJson("/ads/make3", body, 60)))
@@ -158,7 +159,8 @@ object Backend {
             MadeAd(x.optString("look"), x.optString("picture"), x.optString("big"), x.optString("small"), x.optString("cta"), x.optString("badge"),
                 x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
                 x.optString("caption"), x.optJSONArray("hashtags").strings(),
-                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "") } } ?: emptyList())
+                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "") } } ?: emptyList(),
+                x.optBoolean("wa", true))
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }
         return Made(o.optString("understood", "Your ad"), o.optString("subject"), ads)
     }
@@ -170,8 +172,34 @@ object Backend {
         music = m.music.ifBlank { "upbeat" }, mood = m.picture, season = m.season, cta = m.cta.take(30),
         tpl = "big", tpls = if (m.look == "bold") "big|minimal|split" else "big|split|newarrival",
         why = m.why.take(140), slides = m.slides.take(5).joinToString("|") { it.replace("|", "/") }, voiceOn = false,
-        scenes = if (m.scenes.size > 1) Scene.write(m.scenes) else "",
+        scenes = if (m.scenes.size > 1) Scene.write(m.scenes) else "", wa = m.wa,
     )
+
+    /** The AI changes the ad's words the way they asked ("shorter", "in Hindi", "add 20% off"). */
+    data class Words(val big: String, val small: String, val badge: String, val cta: String, val caption: String)
+    fun rewrite(brand: Brand, ad: Ad, ask: String, lang: String): Words {
+        val body = JSONObject().put("ask", ask.take(200)).put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+            .put("big", ad.title).put("small", ad.sub).put("badge", ad.badge).put("cta", ad.cta).put("caption", ad.caption.take(600))
+        val o = JSONObject(String(postJson("/ads/rewrite", body, 40)))
+        if (o.has("error")) throw Problem(o.optString("error"))
+        return Words(o.optString("big").ifBlank { ad.title }, o.optString("small"), o.optString("badge"), o.optString("cta"), o.optString("caption"))
+    }
+
+    /** Short things to make today, written by the AI from the business and the date (refreshed once a day). */
+    fun suggest(brand: Brand, lang: String): List<String> {
+        val body = JSONObject().put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+        return JSONObject(String(postJson("/ads/suggest", body, 25))).optJSONArray("ideas").strings().take(6)
+    }
+
+    /** The AI's next question to understand the business, with suggested answers (null when it knows enough). */
+    data class Learn(val q: String, val why: String, val options: List<String>)
+    fun learn(brand: Brand, lang: String): Learn? {
+        val body = JSONObject().put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+            .put("asked", JSONArray(brand.facts.lines().mapNotNull { l -> l.split("|", limit = 2).firstOrNull()?.takeIf { it.isNotBlank() } }))
+        val o = JSONObject(String(postJson("/ads/learn", body, 25)))
+        val q = o.optJSONObject("next") ?: return null
+        return Learn(q.optString("q"), q.optString("why"), q.optJSONArray("options").strings()).takeIf { it.q.isNotBlank() }
+    }
 
     /** One quick question when something important is missing (null = nothing to ask). Not counted as an AI ad. */
     data class Ask(val q: String, val options: List<String>)

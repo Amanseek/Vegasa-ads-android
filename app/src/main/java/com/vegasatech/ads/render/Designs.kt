@@ -176,22 +176,26 @@ object Designs {
             line(name, x + 28 * k, y + 52 * k, 36 * k, 800, ink, tw + 1)
         }
 
-        val waLabel get() = if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp"
+        // The ad's action button: WhatsApp (green dot) only when the ad is about contacting them, else the AI's action words
+        val waLabel get() = if (!ad.wa) ad.cta.ifBlank { "Visit us today" } else if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp"
 
         /** White (or dark) pill with a green dot. [cx] = centre x when [center]. */
         fun waPill(x: Float, cy: Float, center: Boolean = false, dark: Boolean = false, label: String = waLabel) {
+            if (!ad.btn) return
             tp.typeface = face(800); tp.textSize = 42 * k
-            val text = fit(label, Wf - 320 * k)
+            val text = fit(if (ad.wa) label else waLabel, Wf - 320 * k)
             val bw = tp.measureText(text) + 136 * k; val h = 100 * k
             val left = if (center) x - bw / 2 else x
             p.color = if (dark) ink else Color.WHITE
             c.drawRoundRect(RectF(left, cy - h / 2, left + bw, cy + h / 2), h / 2, h / 2, p)
-            p.color = green; c.drawCircle(left + 54 * k, cy, 21 * k, p)
+            p.color = if (ad.wa) green else pink; c.drawCircle(left + 54 * k, cy, 21 * k, p)
             line(text, left + 96 * k, cy + 15 * k, 42 * k, 800, if (dark) Color.WHITE else ink, bw)
         }
 
-        fun greenButton(rect: RectF, label: String) {
-            p.color = green; c.drawRoundRect(rect, 26 * k, 26 * k, p)
+        fun greenButton(rect: RectF, label0: String) {
+            if (!ad.btn) return
+            val label = if (ad.wa) label0 else waLabel
+            p.color = if (ad.wa) green else ink; c.drawRoundRect(rect, 26 * k, 26 * k, p)
             line(label, rect.centerX(), rect.centerY() + 16 * k, 44 * k, 800, Color.WHITE, rect.width() - 40 * k, Paint.Align.CENTER)
         }
 

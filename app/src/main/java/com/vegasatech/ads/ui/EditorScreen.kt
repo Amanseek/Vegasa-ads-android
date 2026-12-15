@@ -150,15 +150,24 @@ fun EditorScreen(id: String) {
         note = Note("AI is working", if (request == null) "Writing a new idea for you…" else "Changing it: $request", working = true)
         Ui.scope.launch {
             val st = Store.state
-            val own = if (request == null) null else "Change this ad: $request. The ad now says: \"${ad.title}\" / \"${ad.sub}\"" + (if (ad.badge.isNotBlank()) " / sticker \"${ad.badge}\"" else "")
-            val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, own, more = request == null) } }
+            if (request != null) {
+                // A change: the AI edits these words the way they asked (keeps everything else)
+                val r = withContext(Dispatchers.IO) { runCatching { Backend.rewrite(st.brand, ad, request, st.lang) } }
+                Ui.aiBusy = ""
+                r.onSuccess { w ->
+                    change(ad.copy(title = w.big, sub = w.small, badge = w.badge.uppercase().take(14), cta = w.cta.ifBlank { ad.cta }, caption = w.caption.ifBlank { ad.caption }, script = ""),
+                        "Changed it the way you asked.")
+                }.onFailure { note = Note("The AI couldn't change it", it.message ?: "Please try again in a moment.") }
+                return@launch
+            }
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, null, more = true) } }
             Ui.aiBusy = ""
             r.onSuccess { ideas ->
                 val fresh = Backend.toAd(ideas.first(), ad.fmt, ad.pal, st.brand.phone)
                 change(ad.copy(title = fresh.title, sub = fresh.sub, badge = fresh.badge.ifBlank { ad.badge }, caption = fresh.caption,
                     cta = fresh.cta, mood = fresh.mood, season = fresh.season, script = "", why = fresh.why.ifBlank { ad.why }),
-                    if (request == null) "Here's a new idea." + (if (fresh.why.isNotBlank()) " ${fresh.why}" else "") else "Changed it the way you asked.")
-            }.onFailure { note = Note("Couldn't reach the AI", it.message ?: "Please try again in a moment.") }
+                    "Here's a new idea." + (if (fresh.why.isNotBlank()) " ${fresh.why}" else ""))
+            }.onFailure { note = Note("The AI couldn't make a new idea", it.message ?: "Please try again in a moment.") }
         }
     }
     fun say(t: String) {
@@ -301,7 +310,7 @@ fun EditorScreen(id: String) {
                 items(listOf("New idea", "In Hindi", "In Punjabi", "Bigger text", "Add an offer")) { c ->
                     Text(c, color = Color(0xFFDCD8E6), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(V.Card).border(1.dp, Color(0xFF2A2633), RoundedCornerShape(12.dp))
-                            .press { when (c) { "New idea" -> askAi(null); "In Hindi" -> say("make it in Hindi"); "In Punjabi" -> askAi("write it in Punjabi"); "Bigger text" -> say("make text bigger"); else -> askAi("add a short offer sticker that fits this business, without inventing prices") } }
+                            .press { when (c) { "New idea" -> askAi(null); "In Hindi" -> askAi("write all the words in simple Hindi"); "In Punjabi" -> askAi("write it in Punjabi"); "Bigger text" -> say("make text bigger"); else -> askAi("add a short offer sticker that fits this business, without inventing prices") } }
                             .padding(horizontal = 11.dp, vertical = 7.dp))
                 }
             }

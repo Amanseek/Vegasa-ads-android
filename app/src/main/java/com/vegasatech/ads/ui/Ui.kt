@@ -47,6 +47,8 @@ sealed interface Route {
     data class Music(val id: String) : Route
     /** Making the video. */
     data class Making(val id: String) : Route
+    /** The AI gets to know the business: one question at a time, with suggested answers. */
+    data object Learn : Route
     /** Your business: card, plan, reminders, help. */
     data object Business : Route
     /** Change your business details. */
@@ -254,6 +256,25 @@ object Ui {
     var demoPanel = ""   // screenshot build: editor opens with this panel
     var ideasBusy by mutableStateOf(false)
     var aiLeft by mutableStateOf<Pair<Int, Int>?>(null)       // (used, max) AI ads today
+    /** Things to make today, written by the AI for this business (refreshed once a day, kept on the phone). */
+    val suggestions = androidx.compose.runtime.mutableStateListOf<String>()
+    fun loadSuggestions(ctx: Context, force: Boolean = false) {
+        val prefs = ctx.getSharedPreferences("ai", Context.MODE_PRIVATE)
+        val day = java.time.LocalDate.now().toString() + "|" + Store.state.brand.name + "|" + Store.state.lang
+        if (!force && prefs.getString("suggDay", "") == day) {
+            val l = prefs.getString("sugg", "").orEmpty().split("\n").filter { it.isNotBlank() }
+            if (l.isNotEmpty()) { suggestions.clear(); suggestions.addAll(l); return }
+        }
+        if (demo || !Store.state.onboarded) return
+        scope.launch {
+            val st = Store.state
+            val l = withContext(Dispatchers.IO) { runCatching { Backend.suggest(st.brand, st.lang) }.getOrDefault(emptyList()) }
+            if (l.isNotEmpty()) {
+                suggestions.clear(); suggestions.addAll(l)
+                prefs.edit().putString("suggDay", day).putString("sugg", l.joinToString("\n")).apply()
+            }
+        }
+    }
     var story by mutableStateOf<Pair<String, List<Ad>>?>(null)  // open story: title and its ads
 
     /**

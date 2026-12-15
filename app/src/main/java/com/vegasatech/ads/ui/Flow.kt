@@ -362,6 +362,7 @@ fun CreateScreen() {
 
 /** Ideas to tap when the box is empty, without spending AI: the next festival and what they sell. */
 private fun quickIdeas(): List<String> {
+    if (Ui.suggestions.isNotEmpty()) return Ui.suggestions.toList()
     val s = Store.state
     val fest = Catalog.festsSorted().first().first.name
     return (listOf("$fest sale") + s.brand.sellList.take(2).map { "New ${it.lowercase()} arrived" } + listOf("Weekend offer", "Shop opening", "Thank you, customers"))

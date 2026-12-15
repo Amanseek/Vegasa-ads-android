@@ -124,6 +124,7 @@ fun HomeScreen() {
     LaunchedEffect(Unit) {
         Ui.refreshUsage()
         if (s.onboarded && s.aiIdeas.isEmpty() && !Ui.demo) Ui.freshIdeas(ctx)
+        Ui.loadSuggestions(ctx)
     }
     var text by remember { mutableStateOf("") }
     val recent = s.ads.sortedByDescending { it.created }.take(10)
@@ -175,6 +176,20 @@ fun HomeScreen() {
                 QuickTile("video", "Video ad", "Moves, with music", Color(0x38FFB547), Modifier.weight(1f)) { Flow.start("", "video") }
                 QuickTile("post", "Photo post", "For Instagram", Color(0x384F8CFF), Modifier.weight(1f)) { Flow.start("", "post") }
             }
+            // Until the AI knows the business well: a gentle nudge to answer a few questions
+            if (s.brand.factList.size < 4) {
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, V.Lilac.copy(alpha = 0.25f), RoundedCornerShape(18.dp)).press(scaleTo = 0.98f) { Ui.go(Route.Learn) }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 16.sp) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Help AI know your business", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text("A few quick questions for much better ads", color = V.Muted, fontSize = 12.sp)
+                    }
+                    Text("›", color = V.Lilac, fontSize = 22.sp)
+                }
+            }
             // Their ads (or the AI's ideas until they make one)
             val ideas = recent.isEmpty()
             Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,6 +210,7 @@ fun HomeScreen() {
 
 /** Ideas to tap on Home, without spending AI: the next festival, what they sell, a sale. */
 private fun homeIdeas(): List<String> {
+    if (Ui.suggestions.isNotEmpty()) return Ui.suggestions.take(4)
     val s = Store.state
     val (f, d) = Catalog.festsSorted().first()
     return (listOf(if (d <= 40) "${f.name} offer" else "Weekend offer") + s.brand.sellList.take(1).map { "New ${it.lowercase()}" } + listOf("Sale", "Shop opening"))
