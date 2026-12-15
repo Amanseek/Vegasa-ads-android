@@ -68,7 +68,19 @@ data class Ad(
     val accent: String = "",        // one small word above the big line (e.g. Celebrate)
     val why: String = "",           // the AI's reason for this ad, in plain words (shown on "Your ad, ready")
     val slides: String = "",        // carousel: the line on each slide, "|"-separated (empty = one picture)
+    val scenes: String = "",        // story video: JSON list of scenes {role, words, sub, pic, bg} (empty = one picture)
 ) {
+    /** The scenes of a story video, in order (scene 1 is the ad itself). */
+    val sceneList: List<Scene> get() = Scene.parse(scenes)
+    val isStory: Boolean get() = isVideo && sceneList.size > 1
+    /** Scene [i] as an ad: its own words and picture, the same design and colours. */
+    fun scene(i: Int): Ad {
+        val l = sceneList
+        if (l.size < 2) return this
+        val c = l[i.coerceIn(0, l.lastIndex)]
+        return copy(title = c.words.ifBlank { title }, sub = c.sub, bg = c.bg.ifBlank { if (i == 0) bg else bg },
+            badge = if (c.role == "offer" || i == 0) badge else "", scenes = "")
+    }
     val slideList: List<String> get() = slides.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     /** Moving ads (video and reel) are shared as an MP4 with music. */
     val isVideo: Boolean get() = fmt == "video" || fmt == "reel"
@@ -88,7 +100,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
-        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -102,7 +114,7 @@ data class Ad(
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
-            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"),
+            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"),
         )
     }
 }
@@ -175,5 +187,18 @@ data class AppState(
                 aiIdeas = o.optJSONArray("aiIdeas")?.let { a -> (0 until a.length()).mapNotNull { runCatching { Ad.from(a.getJSONObject(it)) }.getOrNull() } } ?: emptyList(),
             )
         }
+    }
+}
+
+
+/** One scene of a story video: its role (hook, product, offer, trust, action), the words, what the picture shows, and the picture file. */
+data class Scene(val role: String, val words: String, val sub: String, val pic: String, val bg: String) {
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().put("role", role).put("words", words).put("sub", sub).put("pic", pic).put("bg", bg)
+    companion object {
+        fun parse(s: String): List<Scene> = if (s.isBlank()) emptyList() else runCatching {
+            val a = org.json.JSONArray(s)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { Scene(it.optString("role"), it.optString("words"), it.optString("sub"), it.optString("pic"), it.optString("bg")) }
+        }.getOrDefault(emptyList())
+        fun write(l: List<Scene>): String = org.json.JSONArray().apply { l.forEach { put(it.toJson()) } }.toString()
     }
 }

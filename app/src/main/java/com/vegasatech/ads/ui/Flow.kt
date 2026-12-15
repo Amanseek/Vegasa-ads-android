@@ -93,6 +93,7 @@ import com.vegasatech.ads.data.Ad
 import com.vegasatech.ads.data.Backend
 import com.vegasatech.ads.data.Catalog
 import com.vegasatech.ads.data.Fmt
+import com.vegasatech.ads.data.Scene
 import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.render.Photos
 import kotlinx.coroutines.Dispatchers
@@ -138,7 +139,36 @@ object Flow {
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var step by mutableStateOf(0)          // 0 reading, 1 writing, 2 pictures (while busy)
+    var scenesN by mutableStateOf(5)       // story videos: 3 (quick) or 5 (full story) scenes
+    var checking by mutableStateOf(false)  // asking the AI if anything important is missing
+    var question by mutableStateOf<Backend.Ask?>(null)
+    private var extra = ""                 // their answer to the quick question, added to what they asked
     private var run = 0
+    /** The scene pictures being made for a story video, by ad. Making waits for them. */
+    val storyJobs = mutableMapOf<String, kotlinx.coroutines.Deferred<Unit>>()
+    var storyDone by mutableStateOf(0)
+
+    /** "Make 3 ads": first check if one important thing is missing (asked once), then make. */
+    fun begin(ctx: Context) {
+        if (busy || checking || want.isBlank()) return
+        extra = ""
+        if (Ui.demo) { make(ctx); return }
+        checking = true
+        Ui.scope.launch {
+            val st = Store.state
+            val q = withContext(Dispatchers.IO) { Backend.ask(st.brand, want, fmt, st.lang) }
+            checking = false
+            if (q != null && q.options.isNotEmpty()) { question = q; Ui.go(Route.Ask) } else make(ctx)
+        }
+    }
+
+    /** Their answer to the quick question (blank = skip), then make. */
+    fun answer(ctx: Context, a: String) {
+        val q = question
+        extra = if (q != null && a.isNotBlank()) "\n${q.q} ${a.trim()}" else ""
+        Ui.stack.removeAll { it is Route.Ask }
+        make(ctx)
+    }
 
     /** Opens Create with these words (empty = they type on the page) and maybe a size already picked. */
     fun start(words: String = "", kind: String? = null) {
@@ -171,7 +201,8 @@ object Flow {
             val st = Store.state
             val brandPal = if (st.theme != null) -1 else null
             if (Ui.demo) { delay(400); made.addAll(demoAds()); understood = "An ad for your AI ad app"; busy = false; return@launch }
-            val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want, fmt, st.lang) } }
+            val moving = fmt == "video" || fmt == "reel"
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want + extra, fmt, st.lang, if (moving) scenesN else 0) } }
             if (n != run) return@launch
             r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); return@launch }
             val res = r.getOrThrow()
@@ -182,9 +213,12 @@ object Flow {
             val pics = withContext(Dispatchers.IO) {
                 res.ads.mapIndexed { i, m ->
                     async {
-                        when (m.look) {
-                            "bold" -> ""
-                            "photo" -> runCatching { Backend.aiProduct(ctx, m.picture.ifBlank { res.subject }, "studio", m.season, i) }.getOrNull()
+                        when {
+                            // Story videos: every cover is an AI picture of scene 1 (the other scenes are made for the one they pick)
+                            m.scenes.size > 1 -> runCatching { Backend.aiProduct(ctx, m.scenes[0].pic, "life", m.season, i) }.getOrNull()
+                                ?: runCatching { Backend.photoFor(ctx, res.subject, tall = true, n = i) }.getOrNull() ?: ""
+                            m.look == "bold" -> ""
+                            m.look == "photo" -> runCatching { Backend.aiProduct(ctx, m.picture.ifBlank { res.subject }, "studio", m.season, i) }.getOrNull()
                                 ?: runCatching { Backend.photoFor(ctx, m.picture.ifBlank { res.subject }, tall = true, n = i) }.getOrNull() ?: ""
                             else -> runCatching { Backend.photoFor(ctx, m.picture.ifBlank { res.subject }, tall = true, n = i) }.getOrNull()
                                 ?: Photos.forSeason(m.season, i) ?: ""
@@ -193,7 +227,11 @@ object Flow {
                 }.map { it.await() }
             }
             if (n != run) return@launch
-            made.addAll(ads.mapIndexed { i, a -> a.copy(bg = pics.getOrElse(i) { "" }) })
+            made.addAll(ads.mapIndexed { i, a ->
+                val bg = pics.getOrElse(i) { "" }
+                val sc = a.sceneList
+                a.copy(bg = bg, scenes = if (sc.size > 1) Scene.write(sc.mapIndexed { k, c -> if (k == 0) c.copy(bg = bg) else c }) else a.scenes)
+            })
             busy = false
             Sfx.sparkle()
             Ui.refreshUsage()
@@ -203,17 +241,47 @@ object Flow {
     /** Screenshot builds: 3 ready ads, no AI. */
     private fun demoAds(): List<Ad> {
         val slides = if (fmt == "carousel") "No designer? No problem.|Type what you need|AI makes 3 ads|Try it free today" else ""
+        val sc = if (fmt == "video" || fmt == "reel") Scene.write(listOf(
+            Scene("hook", "No time to design?", "Your shop needs ads every day", "", "res:stock_any_0"),
+            Scene("product", "Just say what you want", "In Hindi, Punjabi or English", "", "res:stock_shop_0"),
+            Scene("offer", "AI makes 3 ads", "Pictures, words and music", "", "res:fest_newyear_0"),
+            Scene("trust", "Made in Pathankot", "For small shops like yours", "", "res:stock_food_0"),
+            Scene("action", "Try Vegasa Ads free", "Download today", "", "res:stock_event_0"),
+        ).take(scenesN)) else ""
         return listOf(
-            Ad(title = "Ads in 30 seconds.", sub = "Made by AI.", badge = "NEW", cta = "Get Vegasa Ads", pal = 1, fmt = fmt, bg = "res:stock_any_0", music = "business", slides = slides, voiceOn = false, why = "Short and clear, shows the app working"),
+            Ad(title = "Ads in 30 seconds.", sub = "Made by AI.", badge = "NEW", cta = "Get Vegasa Ads", pal = 1, fmt = fmt, bg = "res:stock_any_0", music = "business", slides = slides, scenes = sc, voiceOn = false, why = "Short and clear, shows the app working"),
             Ad(title = "No designer? No problem.", sub = "AI makes your ads", badge = "", cta = "Try free", pal = 3, fmt = fmt, bg = "", music = "upbeat", slides = slides, voiceOn = false, tpls = "big|minimal|split", why = "Big words people read in one second"),
             Ad(title = "New year, new ads.", sub = "Make yours today", badge = "2027", cta = "Get Vegasa Ads", pal = 0, fmt = fmt, bg = "res:fest_newyear_0", music = "cinematic", slides = slides, voiceOn = false, season = "newyear", why = "Uses the New Year mood"),
         )
     }
 
     /** They picked one: keep it, then music (videos) or straight to ready. */
-    fun use(ad: Ad) {
+    fun use(ctx: Context, ad: Ad) {
         Store.keep(ad)
+        if (ad.isStory) makeScenePictures(ctx, ad)
         if (ad.isVideo) Ui.go(Route.Music(ad.id)) else Ui.openReady(ad.id)
+    }
+
+    /** The other scenes' pictures, made while they pick the music (one AI video). */
+    fun makeScenePictures(ctx: Context, ad: Ad) {
+        if (storyJobs[ad.id]?.isActive == true) return
+        storyDone = 0
+        storyJobs[ad.id] = Ui.scope.async {
+            val sc = ad.sceneList
+            val need = sc.withIndex().filter { it.value.bg.isBlank() }
+            if (need.isEmpty() || Ui.demo) return@async
+            val got = withContext(Dispatchers.IO) { runCatching { Backend.story(ctx, need.map { it.value.pic }, ad.season) } }
+            got.onFailure { Ui.toast(it.message ?: "Couldn't make all the scene pictures. The video will use the pictures it has.") }
+            val pics = got.getOrDefault(emptyList())
+            val latest = Store.ad(ad.id) ?: ad
+            val fixed = latest.sceneList.mapIndexed { k, c ->
+                val j = need.indexOfFirst { it.index == k }
+                if (j >= 0) c.copy(bg = pics.getOrNull(j) ?: "") else c
+            }
+            Store.keep(latest.copy(scenes = Scene.write(fixed)))
+            storyDone = fixed.count { it.bg.isNotBlank() }
+            Ui.refreshUsage()
+        }
     }
 }
 
@@ -265,10 +333,29 @@ fun CreateScreen() {
                             lead = { KindShape(k.key) }) { Flow.fmt = k.key; Sfx.pop(i) }
                     }
                 }
+                AnimatedVisibility(Flow.fmt == "video" || Flow.fmt == "reel", enter = fadeIn(), exit = fadeOut()) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
+                        Text("How many scenes?", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(3 to "Quick · 3 pictures", 5 to "Full story · 5 pictures").forEach { (n, sub) ->
+                                val on = Flow.scenesN == n
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(if (on) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+                                    .border(1.dp, if (on) Color.White.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                                    .press(scaleTo = 0.97f) { Flow.scenesN = n }.padding(14.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("$n scenes", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                                        TickCircle(on)
+                                    }
+                                    Text(sub, color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         DkFooter {
-            AiGlowButton("Make 3 ads for me", Modifier.weight(1f), enabled = Flow.want.isNotBlank()) { Flow.make(ctx) }
+            AiGlowButton(if (Flow.checking) "Reading what you want…" else "Make 3 ads for me", Modifier.weight(1f), enabled = Flow.want.isNotBlank() && !Flow.checking) { Flow.begin(ctx) }
         }
     }
 }
@@ -315,6 +402,51 @@ fun Modifier.enterUp(i: Int): Modifier {
     return this.graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationY = (1f - a.value) * 50f }
 }
 
+// ---------------- Page: one quick question ----------------
+
+@Composable
+fun AskScreen() {
+    val ctx = LocalContext.current
+    val q = Flow.question ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    var text by remember { mutableStateOf("") }
+    DkPage {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            DkTop({ Ui.back() })
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 13.sp) }
+                    Spacer(Modifier.width(10.dp))
+                    Text("One quick question", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
+                DkTitle(q.q, "So your ad says the right thing.")
+                Spacer(Modifier.height(18.dp))
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    q.options.forEachIndexed { i, o -> ChoiceRow(o, null, selected = false, modifier = Modifier.enterUp(i)) { Flow.answer(ctx, o) } }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Or type it", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(start = 16.dp, end = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (text.isEmpty()) Text("Your answer", color = Color.White.copy(alpha = 0.35f), fontSize = 15.sp)
+                        BasicTextField(text, { text = it.take(120) }, singleLine = true, cursorBrush = SolidColor(V.Pink),
+                            textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = Jakarta), modifier = Modifier.fillMaxWidth())
+                    }
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(AiBrush).press(scaleTo = 0.88f) {
+                        if (text.isNotBlank()) Flow.answer(ctx, text) else Ui.listen { heard -> Flow.answer(ctx, heard) }
+                    }, contentAlignment = Alignment.Center) {
+                        Icon(if (text.isNotBlank()) Icons.Rounded.Check else Icons.Rounded.Mic, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        DkFooter { GhostButton("Skip, just make it", Modifier.weight(1f)) { Flow.answer(ctx, "") } }
+    }
+}
+
 // ---------------- Page: Which one do you like? ----------------
 
 @Composable
@@ -336,7 +468,7 @@ fun PickScreen() {
         }
         if (!Flow.busy && Flow.error == null && Flow.made.isNotEmpty()) DkFooter {
             GhostButton("Make 3 more", Modifier.weight(1f)) { Flow.make(ctx) }
-            WhiteButton("Use this one", Modifier.weight(1.4f)) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(it) } }
+            WhiteButton("Use this one", Modifier.weight(1.4f)) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(ctx, it) } }
         }
     }
 }
@@ -399,6 +531,17 @@ private fun PickPager() {
         }
         val cur = list.getOrNull(pager.currentPage)
         if (cur != null) {
+            if (cur.isStory) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+                    items(cur.sceneList.withIndex().toList()) { (k, c) ->
+                        Column(Modifier.width(112.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).padding(10.dp)) {
+                            Text("Scene ${k + 1}", color = V.Lilac, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            Text(c.words, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+                        }
+                    }
+                }
+            }
             if (cur.isCarousel) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
                     items(cur.slideList.indices.toList()) { k ->
@@ -406,7 +549,8 @@ private fun PickPager() {
                     }
                 }
             }
-            Text((if (cur.why.isNotBlank()) "✦ " + cur.why else "") + (if (cur.isCarousel) "  ·  ${cur.slideList.size} slides" else ""),
+            Text((if (cur.why.isNotBlank()) "✦ " + cur.why else "") + (if (cur.isCarousel) "  ·  ${cur.slideList.size} slides" else "") +
+                (if (cur.isStory) "  ·  ${cur.sceneList.size} scenes, each with its own AI picture" else ""),
                 color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 10.dp))
             Text("Use my own photo instead", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
@@ -538,10 +682,12 @@ fun MakingScreen(id: String) {
     val ctx = LocalContext.current
     val ad = remember(id) { Store.ad(id) } ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
     var demoP by remember { mutableStateOf(0f) }
+    var waitingPics by remember { mutableStateOf(Flow.storyJobs[id]?.isActive == true) }
     LaunchedEffect(id) {
         if (Ui.demo) { while (demoP < 0.43f) { delay(120); demoP += 0.03f }; return@LaunchedEffect }
-        if (Ui.readyVideo(ad) != null) { Ui.openReady(id); return@LaunchedEffect }
+        if (Ui.readyVideo(Store.ad(id) ?: ad) != null) { Ui.openReady(id); return@LaunchedEffect }
         Ui.scope.launch {
+            Flow.storyJobs[id]?.let { job -> waitingPics = true; runCatching { job.await() }; waitingPics = false }
             val f = Ui.videoFor(ctx, Store.ad(id) ?: ad)
             when {
                 Ui.route == Route.Making(id) -> { if (f == null) Ui.toast("Couldn't make the video on this phone. You can still post it as a picture."); Ui.openReady(id) }
@@ -555,12 +701,14 @@ fun MakingScreen(id: String) {
     val msg = if (Ui.demo) "Making your video…" else Ui.exportMsg
     val drawing = msg.startsWith("Making")
     val steps = buildList {
+        if (ad.isStory) add("pics" to "Making the ${ad.sceneList.size} scene pictures")
         if (ad.voiceOn) add("voice" to "Recording the voice")
         if (ad.music.isNotBlank()) add("music" to "Getting the music")
         add("draw" to "Making the video")
         add("done" to "Finishing")
     }
     val current = when {
+        waitingPics -> "pics"
         p >= 0.99f -> "done"
         drawing -> "draw"
         msg.contains("music", true) -> "music"
@@ -585,7 +733,7 @@ fun MakingScreen(id: String) {
             }
             Spacer(Modifier.height(24.dp))
             Text("Making your video…", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
-            Text(when { left != null -> "About $left seconds left"; drawing && p > 0f -> "${(p * 100).toInt()}% done"; else -> "Getting ready…" },
+            Text(when { waitingPics -> "AI is making your pictures"; left != null -> "About $left seconds left"; drawing && p > 0f -> "${(p * 100).toInt()}% done"; else -> "Getting ready…" },
                 color = V.Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(14.dp))
             Column(Modifier.width(240.dp)) {

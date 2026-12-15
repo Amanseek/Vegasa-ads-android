@@ -148,15 +148,17 @@ object Backend {
     /** Create: what the AI understood from what they typed, and 3 different ads (a photo, big words, a scene). */
     data class Made(val understood: String, val subject: String, val ads: List<MadeAd>)
     data class MadeAd(val look: String, val picture: String, val big: String, val small: String, val cta: String, val badge: String,
-                      val why: String, val slides: List<String>, val music: String, val season: String, val caption: String, val hashtags: List<String>)
-    fun make3(brand: Brand, want: String, fmt: String, lang: String): Made {
-        val body = JSONObject().put("want", want.take(400)).put("fmt", fmt).put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+                      val why: String, val slides: List<String>, val music: String, val season: String, val caption: String, val hashtags: List<String>,
+                      val scenes: List<Scene> = emptyList())
+    fun make3(brand: Brand, want: String, fmt: String, lang: String, scenes: Int = 5): Made {
+        val body = JSONObject().put("want", want.take(600)).put("fmt", fmt).put("lang", lang).put("scenes", scenes).put("about", about(brand, "Name: ${brand.name}"))
         val o = JSONObject(String(postJson("/ads/make3", body, 60)))
         val arr = o.optJSONArray("ads") ?: throw Problem("The AI couldn't make ads this time. Please try again.")
         val ads = (0 until arr.length()).map { arr.getJSONObject(it) }.map { x ->
             MadeAd(x.optString("look"), x.optString("picture"), x.optString("big"), x.optString("small"), x.optString("cta"), x.optString("badge"),
                 x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
-                x.optString("caption"), x.optJSONArray("hashtags").strings())
+                x.optString("caption"), x.optJSONArray("hashtags").strings(),
+                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "") } } ?: emptyList())
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }
         return Made(o.optString("understood", "Your ad"), o.optString("subject"), ads)
     }
@@ -168,7 +170,23 @@ object Backend {
         music = m.music.ifBlank { "upbeat" }, mood = m.picture, season = m.season, cta = m.cta.take(30),
         tpl = "big", tpls = if (m.look == "bold") "big|minimal|split" else "big|split|newarrival",
         why = m.why.take(140), slides = m.slides.take(5).joinToString("|") { it.replace("|", "/") }, voiceOn = false,
+        scenes = if (m.scenes.size > 1) Scene.write(m.scenes) else "",
     )
+
+    /** One quick question when something important is missing (null = nothing to ask). Not counted as an AI ad. */
+    data class Ask(val q: String, val options: List<String>)
+    fun ask(brand: Brand, want: String, fmt: String, lang: String): Ask? = runCatching {
+        val body = JSONObject().put("want", want.take(400)).put("fmt", fmt).put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+        val a = JSONObject(String(postJson("/ads/ask", body, 20))).optJSONObject("ask") ?: return null
+        Ask(a.optString("q"), a.optJSONArray("options").strings()).takeIf { it.q.isNotBlank() }
+    }.getOrNull()
+
+    /** The pictures for a story video's scenes, made together (one AI video). Null where one couldn't be made. */
+    fun story(ctx: Context, pictures: List<String>, season: String): List<String?> {
+        val body = JSONObject().put("pictures", JSONArray(pictures.map { it.take(110) })).put("season", season.ifBlank { "none" })
+        val arr = JSONObject(String(postJson("/ads/story", body, 180))).optJSONArray("srcs") ?: throw Problem("We couldn't make the pictures just now. Please try again.")
+        return (0 until arr.length()).map { i -> arr.optString(i).takeIf { it.isNotBlank() && it != "null" }?.let { src -> runCatching { savePicture(ctx, get(src, 60)) }.getOrNull() } }
+    }
 
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
 

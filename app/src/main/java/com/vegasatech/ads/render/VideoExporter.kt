@@ -44,6 +44,15 @@ object VideoExporter {
             val canvas = Canvas(bmp)
             val argb = IntArray(W * H)
             val yP = ByteArray(W * H); val uP = ByteArray(W * H / 4); val vP = ByteArray(W * H / 4)
+            // Story video: each scene is the same design with its own picture and words, about 2.6 seconds each
+            val scenes = ad.sceneList
+            val story = scenes.size > 1
+            val sceneAds = if (story) scenes.indices.map { ad.scene(it) } else emptyList()
+            val per = if (story) seconds / scenes.size else seconds
+            val fade = 0.35f   // seconds of soft change from one scene to the next
+            val next = if (story) Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888) else null
+            val nextCanvas = next?.let { Canvas(it) }
+            val fadePaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
             var frame = 0
             var inputDone = false
             var outputDone = false
@@ -65,9 +74,23 @@ object VideoExporter {
                             // at 30 a second, then 15 a second while the words settle, then 10 a second for the slow
                             // zoom (each step is under a pixel, so it looks the same). About 2.3x faster to make.
                             val sec = frame / FPS.toFloat()
-                            val every = when { sec < 1.5f -> 1; sec < 4.2f -> 2; else -> 3 }
+                            val k = if (story) (sec / per).toInt().coerceAtMost(scenes.lastIndex) else 0
+                            val local = sec - k * per
+                            val fading = story && k < scenes.lastIndex && local > per - fade
+                            val every = when {
+                                story -> if (local < 1.0f || fading) 1 else 2
+                                sec < 1.5f -> 1; sec < 4.2f -> 2; else -> 3
+                            }
                             if (frame == 0 || frame % every == 0) {
-                                AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
+                                if (story) {
+                                    // Words fly in fast at the start of each scene, the picture zooms slowly
+                                    AdRenderer.draw(canvas, W, H, sceneAds[k], s, (local / 0.9f).coerceAtMost(1f), (local / per).coerceIn(0f, 1f))
+                                    if (fading && next != null && nextCanvas != null) {
+                                        AdRenderer.draw(nextCanvas, W, H, sceneAds[k + 1], s, 0f, 0f)
+                                        fadePaint.alpha = (255 * ((local - (per - fade)) / fade)).toInt().coerceIn(0, 255)
+                                        canvas.drawBitmap(next, 0f, 0f, fadePaint)
+                                    }
+                                } else AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
                                 bmp.getPixels(argb, 0, W, 0, 0, W, H)
                                 toPlanes(argb, yP, uP, vP)
                             }
@@ -115,7 +138,7 @@ object VideoExporter {
                     }
                 }
             }
-            bmp.recycle()
+            bmp.recycle(); next?.recycle()
         } finally {
             runCatching { codec.stop() }
             runCatching { codec.release() }

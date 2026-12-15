@@ -41,6 +41,8 @@ sealed interface Route {
     data object Create : Route
     /** AI made 3: which one do you like? */
     data object Pick : Route
+    /** One quick question before making (something important is missing). */
+    data object Ask : Route
     /** Pick the music (videos). */
     data class Music(val id: String) : Route
     /** Making the video. */
@@ -134,7 +136,7 @@ object Ui {
 
     /** The new ad is made: show "Your ad, ready" (the Make steps before it are no longer needed). */
     fun openReady(id: String) {
-        stack.removeAll { it is Route.Make || it is Route.Ready || it is Route.Create || it is Route.Pick || it is Route.Music || it is Route.Making }
+        stack.removeAll { it is Route.Make || it is Route.Ready || it is Route.Create || it is Route.Pick || it is Route.Music || it is Route.Making || it is Route.Ask }
         go(Route.Ready(id))
         confetti++
     }
@@ -228,7 +230,11 @@ object Ui {
         exportStarted = System.currentTimeMillis()
         val v = voice; val m = music
         val reel = ad.fmt == "reel"
-        val seconds = when { v != null -> (v.seconds + 1.8f).coerceIn(if (reel) 15f else 6f, 20f); reel -> 15f; m != null -> 10f; else -> 6f }
+        val nSc = ad.sceneList.size
+        val seconds = when {
+            nSc > 1 -> maxOf(nSc * (if (reel) 3f else 2.6f), (v?.seconds ?: 0f) + 1.5f).coerceAtMost(22f)   // story: about 2.6 seconds a scene
+            v != null -> (v.seconds + 1.8f).coerceIn(if (reel) 15f else 6f, 20f); reel -> 15f; m != null -> 10f; else -> 6f
+        }
         val out = Media.videoFile(ctx, ad)
         val ok = withContext(Dispatchers.Default) {
             runCatching {
