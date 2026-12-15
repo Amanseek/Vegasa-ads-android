@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -439,7 +440,7 @@ fun Modifier.shimmerSweep(): Modifier {
         val v = t.value
         if (v in 0f..1f) {
             val x = -size.width * 0.4f + v * size.width * 1.8f
-            androidx.compose.ui.graphics.drawscope.rotate(18f, Offset(x, size.height / 2)) {
+            rotate(18f, Offset(x, size.height / 2)) {
                 drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent), startX = x - 70f, endX = x + 70f),
                     topLeft = Offset(x - 70f, -size.height * 0.4f), size = androidx.compose.ui.geometry.Size(140f, size.height * 1.8f))
             }
