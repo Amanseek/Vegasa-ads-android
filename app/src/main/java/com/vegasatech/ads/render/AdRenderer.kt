@@ -33,8 +33,12 @@ object AdRenderer {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
+    /** While a video is made: the current frame of a moving clip, used in place of the scene's still picture [first]. */
+    @Volatile var live: Pair<String, Bitmap>? = null
+
     fun photo(path: String, maxSide: Int = 1600): Bitmap? {
         if (path.isEmpty()) return null
+        live?.let { (p, b) -> if (p == path && !b.isRecycled) return b }
         val key = "$path@$maxSide"
         cache.get(key)?.let { return it }
         if (Photos.isBuiltIn(path)) return Photos.decode(path, maxSide)?.also { cache.put(key, it) }

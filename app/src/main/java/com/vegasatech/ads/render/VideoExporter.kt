@@ -32,6 +32,7 @@ object VideoExporter {
         }
         val codec = MediaCodec.createEncoderByType(MIME)
         var muxer: MediaMuxer? = null
+        val opened = mutableListOf<ClipFrames>()   // every clip opened, closed at the end whatever happens
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
@@ -53,6 +54,21 @@ object VideoExporter {
             val next = if (story) Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888) else null
             val nextCanvas = next?.let { Canvas(it) }
             val fadePaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+            // Scenes with a real moving clip: its frames go behind the words (each scene's still picture is the stand-in).
+            // A scene's clip is opened when the scene starts and closed when it ends, so only one is open at a time.
+            val sceneList = scenes
+            var clipK = -1
+            var clipNow: ClipFrames? = null
+            var clipNext: ClipFrames? = null
+            fun clipOf(k: Int): ClipFrames? {
+                val v = sceneList.getOrNull(k)?.video ?: return null
+                if (v.isBlank() || !File(v).exists()) return null
+                return ClipFrames(v, 1f).also { opened.add(it) }.takeIf { it.ok }
+            }
+            fun liveFor(k: Int, c: ClipFrames?, t: Float) {
+                val b = c?.at(t)
+                AdRenderer.live = if (b != null) sceneAds[k].bg.ifBlank { "clip:$k" } to b else null
+            }
             var frame = 0
             var inputDone = false
             var outputDone = false
@@ -77,15 +93,22 @@ object VideoExporter {
                             val k = if (story) (sec / per).toInt().coerceAtMost(scenes.lastIndex) else 0
                             val local = sec - k * per
                             val fading = story && k < scenes.lastIndex && local > per - fade
+                            if (story && k != clipK) {
+                                clipNow?.close(); clipNow = clipNext?.takeIf { clipK == k - 1 } ?: clipOf(k); clipNext = null; clipK = k
+                            }
                             val every = when {
+                                story && clipNow != null -> 2   // real clips move all the time: 15 pictures a second
                                 story -> if (local < 1.0f || fading) 1 else 2
                                 sec < 1.5f -> 1; sec < 4.2f -> 2; else -> 3
                             }
                             if (frame == 0 || frame % every == 0) {
                                 if (story) {
                                     // Words fly in fast at the start of each scene, the picture zooms slowly
-                                    AdRenderer.draw(canvas, W, H, sceneAds[k], s, (local / 0.9f).coerceAtMost(1f), (local / per).coerceIn(0f, 1f))
+                                    liveFor(k, clipNow, local)
+                                    AdRenderer.draw(canvas, W, H, sceneAds[k], s, (local / 0.9f).coerceAtMost(1f), (local / per).coerceIn(0f, 1f) * (if (clipNow != null) 0.4f else 1f))
                                     if (fading && next != null && nextCanvas != null) {
+                                        if (clipNext == null && clipK == k) clipNext = clipOf(k + 1)
+                                        liveFor(k + 1, clipNext, 0f)
                                         AdRenderer.draw(nextCanvas, W, H, sceneAds[k + 1], s, 0f, 0f)
                                         fadePaint.alpha = (255 * ((local - (per - fade)) / fade)).toInt().coerceIn(0, 255)
                                         canvas.drawBitmap(next, 0f, 0f, fadePaint)
@@ -140,6 +163,8 @@ object VideoExporter {
             }
             bmp.recycle(); next?.recycle()
         } finally {
+            AdRenderer.live = null
+            opened.forEach { runCatching { it.close() } }
             runCatching { codec.stop() }
             runCatching { codec.release() }
             runCatching { muxer?.stop() }

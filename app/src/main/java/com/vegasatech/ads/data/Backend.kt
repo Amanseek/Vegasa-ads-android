@@ -162,7 +162,7 @@ object Backend {
             MadeAd(x.optString("look"), x.optString("picture"), x.optString("big"), x.optString("small"), x.optString("cta"), x.optString("badge"),
                 x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
                 x.optString("caption"), x.optJSONArray("hashtags").strings(),
-                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "") } } ?: emptyList(),
+                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "", c.optString("clip")) } } ?: emptyList(),
                 x.optBoolean("wa", true), x.optString("contact"))
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }
         return Made(o.optString("understood", "Your ad"), o.optString("subject"), ads)
@@ -344,6 +344,39 @@ object Backend {
     }.getOrNull()
 
     /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */
+    /** A real moving clip for a video scene (free stock video). Returns the clip file and a still from it, or null. */
+    fun clipFor(ctx: Context, query: String, n: Int = 0, skip: Set<String> = emptySet()): Pair<String, String>? {
+        if (query.isBlank()) return null
+        val o = JSONObject(String(get("/ads/clips?n=4&q=" + java.net.URLEncoder.encode(query.take(50), "UTF-8"), 30)))
+        val arr = o.optJSONArray("clips") ?: return null
+        val list = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optString("url").isNotBlank() && it.optString("url") !in skip }
+        if (list.isEmpty()) return null
+        val c = list[n % list.size]
+        val url = c.optString("url")
+        val dir = File(ctx.cacheDir, "clips").apply { mkdirs() }
+        val mp4 = File(dir, hash(url) + ".mp4")
+        if (!mp4.exists() || mp4.length() < 20_000) download(url, mp4, 45)
+        val thumb = File(Store.mediaDir(ctx), "clip_" + hash(url) + ".jpg")
+        if (!thumb.exists()) runCatching {
+            val r = android.media.MediaMetadataRetriever()
+            try { r.setDataSource(mp4.absolutePath); r.getFrameAtTime(1_000_000L)?.let { b -> thumb.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } } } finally { r.release() }
+        }
+        return mp4.absolutePath to (if (thumb.exists()) thumb.absolutePath else "")
+    }
+
+    /** Downloads a file from another website (stock clips), to a temporary name first so a broken download is never used. */
+    private fun download(url: String, to: File, timeoutSec: Int) {
+        val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 15_000; readTimeout = timeoutSec * 1000; setRequestProperty("User-Agent", "VegasaAdsAndroid")
+        }
+        try {
+            if (c.responseCode !in 200..299) throw Problem("Couldn't get that video clip.")
+            val tmp = File(to.path + ".part")
+            c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+            if (tmp.length() < 20_000 || !tmp.renameTo(to)) { tmp.delete(); throw Problem("Couldn't get that video clip.") }
+        } finally { c.disconnect() }
+    }
+
     fun photoFor(ctx: Context, query: String, tall: Boolean, n: Int = 0): String? {
         if (query.isBlank()) return null
         repeat(2) { attempt ->

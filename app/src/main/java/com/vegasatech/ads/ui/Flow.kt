@@ -276,14 +276,33 @@ object Flow {
         if (ad.isVideo) Ui.go(Route.Music(ad.id)) else Ui.openReady(ad.id)
     }
 
-    /** The other scenes' pictures, made while they pick the music (one AI video). */
+    /** While they pick the music: a real moving clip for each scene that has clip words (free stock video),
+     *  then AI pictures only for the scenes still without a picture (one AI video). */
     fun makeScenePictures(ctx: Context, ad: Ad) {
         if (storyJobs[ad.id]?.isActive == true) return
         storyDone = 0
         storyJobs[ad.id] = Ui.scope.async {
-            val sc = ad.sceneList
-            val need = sc.withIndex().filter { it.value.bg.isBlank() }
-            if (need.isEmpty() || Ui.demo) return@async
+            if (Ui.demo) return@async
+            // 1) clips, all at once; two scenes never get the same clip
+            val sc0 = ad.sceneList
+            val used = mutableSetOf<String>()
+            val clips = withContext(Dispatchers.IO) {
+                sc0.mapIndexed { k, c ->
+                    async {
+                        if (c.clip.isBlank() || c.video.isNotBlank()) null
+                        else runCatching { Backend.clipFor(ctx, c.clip, n = k) }.getOrNull()
+                    }
+                }.map { it.await() }
+            }
+            val withClips = sc0.mapIndexed { k, c ->
+                val got = clips[k]?.takeIf { used.add(it.first) }
+                if (got == null) c else c.copy(video = got.first, bg = c.bg.ifBlank { got.second })
+            }
+            Store.keep((Store.ad(ad.id) ?: ad).copy(scenes = Scene.write(withClips)))
+            storyDone = withClips.count { it.bg.isNotBlank() || it.video.isNotBlank() }
+            // 2) AI pictures for the rest (their own product and shop scenes, and any clip that wasn't found)
+            val need = withClips.withIndex().filter { it.value.bg.isBlank() && it.value.video.isBlank() }
+            if (need.isEmpty()) return@async
             val got = withContext(Dispatchers.IO) { runCatching { Backend.story(ctx, need.map { it.value.pic }, ad.season) } }
             got.onFailure { Ui.toast(it.message ?: "Couldn't make all the scene pictures. The video will use the pictures it has.") }
             val pics = got.getOrDefault(emptyList())
@@ -293,7 +312,7 @@ object Flow {
                 if (j >= 0) c.copy(bg = pics.getOrNull(j) ?: "") else c
             }
             Store.keep(latest.copy(scenes = Scene.write(fixed)))
-            storyDone = fixed.count { it.bg.isNotBlank() }
+            storyDone = fixed.count { it.bg.isNotBlank() || it.video.isNotBlank() }
             Ui.refreshUsage()
         }
     }
@@ -657,6 +676,9 @@ fun MusicScreen(id: String) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
                 Spacer(Modifier.height(18.dp))
                 DkTitle("Pick the music", "Tap ▶ to listen.")
+                if (Store.ad(id)?.sceneList?.any { it.clip.isNotBlank() } == true)
+                    Text("✦ Real moving clips for your scenes are being added. Videos from Pexels and Pixabay.", color = V.Lilac, fontSize = 12.5.sp,
+                        lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
                 Spacer(Modifier.height(16.dp))
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     (if (all) tracks else tracks.take(6)).forEachIndexed { i, t ->
