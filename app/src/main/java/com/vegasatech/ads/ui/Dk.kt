@@ -1,7 +1,7 @@
 package com.vegasatech.ads.ui
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
