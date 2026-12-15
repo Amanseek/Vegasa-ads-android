@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.graphics.Brush
+import com.vegasatech.ads.render.Photos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -98,15 +99,16 @@ object Links {
 
 @Composable
 fun SubPage(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().background(V.Bg)) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))) {
-            Mesh(Modifier.matchParentSize())
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).glass(22.dp).press { Ui.back() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White)
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+    LightStatusBar()
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp)) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, Color(0xFFECEAF2), CircleShape).press { Ui.back() }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            val words = title.trim().split(" ")
+            Box(Modifier.padding(horizontal = 4.dp)) {
+                if (words.size > 1) TwoToneTitle(words.dropLast(1).joinToString(" "), words.last(), 28) else TwoToneTitle("", title, 28)
             }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) { content() }
@@ -116,16 +118,16 @@ fun SubPage(title: String, content: @Composable () -> Unit) {
 // ---------------- Help center ----------------
 
 private val FAQ = listOf(
-    "How do I make an ad?" to "Tap “Make my ad” or the pink + button. Pick Video, Post, Square, Story or Flyer. Your ad is ready in a few seconds. You can change any word after that.",
-    "How do I change the words?" to "Open the ad and tap the big line or the sticker on the ad. Or type in the box below it, like “make text bigger”, “add 20% off”, “change colour” or “title: Diwali Sale”.",
+    "How do I make an ad?" to "Tap ✦ Create at the bottom. Pick Video ad, Photo post, Status picture, Invite or Festival wish, then say what it is about. Use your own photo, or AI makes 3 pictures for you to pick from.",
+    "How do I change the words?" to "Open the ad and tap it, or tap Text at the bottom. You can also tell AI in the box under the ad, like “make it in Hindi” or “add an offer”.",
     "Can I speak instead of typing?" to "Yes. Tap Speak and talk in Hindi, Punjabi or English. For example: “Meri kapdon ki dukaan hai Pathankot mein, 30% off”.",
-    "How do I put my shop photo in the ad?" to "Tap “Snap shop board” on Home, or “Use my photo” inside an ad. We read your shop name and number from the board photo.",
-    "How do I send it on WhatsApp?" to "Open the ad and tap Share. WhatsApp opens with your ad ready. Video ads are sent as a short moving video.",
-    "Which size should I pick?" to "Video and Story are tall (9:16) for WhatsApp Status and Reels. Post (4:5) and Square (1:1) are for Instagram and Facebook. Flyer is for printing.",
+    "How do I put my shop photo in the ad?" to "Tap ✦ Create → Ad from my photo. Or open any ad and tap Photo at the bottom, then Camera or Gallery.",
+    "How do I send it on WhatsApp?" to "Open the ad and tap Next. Pick WhatsApp Status (and any other places) and tap Post. WhatsApp opens with your ad ready. Video ads are sent as a short moving video.",
+    "Which size should I pick?" to "You don't need to. AI makes the right size for each place when you post. To change it yourself, open the ad and tap ⋯ → Size.",
     "Where are my ads saved?" to "In “My ads” inside the app. Tap Save to also keep a copy in your phone gallery, in the “Vegasa Ads” folder.",
     "How do reminders work?" to "Turn them on in Brand. We remind you every morning and before festivals. For a planned post, we remind you at the time you picked so you can post it in one tap.",
     "Is my data safe?" to "Your ads and photos are saved on your phone. When you use the AI, only what it needs is sent to Vegasa Tech. We don't sell your data. You can delete everything any time from Brand → Clear my data.",
-    "How do I add voice and music?" to "Open a Video ad. Under the sizes you'll see Voice, Music and Words. Tap ▶ Listen to hear it. The voice and music are added when you share or save the video.",
+    "How do I add voice and music?" to "Open a Video ad and tap Sound at the bottom. Pick a voice and music, and tap ▶ Listen to hear it. They are added when you post or save the video.",
     "How do I remove “Made with Vegasa Ads”?" to "It goes away on the Pro and Business plans. Go to Brand → Your plan to see them.",
 )
 
@@ -178,7 +180,7 @@ fun SupportScreen() {
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink, unfocusedBorderColor = V.Line),
                 )
                 Spacer(Modifier.height(10.dp))
-                GradientButton("Send report", Modifier.fillMaxWidth(), icon = "send") {
+                DarkButton("Send report", arrow = false) {
                     if (report.isBlank()) Ui.toast("Please write what happened")
                     else { Links.email(ctx, "Vegasa Ads problem report", report + "\n\n— " + Links.deviceInfo()); report = "" }
                 }
@@ -240,16 +242,15 @@ fun PlansScreen() {
     LaunchedEffect(Unit) { Billing.refresh() }
     SubPage(tr("planH")) {
         Column(Modifier.padding(16.dp)) {
-            val onPlan = when (s.plan) { "pro" -> "You're on Pro"; "business" -> "You're on Business"; else -> "You're on Free · 5 AI ads a day" }
-            Text(onPlan, style = Type.h3)
-            Spacer(Modifier.height(12.dp))
+            val onPlan = when (s.plan) { "pro" -> "You're on Pro."; "business" -> "You're on Business."; else -> "You're on Free: 5 AI ads a day." }
+            Text(onPlan, color = Color(0xFF777777), fontSize = 13.5.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Spacer(Modifier.height(14.dp))
             // Monthly / 3 months / Yearly
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(V.Surface2).border(1.dp, V.Border, RoundedCornerShape(50)).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F5F9)).padding(4.dp)) {
                 listOf("monthly" to "Monthly", "quarterly" to "3 months", "yearly" to "Yearly").forEach { (k, label) ->
                     val on = period == k
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent)
-                            .then(if (on) Modifier.border(1.dp, V.Border, RoundedCornerShape(50)) else Modifier)
+                        Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) Color.White else Color.Transparent)
                             .press(scaleTo = 0.96f) { period = k }.padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Ink else V.Ink2) }
@@ -257,7 +258,7 @@ fun PlansScreen() {
             }
             Text(
                 when (period) { "yearly" -> "Save the most with yearly"; "quarterly" -> "Save a little with 3 months"; else -> "Pay month by month. Cancel any time." },
-                color = Color(0xFF0F6E56), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                color = Color(0xFF1E9E57), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
             )
             PLAN_CARDS.forEach { c -> PlanBox(c, period, s.plan) { 
@@ -270,7 +271,7 @@ fun PlansScreen() {
             Text("Pay with Google Play: GPay, UPI or card", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text("Renews by itself. Cancel any time in Google Play.", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text(
-                "Manage my subscription", color = V.Pink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                "Manage my subscription", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).press {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Billing.manageUrl(ctx))).setPackage("com.android.vending")) }
                         .onFailure { Ui.toast("Open Play Store → Profile → Payments and subscriptions") }
@@ -282,7 +283,7 @@ fun PlansScreen() {
         AlertDialog(
             onDismissRequest = { Billing.note = null },
             text = { Text(msg, style = Type.body) },
-            confirmButton = { TextButton({ Billing.note = null }) { Text("OK", color = V.Pink, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton({ Billing.note = null }) { Text("OK", color = V.Ink, fontWeight = FontWeight.Bold) } },
         )
     }
 }
@@ -293,40 +294,37 @@ private fun PlanBox(c: PlanCard, period: String, myPlan: String, onBuy: () -> Un
     val mine = myPlan == c.key
     val shape = RoundedCornerShape(22.dp)
     Column(
-        Modifier.padding(top = 12.dp).fillMaxWidth()
-            .shadow(if (c.popular) 14.dp else 3.dp, shape, ambientColor = V.Pink, spotColor = V.Pink)
+        Modifier.padding(top = 16.dp).fillMaxWidth()
             .clip(shape).background(Color.White)
-            .border(if (c.popular) 2.dp else 1.dp, if (c.popular) V.Pink else V.Border, shape).padding(16.dp),
+            .border(if (c.popular) 2.dp else 1.dp, if (c.popular) V.Ink else Color(0xFFECEAF2), shape).padding(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon3D(c.icon, 40.dp); Spacer(Modifier.width(10.dp))
-            Text(c.name + if (mine) " · Your plan" else "", style = Type.h2, modifier = Modifier.weight(1f))
-            if (c.popular) Text("Most popular", color = Color(0xFF72243E), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFBEAF0)).padding(horizontal = 10.dp, vertical = 4.dp))
-        }
-        Spacer(Modifier.height(8.dp))
+        if (c.popular) Text("Most popular", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush).padding(horizontal = 10.dp, vertical = 4.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(if (period == "monthly") p.total else p.perMonth, color = V.Ink, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text(" a month", style = Type.body, modifier = Modifier.padding(bottom = 5.dp))
+            Text(c.name + if (mine) " · Your plan" else "", color = V.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(bottom = 4.dp))
+            Text(if (period == "monthly") p.total else p.perMonth, color = V.Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Text(" / month", color = Color(0xFF888888), fontSize = 12.sp, modifier = Modifier.padding(bottom = 5.dp))
         }
         Text(
             when (period) {
                 "monthly" -> "${p.total} paid every month"
                 "quarterly" -> "${p.total} paid every 3 months" + (p.save?.let { " · you save $it" } ?: "")
                 else -> "${p.total} paid once a year" + (p.save?.let { " · you save $it" } ?: "")
-            }, style = Type.small,
+            }, color = Color(0xFF888888), fontSize = 11.5.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(10.dp))
         c.points.forEach { pt ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-                Text("✓", color = Color(0xFF1D9E75), fontWeight = FontWeight.Black, fontSize = 15.sp)
-                Spacer(Modifier.width(8.dp)); Text(pt, style = Type.body)
+                Text("✓", color = Color(0xFF1E9E57), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp)); Text(pt, color = Color(0xFF3C3850), fontSize = 13.5.sp, lineHeight = 18.sp)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         val label = if (mine && Billing.current?.second == period) "Your plan" else if (mine) "Switch to this" else "Get ${c.name}"
-        if (c.popular) GradientButton(label, Modifier.fillMaxWidth(), height = 52.dp, onClick = onBuy)
-        else SoftButton(label, Modifier.fillMaxWidth(), onClick = onBuy)
+        if (c.popular) DarkButton(label, arrow = false, onClick = onBuy)
+        else Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF6F5F9)).press(onClick = onBuy), contentAlignment = Alignment.Center) {
+            Text(label, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
     }
 }
 
@@ -341,21 +339,36 @@ private fun Context.findActivity(): android.app.Activity? {
 @Composable
 fun FestivalsScreen() {
     SubPage(tr("festAll")) {
-        Column(Modifier.padding(16.dp)) {
-            Catalog.festsSorted().forEach { (f, d) ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 6.dp).shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Color(f.c2), spotColor = Color(f.c2))
-                        .clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(f.c1), Color(f.c2))))
-                        .tilt(6f).press { Ui.openEditor(Catalog.festAd(f, d)) }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon3D(f.icon, 52.dp); Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(f.name, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                        Text("${f.day} ${f.month} · " + if (d == 0) "Today" else "in $d days", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
-                    }
-                    Text("Make ad →", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        val list = Catalog.festsSorted()
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text("AI keeps an ad ready for each one.", color = Color(0xFF777777), fontSize = 13.5.sp)
+            Spacer(Modifier.height(14.dp))
+            val (f0, d0) = list.first()
+            PhotoBox(Photos.fest(f0.icon, 0) ?: "", Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).press(scaleTo = 0.98f) { Ui.openEditor(Catalog.festAd(f0, d0)) }) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+                GlassTag("Next up · " + if (d0 == 0) "today" else "in $d0 days", Modifier.padding(10.dp))
+                Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                    Text(f0.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${f0.day} ${f0.month} · your ad is ready", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                 }
+                Text("Open", color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            list.drop(1).forEach { (f, d) ->
+                Row(Modifier.fillMaxWidth().press(scaleTo = 0.98f) { Ui.openEditor(Catalog.festAd(f, d)) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PhotoBox(Photos.fest(f.icon, 0) ?: "", Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(f.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("${f.day} ${f.month} · " + if (d == 1) "tomorrow" else "in $d days", color = Color(0xFF888888), fontSize = 12.sp)
+                    }
+                    if (d <= 30) Text("✓ Ad ready", color = Color(0xFF1E9E57), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(Color(0xFFE7F9EE)).padding(horizontal = 9.dp, vertical = 5.dp))
+                    else Text("✦ Make", color = Color(0xFF6A4CF0), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(Color(0xFFF3EFFF)).padding(horizontal = 9.dp, vertical = 5.dp))
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF2F0F6)))
             }
         }
     }

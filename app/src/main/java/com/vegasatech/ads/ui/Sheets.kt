@@ -117,10 +117,10 @@ private fun VoiceSheet() {
         Box(
             Modifier.size(110.dp).graphicsLayer { if (!calm) { scaleX = pulse; scaleY = pulse } }
                 .shadow(24.dp, CircleShape, ambientColor = V.Pink, spotColor = V.Pink)
-                .clip(CircleShape).background(V.ctaBrush())
+                .clip(CircleShape).background(AiBrush)
                 .press(scaleTo = 0.9f) { Ui.listen { heard -> text = heard; go(heard) } },
             contentAlignment = Alignment.Center,
-        ) { Icon3D("mic", 64.dp) }
+        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(46.dp)) }
     }
     Spacer(Modifier.height(10.dp))
     Text("Tap the mic and speak", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -139,7 +139,7 @@ private fun VoiceSheet() {
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink, unfocusedBorderColor = V.Line),
     )
     Spacer(Modifier.height(12.dp))
-    GradientButton(tr("makeMy"), Modifier.fillMaxWidth()) { go(text) }
+    AiButton(tr("makeMy")) { go(text) }
 }
 
 @Composable
@@ -170,14 +170,13 @@ private fun SnapSheet() {
 @Composable
 private fun BigChoice(icon: String, text: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.shadow(8.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple)
-            .clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFFFFF0F7), Color(0xFFF1EBFF))))
-            .tilt().press(onClick = onClick).padding(vertical = 22.dp),
+        modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFFF6F5F9))
+            .press(scaleTo = 0.96f, onClick = onClick).padding(vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon3D(icon, 60.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(text, style = Type.h3)
+        Icon3D(icon, 50.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(text, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -258,9 +257,9 @@ private fun ScheduleSheet() {
         }
     }
     Spacer(Modifier.height(20.dp))
-    GradientButton(tr("schedGo"), Modifier.fillMaxWidth(), icon = "cal") {
-        if (picked.isEmpty()) { Ui.toast("Pick at least one place"); return@GradientButton }
-        if (at <= System.currentTimeMillis()) { Ui.toast("Pick a time later than now"); return@GradientButton }
+    DarkButton(tr("schedGo"), arrow = false) {
+        if (picked.isEmpty()) { Ui.toast("Pick at least one place"); return@DarkButton }
+        if (at <= System.currentTimeMillis()) { Ui.toast("Pick a time later than now"); return@DarkButton }
         Ui.askNotify { ok ->
             val where = places.filter { it in picked }.joinToString(", ")
             Store.keep(ad.copy(status = "scheduled", schedAt = at, schedWhere = where))
@@ -315,7 +314,7 @@ private fun MusicSheet() {
         }
     }
     Spacer(Modifier.height(12.dp))
-    GradientButton("Done", Modifier.fillMaxWidth()) { Player.stop(); Ui.sheet = Sheet.None }
+    DarkButton("Done", arrow = false) { Player.stop(); Ui.sheet = Sheet.None }
 }
 
 /** Plays one sound at a time (music or voice preview). */

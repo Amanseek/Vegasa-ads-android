@@ -71,6 +71,48 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vegasatech.ads.R
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Hotel
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Photo
+import androidx.compose.material.icons.rounded.StayCurrentPortrait
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.TipsAndUpdates
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.Send
 import com.vegasatech.ads.data.Ad
 import com.vegasatech.ads.data.Fmt
 import com.vegasatech.ads.data.Store
@@ -97,10 +139,30 @@ private val ICONS = mapOf(
     "send" to R.drawable.ic3d_send, "trophy" to R.drawable.ic3d_trophy,
 )
 
-/** Microsoft Fluent 3D icon (MIT licence). */
+/** A clean line icon for each key (these used to be cartoon 3D pictures). */
+fun lineIcon(key: String): androidx.compose.ui.graphics.vector.ImageVector = with(androidx.compose.material.icons.Icons.Rounded) {
+    when (key) {
+        "shop", "store" -> Storefront; "food" -> Restaurant; "hotel" -> Hotel; "salon" -> ContentCut; "classes" -> School
+        "clinic" -> LocalHospital; "event", "newyear" -> Celebration; "xmas" -> Park; "lohri" -> LocalFireDepartment; "india" -> Flag
+        "valentine" -> FavoriteBorder; "women" -> Face; "mic" -> Mic; "cam" -> PhotoCamera; "video" -> Videocam; "post" -> Photo
+        "story" -> StayCurrentPortrait; "flyer" -> Print; "sun" -> WbSunny; "chart" -> BarChart; "tap" -> TouchApp; "phonetap" -> PhoneAndroid
+        "cal", "date" -> CalendarMonth; "bulb" -> TipsAndUpdates; "palette" -> Palette; "globe" -> Language; "crown" -> WorkspacePremium
+        "bell" -> NotificationsNone; "gem" -> Diamond; "rocket" -> RocketLaunch; "sprout" -> Spa; "phone" -> Call; "pin" -> Place
+        "tag" -> Sell; "up" -> TrendingUp; "memo" -> EditNote; "target" -> TrackChanges; "check" -> CheckCircleOutline
+        "send" -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Send; "trophy" -> EmojiEvents; else -> AutoAwesome
+    }
+}
+
+private val TINTS = listOf(Color(0xFFFDEEF5) to Color(0xFFD6246E), Color(0xFFF3EFFF) to Color(0xFF6A4CF0), Color(0xFFEEF3FF) to Color(0xFF3A6EE8),
+    Color(0xFFE7F9EE) to Color(0xFF1E9E57), Color(0xFFFFF4E5) to Color(0xFFD97A00))
+
+/** A line icon in a soft coloured rounded square. */
 @Composable
 fun Icon3D(key: String, size: Dp, modifier: Modifier = Modifier) {
-    Image(painterResource(ICONS[key] ?: R.drawable.ic3d_any), null, modifier.size(size))
+    val (bg, fg) = TINTS[Math.floorMod(key.hashCode(), TINTS.size)]
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(bg), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(lineIcon(key), null, tint = fg, modifier = Modifier.size(size * 0.54f))
+    }
 }
 
 /** Springy press: shrinks on touch, bounces back, light haptic tick. */
@@ -179,7 +241,7 @@ fun GradientButton(text: String, modifier: Modifier = Modifier, brush: Brush = V
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) { Icon3D(icon, 26.dp); Spacer(Modifier.width(8.dp)) }
+            if (icon != null) { androidx.compose.material3.Icon(lineIcon(icon), null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
             Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Jakarta)
         }
     }
@@ -199,7 +261,7 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, icon: String? = null
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) { Icon3D(icon, 24.dp); Spacer(Modifier.width(6.dp)) }
+            if (icon != null) { androidx.compose.material3.Icon(lineIcon(icon), null, tint = color, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(6.dp)) }
             Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -236,15 +298,13 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
 
 @Composable
 fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val bg = if (on) V.ctaBrush() else Brush.linearGradient(listOf(Color.White, Color.White))
     Box(
         modifier
-            .clip(RoundedCornerShape(50))
-            .background(bg)
-            .border(1.dp, if (on) Color.Transparent else V.Line, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (on) V.Ink else Color(0xFFF6F5F9))
             .press(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-    ) { Text(text, color = if (on) Color.White else V.Ink2, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    ) { Text(text, color = if (on) Color.White else Color(0xFF3C3850), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
 
 /** Rounded white card. */
@@ -270,11 +330,7 @@ fun ToggleRow(icon: String, title: String, sub: String, on: Boolean, onChange: (
 }
 
 @Composable
-fun IconTile(icon: String, size: Dp = 44.dp, bg: List<Color> = listOf(Color(0xFFFFF0F7), Color(0xFFF1EBFF))) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(bg)), contentAlignment = Alignment.Center) {
-        Icon3D(icon, size * 0.66f)
-    }
-}
+fun IconTile(icon: String, size: Dp = 40.dp, bg: List<Color> = emptyList()) { Icon3D(icon, size) }
 
 @Composable
 fun LinkRow(icon: String, title: String, sub: String? = null, onClick: () -> Unit) {
@@ -285,7 +341,7 @@ fun LinkRow(icon: String, title: String, sub: String? = null, onClick: () -> Uni
             Text(title, style = Type.h3)
             if (sub != null) Text(sub, style = Type.small)
         }
-        Text("›", fontSize = 26.sp, color = V.Muted)
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -339,8 +395,8 @@ fun shineOffset(): Float {
 @Composable
 fun Empty(icon: String, title: String, sub: String, button: String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon3D(icon, 96.dp)
-        Spacer(Modifier.height(10.dp))
+        Icon3D(icon, 72.dp)
+        Spacer(Modifier.height(16.dp))
         Text(title, style = Type.h2, textAlign = TextAlign.Center)
         Text(sub, style = Type.body, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))

@@ -435,7 +435,7 @@ fun PostScreen(id: String) {
                         .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(18.dp))
                         .press(scaleTo = 0.98f) { picked = if (on) picked - p.key else picked + p.key }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        PlaceIcon(when (p.key) { "status" -> Place.WHATSAPP; "reel", "igpost" -> Place.INSTAGRAM; "fb" -> Place.FACEBOOK; else -> Place.PRINT })
+                        PlaceIcon(when (p.key) { "status" -> Where.WHATSAPP; "reel", "igpost" -> Where.INSTAGRAM; "fb" -> Where.FACEBOOK; else -> Where.PRINT })
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)

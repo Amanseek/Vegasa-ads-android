@@ -2,6 +2,7 @@ package com.vegasatech.ads.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +65,7 @@ fun BrandScreen() {
         item {
             Section(tr("yourLogo"), tr("logoHint")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(78.dp).shadow(8.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(Color(0xFFF7F3FF))
+                    Box(Modifier.size(78.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFF6F5F9))
                         .press {
                             Ui.pickPhoto { path ->
                                 Ui.scope.launch {
@@ -82,7 +83,7 @@ fun BrandScreen() {
                         }, contentAlignment = Alignment.Center) {
                         val logo = remember(s.brand.logo, s.theme) { AdRenderer.photo(s.brand.logo, 300) }
                         if (logo != null) androidx.compose.foundation.Image(logo.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                        else Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon3D("palette", 34.dp); Text("Add", style = Type.label) }
+                        else Column(horizontalAlignment = Alignment.CenterHorizontally) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Add, null, tint = V.Ink, modifier = Modifier.size(24.dp)); Text("Add logo", color = V.Ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -92,7 +93,7 @@ fun BrandScreen() {
                             val (a, b) = V.accent()
                             listOf(a, b).forEach { c -> Box(Modifier.size(34.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(c).border(3.dp, Color.White, CircleShape)) }
                         }
-                        if (s.theme != null) Text(tr("resetCol"), color = V.Pink, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                        if (s.theme != null) Text(tr("resetCol"), color = V.Purple, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                             modifier = Modifier.padding(top = 8.dp).press { Store.update { it.copy(theme = null) } })
                     }
                 }
@@ -104,8 +105,14 @@ fun BrandScreen() {
             Section(tr("details"), tr("detailsS")) {
                 Field("store", tr("bizName"), s.brand.name) { v -> Store.brand { it.copy(name = v.take(40)) } }
                 Field("tag", tr("bizType"), s.brand.type) { v -> Store.brand { it.copy(type = v.take(40)) } }
+                var sellsText by remember { mutableStateOf(s.brand.sellList.joinToString(", ")) }
+                Field("store", "What you sell (with commas)", sellsText) { v ->
+                    sellsText = v.take(200)
+                    Store.brand { it.copy(sells = v.split(",").map { x -> x.trim() }.filter { x -> x.isNotEmpty() }.take(8).joinToString("|")) }
+                }
                 Field("phone", tr("phone"), s.brand.phone, KeyboardType.Phone) { v -> Store.brand { it.copy(phone = v.filter { c -> c.isDigit() || c == '+' || c == ' ' }.take(15)) } }
                 Field("pin", tr("city"), s.brand.city) { v -> Store.brand { it.copy(city = v.take(30)) } }
+                Field("globe", "Instagram", s.brand.insta) { v -> Store.brand { it.copy(insta = v.trim().removePrefix("@").take(40)) } }
                 Spacer(Modifier.height(6.dp))
                 Text(tr("promoting"), style = Type.label)
                 Spacer(Modifier.height(8.dp))
@@ -175,30 +182,18 @@ fun BrandScreen() {
 @Composable
 private fun BizCard() {
     val s = Store.state
-    val shine = shineOffset()
-    Box(
-        Modifier.fillMaxWidth().height(150.dp).tilt()
-            .shadow(20.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1B1530), Color(0xFF3B1E6E))))
-            .padding(18.dp),
+    Row(
+        Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple)
+            .clip(RoundedCornerShape(22.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.18f), Color.Transparent),
-            start = Offset(shine * 900f, 0f), end = Offset(shine * 900f + 300f, 500f))))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(52) {}
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(s.brand.name.ifBlank { "Your Business" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.brand.type.ifBlank { tr("bizType") }, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1)
-            }
+        Avatar(56) {}
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.brand.name.ifBlank { "Your business" }, color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOf(s.brand.type, s.brand.city).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("bizType") }, color = Color(0xFF777777), fontSize = 12.5.sp, maxLines = 1)
+            if (s.brand.rating.isNotBlank()) Text("★ ${s.brand.rating} on Google", color = Color(0xFF1E9E57), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         }
-        Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.CenterVertically) {
-            Text("📞 " + s.brand.phone.ifBlank { "—" }, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(14.dp))
-            Text("📍 " + s.brand.city.ifBlank { "—" }, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Text(tr("onEvery"), color = V.Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -218,10 +213,10 @@ fun Section(title: String, sub: String?, content: @Composable () -> Unit) {
 private fun Field(icon: String, label: String, value: String, kb: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
-        leadingIcon = { Icon3D(icon, 26.dp) },
+        leadingIcon = { Icon3D(icon, 30.dp) },
         keyboardOptions = KeyboardOptions(keyboardType = kb),
         shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Pink, unfocusedBorderColor = V.Line, focusedLabelColor = V.Pink),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Ink, unfocusedBorderColor = Color(0xFFECEAF2), focusedLabelColor = V.Ink),
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
     )
 }

@@ -60,18 +60,16 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** Coloured page header used by My ads, Ideas and Brand. */
+/** Clean page header used by My ads, Ideas and Brand: big two-colour title, one grey line under it. */
 @Composable
 fun PageHero(icon: String, title: String, sub: String, extra: @Composable () -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
-        Mesh(Modifier.matchParentSize())
-        Icon3D(icon, 92.dp, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp).floaty(0, 6f, 8f))
-        Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 22.dp)) {
-            Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
-            Text(sub, color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.72f))
-            Spacer(Modifier.height(14.dp))
-            extra()
-        }
+    LightStatusBar()
+    Column(Modifier.fillMaxWidth().background(Color.White).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)) {
+        val words = title.trim().split(" ")
+        if (words.size > 1) TwoToneTitle(words.dropLast(1).joinToString(" "), words.last(), 30) else TwoToneTitle("", title, 30)
+        Text(sub, color = Color(0xFF777777), fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(12.dp))
+        extra()
     }
 }
 
@@ -87,24 +85,19 @@ fun MyAdsScreen() {
     var askDelete by remember { mutableStateOf<Ad?>(null) }
     val all = s.ads.sortedByDescending { it.created }
     val list = when (filter) {
-        1 -> all.filter { it.status == "shared" }
-        2 -> all.filter { it.status == "scheduled" }
-        3 -> all.filter { it.status == "draft" }
+        1 -> all.filter { it.fmt == "video" }
+        2 -> all.filter { it.status == "shared" }
+        3 -> all.filter { it.status == "scheduled" }
+        4 -> all.filter { it.status == "draft" }
         else -> all
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
-            PageHero("video", tr("myAdsH"), tr("myAdsS")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassStat(s.ads.size, tr("sMade"), Modifier.weight(1f))
-                    GlassStat(s.ads.count { it.status == "shared" }, tr("fShared"), Modifier.weight(1f))
-                    GlassStat(s.ads.count { it.status == "scheduled" }, tr("sSched"), Modifier.weight(1f))
-                }
-            }
+            PageHero("video", tr("myAdsH"), "${s.ads.size} made · ${s.ads.count { it.status == "shared" }} shared · ${s.ads.count { it.status == "scheduled" }} planned")
         }
         item {
-            LazyRow(contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val names = listOf(tr("fAll"), tr("fShared"), tr("fPlanned"), tr("fDraft"))
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                val names = listOf(tr("fAll"), "▶ Videos", tr("fShared"), tr("fPlanned"), tr("fDraft"))
                 items(names.size) { i -> Pill(names[i], filter == i) { filter = i } }
             }
         }
@@ -117,23 +110,25 @@ fun MyAdsScreen() {
                     row.forEach { ad ->
                         Column(Modifier.weight(1f)) {
                             Box(
-                                Modifier.shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple, spotColor = V.Purple)
+                                Modifier.shadow(8.dp, RoundedCornerShape(18.dp))
                                     .clip(RoundedCornerShape(18.dp))
-                                    .tilt(6f)
                                     .combinedClickable(
                                         onClick = { Ui.openEditor(ad) },
                                         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askDelete = ad },
                                     ),
                             ) {
-                                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f)
+                                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, showKind = false)
+                                if (ad.fmt == "video") Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, "Video", tint = V.Ink, modifier = Modifier.size(16.dp))
+                                }
                                 StatusTag(ad, Modifier.align(Alignment.TopEnd).padding(8.dp))
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text(ad.title, style = Type.h3.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(ad.title, color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 if (ad.status == "scheduled" && ad.schedAt > 0) "⏰ " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.schedAt)
-                                else com.vegasatech.ads.data.Fmt.of(ad.fmt).sizeLabel,
-                                style = Type.small.copy(fontSize = 12.sp), maxLines = 1,
+                                else fmtShort(com.vegasatech.ads.data.Fmt.of(ad.fmt)) + " · " + ago(ad.created),
+                                color = Color(0xFF888888), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                             )
                         }
                     }
@@ -152,6 +147,12 @@ fun MyAdsScreen() {
             dismissButton = { TextButton({ askDelete = null }) { Text("Keep it", color = V.Ink2) } },
         )
     }
+}
+
+/** "today", "yesterday", "3 days ago", or the date. */
+fun ago(t: Long): String {
+    val d = ((System.currentTimeMillis() - t) / 86_400_000L).toInt()
+    return when { d <= 0 -> "today"; d == 1 -> "yesterday"; d < 7 -> "$d days ago"; d < 14 -> "last week"; else -> SimpleDateFormat("d MMM", Locale.ENGLISH).format(t) }
 }
 
 @Composable
