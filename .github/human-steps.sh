@@ -55,12 +55,12 @@ for k in 1 2 3 4; do
   Q=$(dump | python3 -c '
 import sys,re,html
 x=sys.stdin.read(); ts=[html.unescape(t) for t in re.findall(r"text=\"([^\"]+)\"",x)]
-print(next((t for t in ts if t.endswith("?") or t.endswith(".")), ""))')
+print(next((t for t in ts if t.endswith("?")), "") or next((t for t in ts if t.endswith(".") and "right thing" not in t), ""))')
   echo "Q$k: $Q" | tee -a $OUT/timings.txt
   case "$(echo "$Q" | tr A-Z a-z)" in
     *whatsapp*|*number*) A="9876543210";;
     *called*|*name*) A="Sharma Juice Corner";;
-    *where*|*place*|*shop?*) A="Near bus stand Pathankot";;
+    *where*|*place*|*landmark*) A="Near bus stand Pathankot";;
     *price*|*cost*|*rate*) A="Rs 60";;
     *) A="Rs 60, fresh mangoes";;
   esac
