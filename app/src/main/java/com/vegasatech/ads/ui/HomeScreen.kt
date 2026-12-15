@@ -276,8 +276,8 @@ fun StoryViewer() {
 @Composable
 private fun PillButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, bg: Color, modifier: Modifier, dark: Boolean = false, onClick: () -> Unit) {
     Row(modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).background(bg).press(onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = if (dark) V.Ink else Color.White, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(7.dp))
-        Text(label, color = if (dark) V.Ink else Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Icon(icon, null, tint = if (dark) V.OnBtn else Color.White, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(7.dp))
+        Text(label, color = if (dark) V.OnBtn else Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 

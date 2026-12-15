@@ -224,8 +224,8 @@ private fun Welcome(onStart: () -> Unit) {
                 Spacer(Modifier.width(9.dp))
                 Text("Vegasa", color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.weight(1f))
-                Text((LANG_NAMES[s.lang] ?: "English") + "  ▾", color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.8f)).border(1.dp, Color.White, RoundedCornerShape(50))
+                Text((LANG_NAMES[s.lang] ?: "English") + "  ▾", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC17141F)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
                         .press { langOpen = true }.padding(horizontal = 13.dp, vertical = 7.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -328,7 +328,7 @@ private fun MakeChoice(onBack: () -> Unit, onNext: () -> Unit) {
                         Text("Ads for my business", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Shop, cafe, salon, clinic, hotel", color = Color(0xFFB4AFC4), fontSize = 12.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text("Offers · new stock · sales", color = V.Purple, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Offers · new stock · sales", color = V.Lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp, top = 22.dp).width(150.dp).fillMaxHeight()) {
                         Fan(Sample("food", 0, "₹199", "Thali special", ""), Modifier.align(Alignment.CenterStart).offset(y = 6.dp).size(62.dp, 104.dp).rotate(-8f))
@@ -379,14 +379,14 @@ private fun ChoiceCard(on: Boolean, modifier: Modifier, wide: Boolean = false, o
     Box(
         modifier.then(if (on) Modifier.shadow(16.dp, shape, ambientColor = V.Purple, spotColor = V.Purple) else Modifier.shadow(2.dp, shape))
             .clip(shape)
-            .background(if (wide) Brush.linearGradient(listOf(Color.White, Color(0xFF1B1824))) else Brush.linearGradient(listOf(Color.White, Color.White)))
+            .background(if (on) Brush.linearGradient(listOf(V.Pink.copy(alpha = 0.16f), V.Purple.copy(alpha = 0.16f))) else Brush.linearGradient(listOf(Color(0xFF1B1824), Color(0xFF16131E))))
             .border(if (on) 2.5.dp else 1.dp, if (on) AiBrush else Brush.linearGradient(listOf(Color(0xFF2A2633), Color(0xFF2A2633))), shape)
             .press(scaleTo = 0.98f, onClick = onClick),
     ) {
         content()
         Box(
             Modifier.align(Alignment.TopEnd).padding(12.dp).size(26.dp).clip(CircleShape)
-                .then(if (on) Modifier.background(AiBrush) else Modifier.background(Color.White.copy(alpha = 0.85f)).border(2.dp, Color.Black.copy(alpha = 0.12f), CircleShape)),
+                .then(if (on) Modifier.background(AiBrush) else Modifier.background(Color.Black.copy(alpha = 0.35f)).border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape)),
             contentAlignment = Alignment.Center,
         ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
     }

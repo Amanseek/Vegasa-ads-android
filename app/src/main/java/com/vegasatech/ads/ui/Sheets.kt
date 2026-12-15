@@ -78,7 +78,7 @@ fun Sheets() {
     ModalBottomSheet(
         onDismissRequest = { Ui.sheet = Sheet.None },
         sheetState = state,
-        containerColor = Color.White,
+        containerColor = V.Card,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
@@ -308,7 +308,7 @@ private fun MusicSheet() {
                                     }
                                 }
                             }, contentAlignment = Alignment.Center) {
-                            Text(if (loading == k) "…" else if (playing) "■" else "▶", color = if (playing) Color.White else V.Ink, fontWeight = FontWeight.Bold)
+                            Text(if (loading == k) "…" else if (playing) "■" else "▶", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

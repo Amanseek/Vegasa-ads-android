@@ -235,7 +235,7 @@ fun MakeScreen(text: String, forAd: String? = null) {
                                 keyboardActions = KeyboardActions(onSend = { if (ask.isNotBlank() && (left == null || left > 0)) { make(listOf("custom"), ask.trim()); ask = "" } }),
                                 modifier = Modifier.fillMaxWidth())
                         }
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(V.Ink).press {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AiBrush).press {
                             if (ask.isNotBlank() && (left == null || left > 0)) { make(listOf("custom"), ask.trim()); ask = "" }
                         }, contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.Send, "Make it", tint = Color.White, modifier = Modifier.size(17.dp)) }
                     }

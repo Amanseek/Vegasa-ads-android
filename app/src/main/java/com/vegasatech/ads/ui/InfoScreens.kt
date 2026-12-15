@@ -257,7 +257,7 @@ fun PlansScreen() {
                         Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) Color.White else Color.Transparent)
                             .press(scaleTo = 0.96f) { period = k }.padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.Ink else V.Ink2) }
+                    ) { Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) V.OnBtn else V.Ink2) }
                 }
             }
             Text(
@@ -300,7 +300,7 @@ private fun PlanBox(c: PlanCard, period: String, myPlan: String, onBuy: () -> Un
     Column(
         Modifier.padding(top = 16.dp).fillMaxWidth()
             .clip(shape).background(V.Card)
-            .border(if (c.popular) 2.dp else 1.dp, if (c.popular) V.Ink else Color(0xFF2A2633), shape).padding(16.dp),
+            .border(if (c.popular) 1.5.dp else 1.dp, if (c.popular) V.Lilac.copy(alpha = 0.7f) else Color(0xFF2A2633), shape).padding(16.dp),
     ) {
         if (c.popular) Text("Most popular", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush).padding(horizontal = 10.dp, vertical = 4.dp))

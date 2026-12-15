@@ -291,7 +291,7 @@ fun EditorScreen(id: String) {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { say(input); input = "" }),
                         modifier = Modifier.fillMaxWidth())
                 }
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(if (input.isBlank()) V.Ink else V.Purple).press(scaleTo = 0.88f) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(if (input.isBlank()) AiBrush else Brush.linearGradient(listOf(V.Purple, V.Purple))).press(scaleTo = 0.88f) {
                     if (input.isBlank()) Ui.listen { say(it) } else { say(input); input = "" }
                 }, contentAlignment = Alignment.Center) {
                     Icon(if (input.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send, if (input.isBlank()) "Speak" else "Send", tint = Color.White, modifier = Modifier.size(20.dp))
@@ -313,7 +313,7 @@ fun EditorScreen(id: String) {
                 ToolButton(Icons.Rounded.Image, "Photo", panel == "photo") { tool("photo") }
                 ToolButton(Icons.Rounded.TextFields, "Text", panel == "text") { tool("text") }
                 ToolButton(Icons.Rounded.Sell, "Stickers", panel == "stickers") { tool("stickers") }
-                ToolButton(Icons.Rounded.MusicNote, "Sound", panel == "sound") { tool("sound") }
+                ToolButton(Icons.Rounded.MusicNote, "Music", panel == "sound") { tool("sound") }
             }
         }
 
@@ -380,7 +380,7 @@ fun EditorScreen(id: String) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("SALE", "NEW", "OFFER", "LIMITED", "TODAY ONLY", "FREE DELIVERY", "OPEN NOW", "BOOK NOW").forEach { st ->
                     val on = ad.badge.equals(st, true)
-                    Text(st, color = if (on) Color.White else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+                    Text(st, color = if (on) V.OnBtn else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
                             .press { change(ad.copy(badge = st), "Added the “$st” sticker.") }.padding(horizontal = 12.dp, vertical = 9.dp))
                 }
@@ -392,34 +392,42 @@ fun EditorScreen(id: String) {
             Spacer(Modifier.height(12.dp))
             AiChip("✦ Suggest one for me") { panel = ""; askAi("suggest a short sticker (max 3 words) that fits this ad, without inventing prices or discounts") }
         }
-        Panel(panel == "sound", "Sound", onClose = { panel = "" }) {
+        Panel(panel == "sound", "Music", onClose = { panel = "" }) {
             if (!ad.isVideo) {
-                Text("Voice and music are for reels. Make this a reel to add them.", color = Color(0xFFB4AFC4), fontSize = 13.5.sp)
+                Text("Music is for videos and reels. Make this a video to add it.", color = Color(0xFFB4AFC4), fontSize = 13.5.sp)
                 Spacer(Modifier.height(12.dp))
-                DarkButton("Make it a reel") { change(ad.copy(fmt = "video"), "It's a reel now. Pick a voice and music below."); }
+                DarkButton("Make it a video") { change(ad.copy(fmt = "video"), "It's a video now. Pick the music below."); }
             } else {
-                SectionLabel("VOICE", Color(0xFF9590A8))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("woman" to "Woman", "man" to "Man", "off" to "No voice").forEach { (k, l) ->
-                        val on = if (k == "off") !ad.voiceOn else ad.voiceOn && ad.voiceWho == k
-                        Text(l, color = if (on) Color.White else V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
-                                .press { change(if (k == "off") ad.copy(voiceOn = false) else ad.copy(voiceOn = true, voiceWho = k), if (k == "off") "The reel will have no voice." else "A ${l.lowercase()}'s voice will read your ad.") }
-                                .padding(vertical = 11.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-                if (ad.voiceOn) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AiChip("Words it says") { words = true }
-                    ListenChip(ad)
-                }
-                Spacer(Modifier.height(14.dp))
-                SectionLabel("MUSIC", Color(0xFF9590A8))
+                SectionLabel("BACKGROUND MUSIC", Color(0xFF9590A8))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (Backend.MUSIC + ("" to "No music")).forEach { (k, l) ->
+                    (TRACKS.map { it.id to it.name } + ("" to "No music")).forEach { (k, l) ->
                         val on = ad.music == k
-                        Text(l, color = if (on) Color.White else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                        Text(l, color = if (on) V.OnBtn else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
                                 .press { change(ad.copy(music = k), if (k.isBlank()) "No music." else "Music: $l.") }.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                GlassBlock {
+                    Column(Modifier.weight(1f)) {
+                        Text("Voice reads the words", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text(if (ad.voiceOn) "Pick who reads it" else "Optional", color = V.Muted, fontSize = 12.sp)
+                    }
+                    DkToggle(ad.voiceOn) { on -> change(ad.copy(voiceOn = on), if (on) "A voice will read your ad." else "No voice.") }
+                }
+                if (ad.voiceOn) {
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("woman" to "Woman", "man" to "Man").forEach { (k, l) ->
+                            val on = ad.voiceWho == k
+                            Text(l, color = if (on) V.OnBtn else V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
+                                    .press { change(ad.copy(voiceWho = k), "A ${l.lowercase()}'s voice will read your ad.") }
+                                    .padding(vertical = 11.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AiChip("Words it says") { words = true }
+                        ListenChip(ad)
                     }
                 }
             }
@@ -538,7 +546,7 @@ private fun ToolButton(icon: ImageVector, label: String, on: Boolean, onClick: (
     LaunchedEffect(on) { if (on) { b.snapTo(0.8f); b.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f)) } }
     Column(Modifier.width(62.dp).press(scaleTo = 0.9f, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(40.dp).graphicsLayer { scaleX = b.value; scaleY = b.value }.clip(RoundedCornerShape(14.dp)).background(if (on) V.Ink else Color(0xFF1B1824)),
-            contentAlignment = Alignment.Center) { Icon(icon, null, tint = if (on) Color.White else V.Ink, modifier = Modifier.size(20.dp)) }
+            contentAlignment = Alignment.Center) { Icon(icon, null, tint = if (on) V.OnBtn else V.Ink, modifier = Modifier.size(20.dp)) }
         Text(label, color = if (on) V.Ink else Color(0xFFDCD8E6), fontSize = 11.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -572,8 +580,8 @@ private fun AiAction(title: String, sub: String, cost: String, photo: String, on
 private fun PhotoTile(icon: ImageVector, label: String, dark: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(if (dark) V.Ink else Color(0xFF1B1824)).press(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, null, tint = if (dark) Color.White else V.Ink, modifier = Modifier.size(20.dp))
-        Text(label, color = if (dark) Color.White else V.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+        Icon(icon, null, tint = if (dark) V.OnBtn else V.Ink, modifier = Modifier.size(20.dp))
+        Text(label, color = if (dark) V.OnBtn else V.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
     }
 }
 
