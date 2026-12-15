@@ -115,6 +115,9 @@ fun BrandScreen() {
                 Field("phone", tr("phone"), s.brand.phone, KeyboardType.Phone) { v -> Store.brand { it.copy(phone = v.filter { c -> c.isDigit() || c == '+' || c == ' ' }.take(15)) } }
                 Field("pin", tr("city"), s.brand.city) { v -> Store.brand { it.copy(city = v.take(30)) } }
                 Field("insta", "Instagram", s.brand.insta) { v -> Store.brand { it.copy(insta = v.trim().removePrefix("@").take(40)) } }
+                Field("pin", "Where to find you (a landmark)", s.brand.landmark) { v -> Store.brand { it.copy(landmark = v.take(80)) } }
+                Field("calendar", "Opening hours", s.brand.hours) { v -> Store.brand { it.copy(hours = v.take(40)) } }
+                Field("globe", "Google Maps link (optional)", s.brand.maps, KeyboardType.Uri) { v -> Store.brand { it.copy(maps = v.trim().take(200)) } }
                 Spacer(Modifier.height(6.dp))
                 Text(tr("promoting"), style = Type.label)
                 Spacer(Modifier.height(8.dp))

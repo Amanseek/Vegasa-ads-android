@@ -75,6 +75,10 @@ fun LearnScreen() {
     }
     fun save(a: String) {
         val cur = q ?: return
+        if (a.isNotBlank()) when (cur.key) {
+            "landmark" -> Store.brand { it.copy(landmark = a.trim().take(80)) }
+            "hours" -> Store.brand { it.copy(hours = a.trim().take(40)) }
+        }
         if (a.isNotBlank()) Store.brand { b -> b.copy(facts = (b.facts.lines().filter { it.isNotBlank() && !it.startsWith(cur.q + "|") } + "${cur.q}|${a.trim().take(160)}").joinToString("\n")) }
         else skipped = skipped + cur.q
         Sfx.pop(); next()

@@ -53,6 +53,23 @@ object AdRenderer {
         cache.snapshot().keys.filter { it.startsWith("$path@") }.forEach { cache.remove(it) }
     }
 
+    /** The small line with the city added, unless it's already in it. */
+    fun withCity(sub: String, city: String): String =
+        if (city.isBlank() || sub.contains(city, ignoreCase = true)) sub else if (sub.isBlank()) city else "$sub · $city"
+
+    /** Up to 2 lines that fit [w]; the second ends with … if it's still too long. */
+    fun twoLines(text: String, tp: android.text.TextPaint, w: Float): List<String> {
+        if (text.isBlank()) return emptyList()
+        if (tp.measureText(text) <= w) return listOf(text)
+        val words = text.split(" ")
+        var first = ""
+        var i = 0
+        while (i < words.size && tp.measureText((first + " " + words[i]).trim()) <= w) { first = (first + " " + words[i]).trim(); i++ }
+        if (first.isBlank()) return listOf(ellipsize(text, tp, w))
+        val rest = words.drop(i).joinToString(" ")
+        return listOf(first, ellipsize(rest, tp, w))
+    }
+
     private fun face(weight: Int): Typeface =
         if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
         else Typeface.create(Typeface.DEFAULT, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
@@ -153,7 +170,10 @@ object AdRenderer {
             if (layout.lineCount <= maxLines || fs < 50 * k) break
             fs *= 0.9f
         }
-        val titleBottom = subBase - 46 * k - 26 * k
+        tp.typeface = face(600); tp.textSize = 46 * k
+        val subExtra = (twoLines(withCity(ad.sub, s.brand.city), tp, W - 140 * k).size - 1).coerceAtLeast(0) * 56 * k
+        tp.typeface = face(900); tp.textSize = fs
+        val titleBottom = subBase - 46 * k - 26 * k - subExtra
         val top = titleBottom - layout.height
 
         // Sticker: pink tag above the big line
@@ -190,22 +210,24 @@ object AdRenderer {
         val subIn = if (anim) ease(((t - 0.18f) / 0.2f).coerceIn(0f, 1f)) else 1f
         tp.typeface = face(600); tp.textSize = 46 * k
         tp.color = Color.argb((240 * subIn).toInt(), 255, 255, 255)
-        val sub = ad.sub + if (s.brand.city.isNotBlank()) " · " + s.brand.city else ""
-        c.drawText(ellipsize(sub, tp, W - 140 * k), left, subBase + (1 - subIn) * 30 * k, tp)
+        val sub = withCity(ad.sub, s.brand.city)
+        val subLines = twoLines(sub, tp, W - 140 * k)
+        subLines.forEachIndexed { i, l -> c.drawText(l, left, subBase - (subLines.size - 1 - i) * 56 * k + (1 - subIn) * 30 * k, tp) }
 
         // WhatsApp button: white pill with a green dot (gentle pulse in video)
         val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(z * 6.283f * 5).toFloat() * (if (t > 0.6f) 1f else 0f) else 1f
         val btnIn = if (anim) ease(((t - 0.3f) / 0.2f).coerceIn(0f, 1f)) else 1f
-        if (btnIn > 0f && ad.btn) {
+        val act = ad.action(s.brand)
+        if (btnIn > 0f && ad.btn && act != null) {
             tp.typeface = face(800); tp.textSize = 44 * k; tp.color = ink
-            val label = ellipsize(if (!ad.wa) ad.cta.ifBlank { "Visit us today" } else if (s.brand.phone.isNotBlank()) "WhatsApp " + s.brand.phone else "Order on WhatsApp", tp, W - 300 * k)
+            val label = ellipsize(act.first, tp, W - 300 * k)
             val bw = tp.measureText(label) + 140 * k
             c.save()
             c.translate(left, ctaCy + (1 - btnIn) * 60 * k)
             c.scale(pulse, pulse, bw / 2, 0f)
             p.color = Color.WHITE; p.alpha = (255 * btnIn).toInt()
             c.drawRoundRect(RectF(0f, -ctaH / 2, bw, ctaH / 2), ctaH / 2, ctaH / 2, p)
-            p.color = if (ad.wa) Color.rgb(0x25, 0xD3, 0x66) else Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = (255 * btnIn).toInt()
+            p.color = if (act.second) Color.rgb(0x25, 0xD3, 0x66) else Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = (255 * btnIn).toInt()
             c.drawCircle(56 * k, 0f, 22 * k, p)
             p.alpha = 255
             tp.alpha = (255 * btnIn).toInt()

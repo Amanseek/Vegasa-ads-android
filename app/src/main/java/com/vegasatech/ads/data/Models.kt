@@ -71,7 +71,24 @@ data class Ad(
     val scenes: String = "",        // story video: JSON list of scenes {role, words, sub, pic, bg} (empty = one picture)
     val wa: Boolean = true,         // show the WhatsApp button (else the ad's own action words, like "Visit us today")
     val btn: Boolean = true,        // draw the action button at all (off on the middle scenes of a story video; not saved)
+    val contact: String = "",       // how people reach them for this ad: visit | whatsapp | call | online | none ("" = WhatsApp button as before)
 ) {
+    /**
+     * The words on the ad's action button and whether it is a WhatsApp (green) one:
+     * visit = where to find them and when, whatsapp/call = the number, online = the AI's action words, none = no button.
+     */
+    fun action(b: Brand): Pair<String, Boolean>? {
+        val ph = b.phone.trim()
+        return when (contact) {
+            "none" -> null
+            "visit" -> listOf(b.landmark.ifBlank { listOf(b.area, b.city).filter { it.isNotBlank() }.joinToString(", ") }, b.hours).filter { it.isNotBlank() }
+                .joinToString(" · ").ifBlank { cta.ifBlank { "Visit us today" } } to false
+            "call" -> (if (ph.isNotBlank()) "Call or WhatsApp $ph" else cta.ifBlank { "Call us today" }) to ph.isNotBlank()
+            "online" -> cta.ifBlank { "Try it today" } to false
+            "whatsapp" -> (if (ph.isNotBlank()) "WhatsApp $ph" else "Order on WhatsApp") to true
+            else -> if (!wa) cta.ifBlank { "Visit us today" } to false else (if (ph.isNotBlank()) "WhatsApp $ph" else "Order on WhatsApp") to true
+        }
+    }
     /** The scenes of a story video, in order (scene 1 is the ad itself). */
     val sceneList: List<Scene> get() = Scene.parse(scenes)
     val isStory: Boolean get() = isVideo && sceneList.size > 1
@@ -105,7 +122,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
-        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa).put("contact", contact)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -119,7 +136,7 @@ data class Ad(
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
-            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true),
+            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true), contact = o.optString("contact"),
         )
     }
 }
@@ -140,13 +157,16 @@ data class Brand(
     val rating: String = "",        // Google rating, e.g. "4.6"
     val reviews: Int = 0,
     val facts: String = "",         // what the owner told the AI about the business ("Question|Answer" per line), used in every ad
+    val landmark: String = "",      // where to find them, short: "Near Bus Stand, Dalhousie Road"
+    val hours: String = "",         // opening hours: "9 am to 10 pm"
+    val maps: String = "",          // Google Maps link (for captions)
 ) {
     val factList: List<Pair<String, String>> get() = facts.lines().mapNotNull { l -> l.split("|", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0] to it[1] } }
     val sellList: List<String> get() = sells.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("phone", phone)
         .put("city", city).put("logo", logo).put("cat", cat)
         .put("kind", kind).put("sells", sells).put("about", about).put("area", area).put("insta", insta)
-        .put("rating", rating).put("reviews", reviews).put("facts", facts)
+        .put("rating", rating).put("reviews", reviews).put("facts", facts).put("landmark", landmark).put("hours", hours).put("maps", maps)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) Brand() else Brand(
@@ -154,6 +174,7 @@ data class Brand(
             o.optString("city"), o.optString("logo"), o.optString("cat", "shop"),
             kind = o.optString("kind", "business"), sells = o.optString("sells"), about = o.optString("about"),
             area = o.optString("area"), insta = o.optString("insta"), rating = o.optString("rating"), reviews = o.optInt("reviews"), facts = o.optString("facts"),
+            landmark = o.optString("landmark"), hours = o.optString("hours"), maps = o.optString("maps"),
         )
     }
 }

@@ -166,6 +166,11 @@ object Flow {
     fun answer(ctx: Context, a: String) {
         val q = question
         extra = if (q != null && a.isNotBlank()) "\n${q.q} ${a.trim()}" else ""
+        // Where the shop is and when it's open are kept with the business, so the AI never asks again
+        if (q != null && a.isNotBlank()) when (q.key) {
+            "landmark" -> Store.brand { it.copy(landmark = a.trim().take(80)) }
+            "hours" -> Store.brand { it.copy(hours = a.trim().take(40)) }
+        }
         Ui.stack.removeAll { it is Route.Ask }
         make(ctx)
     }
@@ -208,14 +213,14 @@ object Flow {
             val res = r.getOrThrow()
             understood = res.understood; step = 1
             val base = (0 until Catalog.PAL.size).shuffled()
-            val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone) }
+            val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone, st.brand) }
             step = 2
             val pics = withContext(Dispatchers.IO) {
                 res.ads.mapIndexed { i, m ->
                     async {
                         when {
                             // Story videos: every cover is an AI picture of scene 1 (the other scenes are made for the one they pick)
-                            m.scenes.size > 1 -> runCatching { Backend.aiProduct(ctx, m.scenes[0].pic, "life", m.season, i) }.getOrNull()
+                            m.scenes.size > 1 -> runCatching { Backend.aiProduct(ctx, m.scenes[0].pic, "life", m.season, i, tall = true) }.getOrNull()
                                 ?: runCatching { Backend.photoFor(ctx, res.subject, tall = true, n = i) }.getOrNull() ?: ""
                             m.look == "bold" -> ""
                             m.look == "photo" -> runCatching { Backend.aiProduct(ctx, m.picture.ifBlank { res.subject }, "studio", m.season, i) }.getOrNull()
