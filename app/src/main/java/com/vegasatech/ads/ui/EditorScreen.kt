@@ -196,6 +196,7 @@ fun EditorScreen(id: String) {
     val rise by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "rise")
     val working = Ui.aiBusy.isNotEmpty()
 
+    val designs = remember(ad.id, ad.tpls) { Designs.order(ad) }
     LightStatusBar()
     androidx.activity.compose.BackHandler(enabled = panel.isNotEmpty()) { panel = "" }
 
@@ -222,7 +223,6 @@ fun EditorScreen(id: String) {
                 }
             }
             // The ad: swipe for other designs, tap to change words, hold to compare with before
-            val designs = remember(ad.id, ad.tpls) { Designs.order(ad) }
             val pager = rememberPagerState(initialPage = designs.indexOf(ad.tpl).coerceAtLeast(0)) { designs.size }
             LaunchedEffect(pager.settledPage) {
                 val k = designs.getOrNull(pager.settledPage) ?: return@LaunchedEffect
