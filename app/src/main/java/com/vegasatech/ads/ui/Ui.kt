@@ -235,8 +235,30 @@ object Ui {
         }
     }
 
+    // ---- Home: what do you want to do? ----
+    var plan by mutableStateOf<Backend.Plan?>(null)
+    var planGoal by mutableStateOf("")
+    var planBusy by mutableStateOf(false)
+    var planError by mutableStateOf<String?>(null)
+
+    /** The owner's goal ("I want to clear old stock"): AI plans a few posts. Uses one AI ad. */
+    fun makePlan(goal: String, change: String? = null) {
+        if (planBusy) return
+        planBusy = true; planError = null; planGoal = goal
+        scope.launch {
+            val st = Store.state
+            val prev = plan
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.goal(st.brand, goal, st.lang, change, prev) } }
+            planBusy = false
+            r.onSuccess { plan = it; com.vegasatech.ads.ui.Sfx.sparkle() }.onFailure { planError = it.message ?: "Couldn't reach the AI. Please try again." }
+            refreshUsage()
+        }
+    }
+    fun changePlan(change: String) { plan?.let { makePlan(it.goal, change) } }
+
     // ---- Create ----
     var createText = ""                                  // words to start the Create box with
+    var createPick: String? = null                       // open Create on this kind (screenshots, "Edit" from Make)
     var createFocus by mutableStateOf(false)             // flip to put the cursor in the Create box
     var createListen = false                             // open Create already listening (Home's mic)
     var sizeChosen by mutableStateOf(false)              // false: the AI picks the size

@@ -164,7 +164,7 @@ fun MakeScreen(text: String, forAd: String? = null) {
     /** Their picture: into the ad they're editing, or a new ad made with it. */
     fun use(path: String) {
         val a = forAd?.let { Store.ad(it) }
-        if (a != null) { Store.keep(a.copy(bg = path)); Ui.back(); Ui.toast("Picture changed") } else Ui.photoToAd(path, text)
+        if (a != null) { Store.keep(a.copy(bg = path)); Ui.back(); Ui.toast("Picture changed") } else Ui.photoToAd(path, text.ifBlank { null })
     }
     LaunchedEffect(Unit) { Ui.refreshUsage(); if (Ui.demo && Ui.demoMakePick) make(LOOKS.take(3)) }
     GlowPage {
@@ -172,13 +172,13 @@ fun MakeScreen(text: String, forAd: String? = null) {
             StepTop(done = page + 1, onBack = { if (page == 1) page = 0 else Ui.back() })
             if (page == 0) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
-                    if (forAd == null) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (forAd == null && text.isNotBlank()) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
                         Text("You said", color = Color(0xFF8A85A0), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text("Edit", color = V.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.press { Ui.createText = text; Ui.back(); Ui.sheet = Sheet.Type; Ui.createFocus = !Ui.createFocus })
+                            modifier = Modifier.press { Ui.createText = text; Ui.createPick = when (Ui.nextFmt) { "video" -> "video"; "story" -> "status"; else -> "post" }; Ui.back(); Ui.sheet = Sheet.Type })
                     }
-                    if (forAd == null) Text(said(text), color = Color(0xFF3C3850), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                    if (forAd == null && text.isNotBlank()) Text(said(text), color = Color(0xFF3C3850), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(24.dp))
                     TwoToneTitle("Have a photo of", "your $subject?", 30)
                     Spacer(Modifier.height(18.dp))
@@ -392,14 +392,14 @@ fun ReadyScreen(id: String) {
 
 // ---------------- "Where will you post it?" ----------------
 
-private data class Place(val key: String, val name: String, val size: String, val fmt: (Ad) -> String)
+private data class Spot(val key: String, val name: String, val size: String, val fmt: (Ad) -> String)
 
 private val PLACES = listOf(
-    Place("status", "WhatsApp Status", "Tall, fills the screen") { if (it.fmt == "video") "video" else "story" },
-    Place("reel", "Instagram Reel", "Moving video, tall") { "video" },
-    Place("igpost", "Instagram Post", "Feed post") { "post" },
-    Place("fb", "Facebook", "Feed post") { "post" },
-    Place("print", "Print flyer", "Saved to your gallery to print") { "flyer" },
+    Spot("status", "WhatsApp Status", "Tall, fills the screen") { if (it.fmt == "video") "video" else "story" },
+    Spot("reel", "Instagram Reel", "Moving video, tall") { "video" },
+    Spot("igpost", "Instagram Post", "Feed post") { "post" },
+    Spot("fb", "Facebook", "Feed post") { "post" },
+    Spot("print", "Print flyer", "Saved to your gallery to print") { "flyer" },
 )
 
 @Composable
@@ -435,7 +435,7 @@ fun PostScreen(id: String) {
                         .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(18.dp))
                         .press(scaleTo = 0.98f) { picked = if (on) picked - p.key else picked + p.key }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        PlaceIcon(p.key)
+                        PlaceIcon(when (p.key) { "status" -> Place.WHATSAPP; "reel", "igpost" -> Place.INSTAGRAM; "fb" -> Place.FACEBOOK; else -> Place.PRINT })
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
@@ -492,16 +492,3 @@ private fun postOne(ctx: Context, ad: Ad, key: String) {
     }
 }
 
-@Composable
-private fun PlaceIcon(key: String) {
-    val (bg, content) = when (key) {
-        "status" -> Brush.linearGradient(listOf(Color(0xFF25D366), Color(0xFF128C4A))) to "W"
-        "reel", "igpost" -> Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF))) to if (key == "reel") "▶" else "◻"
-        "fb" -> Brush.linearGradient(listOf(Color(0xFF1877F2), Color(0xFF1159C9))) to "f"
-        else -> Brush.linearGradient(listOf(Color(0xFF3C3850), Color(0xFF15111F))) to ""
-    }
-    Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(bg), contentAlignment = Alignment.Center) {
-        if (key == "print") Icon(Icons.Rounded.Print, null, tint = Color.White, modifier = Modifier.size(21.dp))
-        else Text(content, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-    }
-}

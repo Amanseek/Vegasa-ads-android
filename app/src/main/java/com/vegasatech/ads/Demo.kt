@@ -30,7 +30,7 @@ object Demo {
             ads = if (screen == "myads-empty") emptyList() else ads, daily = false, fest = true,
         )
         Store.replace(base)
-        Ui.demo = true; Ui.story = null; Ui.aiLeft = 2 to 5; Ui.picsLeft = 1 to 5; Ui.demoMakePick = false; Ui.demoPanel = ""; Ui.sizeChosen = false; Ui.nextFmt = "video"
+        Ui.demo = true; Ui.story = null; Ui.aiLeft = 2 to 5; Ui.picsLeft = 1 to 5; Ui.demoMakePick = false; Ui.demoPanel = ""; Ui.plan = null; Ui.planBusy = false; Ui.createPick = null; Ui.createText = ""; Ui.sizeChosen = false; Ui.nextFmt = "video"
         Ui.stack.clear(); Ui.sheet = Sheet.None; Ui.revealId = null; Ui.tab = 0
         when (screen) {
             "lang-hi" -> Store.update { it.copy(lang = "hi") }
@@ -46,6 +46,13 @@ object Demo {
             "snap" -> Ui.sheet = Sheet.Snap
             "reveal", "ready" -> Ui.go(com.vegasatech.ads.ui.Route.Ready("d2"))
             "create" -> Ui.sheet = Sheet.Type
+            "create-video" -> { Ui.createPick = "video"; Ui.createText = "New Year sale"; Ui.sheet = Sheet.Type }
+            "create-fest" -> { Ui.createPick = "fest"; Ui.sheet = Sheet.Type }
+            "home-plan" -> Ui.plan = com.vegasatech.ads.data.Backend.Plan("I want to clear my old stock", "Plan to clear old stock",
+                "Old stock sells fastest with a clear deadline. Start tonight on Status, where your regular customers see it first.", listOf(
+                    com.vegasatech.ads.data.Backend.PlanStep("video", "Last pieces, sale till Sunday", "WhatsApp Status", "Tonight", "Last pieces sale till Sunday"),
+                    com.vegasatech.ads.data.Backend.PlanStep("post", "Price list of 5 winter suits", "Instagram", "Thursday", "Price list of winter suits"),
+                    com.vegasatech.ads.data.Backend.PlanStep("status", "Only today: final sale", "WhatsApp Status", "Sunday morning", "Final day of the sale")))
             "size" -> Ui.sheet = Sheet.Size
             "make" -> Ui.go(com.vegasatech.ads.ui.Route.Make("New Year sale on our watches, 20% off till 5 Jan"))
             "make-pick" -> { Ui.demoMakePick = true; Ui.go(com.vegasatech.ads.ui.Route.Make("New Year sale on our watches, 20% off till 5 Jan")) }

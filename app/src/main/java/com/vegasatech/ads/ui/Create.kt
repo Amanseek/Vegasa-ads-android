@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.material.icons.rounded.ChevronRight
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -171,132 +175,230 @@ fun CreatePill() {
 
 // ---------------- "What shall we make?" ----------------
 
+/** The kinds of thing to make. Tapping one only asks what it's about: nothing is made until "Make". */
+private data class Kind(val key: String, val name: String, val fmt: String, val ask: String, val make: String)
+private val KINDS = listOf(
+    Kind("video", "Video ad", "video", "What's your video", "Make my video ad"),
+    Kind("post", "Photo post", "post", "What's your post", "Make my post"),
+    Kind("status", "Status picture", "story", "What's your Status", "Make my Status picture"),
+    Kind("invite", "Invite", "post", "What's the", "Make my invite"),
+)
+
+/** Ready ideas for this business, without spending AI: the next festival, what they sell, the AI's ideas already made for Home. */
+private fun ideasFor(kind: String): List<String> {
+    val s = Store.state
+    if (kind == "invite") return listOf("Birthday party", "Wedding", "Shop opening", "Puja at home", "Office party", "Kitty party")
+    val fest = Catalog.festsSorted().first().first.name
+    return (listOf("$fest sale") + s.brand.sellList.take(2).map { "New ${it.lowercase()} arrived" } + s.aiIdeas.map { it.title }.take(2) +
+        listOfNotNull(s.brand.rating.takeIf { it.isNotBlank() }?.let { "Rated $it on Google" }) + "Thank you, customers")
+        .filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(6)
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CreateSheet() {
     val s = Store.state
+    var pick by remember { mutableStateOf<String?>(Ui.createPick) }   // null: the list; else a Kind key, "fest" or "photo"
     var text by remember { mutableStateOf(Ui.createText) }
     val focus = remember { FocusRequester() }
     val inf = rememberInfiniteTransition(label = "create")
     val loop by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "loop")
-    val scan by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = LinearEasing)), label = "scan")
     val sweep = remember { Animatable(-0.6f) }
-    LaunchedEffect(Unit) { delay(900); sweep.animateTo(1.6f, tween(1100)) }
-    var first by remember { mutableStateOf(true) }
-    LaunchedEffect(Ui.createFocus) {
-        val wasFirst = first; first = false
-        if (Ui.createListen) { Ui.createListen = false; Ui.listen { heard -> text = heard; Ui.startMake(heard) }; return@LaunchedEffect }
-        if (!wasFirst || text.isNotEmpty()) { delay(350); runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { delay(900); sweep.animateTo(1.6f, tween(1100)); Ui.createPick = null; Ui.createText = "" }
+    LaunchedEffect(Unit) {
+        if (Ui.createListen) { Ui.createListen = false; pick = "video"; Ui.listen { heard -> text = heard } }
     }
-    fun send() { if (text.isNotBlank()) Ui.startMake(text.trim()) }
+    androidx.activity.compose.BackHandler(enabled = pick != null) { pick = null; text = "" }
+    val kind = KINDS.firstOrNull { it.key == pick }
 
-    val ads = todaysAds()
-    val fest = remember { Catalog.festsSorted().first() }
+    if (kind != null) {
+        // ----- "What's your video about?" -----
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null; text = "" }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F5F9)).padding(start = 5.dp, end = 11.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                PhotoBox(kindPhoto(kind.key), Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)))
+                Spacer(Modifier.width(8.dp))
+                Text(kind.name, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text("  ·  " + fmtShort(Fmt.of(kind.fmt)), color = Color(0xFF999999), fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        TwoToneTitle(kind.ask, if (kind.key == "invite") "event?" else "about?", 28)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().height(58.dp).shadow(12.dp, RoundedCornerShape(20.dp), ambientColor = V.Purple, spotColor = V.Purple)
+            .clip(RoundedCornerShape(20.dp)).background(Color.White).border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(20.dp))
+            .padding(start = 16.dp, end = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(9.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Text("Type or say it…", color = V.Muted, fontSize = 14.5.sp)
+                BasicTextField(text, { text = it.take(200) }, singleLine = true, textStyle = TextStyle(color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    cursorBrush = SolidColor(V.Purple), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), modifier = Modifier.fillMaxWidth().focusRequester(focus))
+            }
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(V.Ink).press(scaleTo = 0.88f) { Ui.listen { heard -> text = heard } }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+        Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
+            Text(if (kind.key == "invite") "PICK ONE, OR TYPE YOUR OWN" else "IDEAS FOR " + s.brand.name.uppercase().ifBlank { "YOU" },
+                color = Color(0xFF6B6680), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+        }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ideasFor(kind.key).forEach { idea ->
+                val on = text == idea
+                Text(idea, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
+                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(14.dp))
+                        .press(scaleTo = 0.95f) { text = idea }.padding(horizontal = 13.dp, vertical = 10.dp))
+            }
+        }
+        if (kind.key != "invite") {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF7F4FF)).press {
+                Ui.nextFmt = kind.fmt; Ui.sizeChosen = true; Ui.startMake("")
+            }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Surprise me", color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("AI picks the best idea for today", color = Color(0xFF777777), fontSize = 11.sp)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        AiButton(kind.make, enabled = text.isNotBlank()) {
+            Ui.nextFmt = kind.fmt; Ui.sizeChosen = true
+            Ui.startMake(if (kind.key == "invite") "Invite for " + text.trim() else text.trim())
+        }
+        Text("Next: use your photo, or AI makes one", color = Color(0xFFAAAAAA), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 6.dp), textAlign = TextAlign.Center)
+        return
+    }
+    if (pick == "fest") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            TwoToneTitle("Which", "festival?", 26)
+        }
+        Text("Each one has an ad ready. Open it to change anything.", color = Color(0xFF777777), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+        Catalog.festsSorted().take(6).forEach { (f, d) ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).press(scaleTo = 0.98f) {
+                Ui.sheet = Sheet.None; Ui.openEditor(Catalog.festAd(f, d).copy(id = Ad().id))
+            }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                PhotoBox(Photos.fest(f.icon, 0) ?: "", Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(f.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (d == 0) "Today" else if (d == 1) "Tomorrow" else "in $d days", color = Color(0xFF888888), fontSize = 12.sp)
+                }
+                Text("Open", color = V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xFFF6F5F9)).padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+        }
+        return
+    }
+    if (pick == "photo") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            TwoToneTitle("Ad from", "my photo", 26)
+        }
+        Text("AI looks at your photo and makes the ad.", color = Color(0xFF777777), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).height(120.dp).clip(RoundedCornerShape(20.dp)).background(V.Ink).press(scaleTo = 0.96f) { Ui.takePhoto { p -> Ui.photoToAd(p) } },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Rounded.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                Text("Take a photo", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+            }
+            Column(Modifier.weight(1f).height(120.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFFF6F5F9)).press(scaleTo = 0.96f) { Ui.pickPhoto { p -> Ui.photoToAd(p) } },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Rounded.PhotoLibrary, null, tint = V.Ink, modifier = Modifier.size(28.dp))
+                Text("From gallery", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        return
+    }
 
+    // ----- The list -----
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             TwoToneTitle("What shall we", "make?", 26)
-            Text("Say it, or pick one. AI does the rest.", color = Color(0xFF666677), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Pick one. AI asks what it's about next.", color = Color(0xFF666677), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { Ui.sheet = Sheet.Size }.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.StayCurrentPortrait, null, tint = V.Ink, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(if (Ui.sizeChosen) fmtShort(Fmt.of(Ui.nextFmt)) else "AI picks size", color = V.Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-        }
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFF6F5F9)).press { Ui.sheet = Sheet.None }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { Ui.sheet = Sheet.None }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, "Close", tint = V.Ink, modifier = Modifier.size(16.dp))
         }
     }
     Spacer(Modifier.height(14.dp))
-    // Say it: the quickest way
-    Row(
-        Modifier.enter(0).fillMaxWidth().height(58.dp)
-            .shadow(12.dp, RoundedCornerShape(20.dp), ambientColor = V.Purple, spotColor = V.Purple)
-            .clip(RoundedCornerShape(20.dp)).background(Color.White).border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(20.dp))
-            .padding(start = 16.dp, end = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(19.dp))
-        Spacer(Modifier.width(9.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (text.isEmpty()) Text("“New Year sale on watches”", color = V.Muted, fontSize = 14.5.sp, maxLines = 1)
-            BasicTextField(text, { text = it.take(200) }, singleLine = true,
-                textStyle = TextStyle(color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(V.Purple),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus))
+    // Video ad: big and moving
+    Box(Modifier.enter(0).fillMaxWidth().height(158.dp).clip(RoundedCornerShape(22.dp)).background(Color.Black).drawWithContentShine(sweep.value)
+        .press(scaleTo = 0.97f) { pick = "video" }) {
+        Image(painterResource(R.drawable.fest_newyear_0), null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { val k = 1.06f + 0.1f * loop; scaleX = k; scaleY = k; translationX = -20f * loop })
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+        Glass("▶ 0:08 · music + voice", Modifier.padding(10.dp))
+        Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.94f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, null, tint = V.Ink, modifier = Modifier.size(19.dp))
         }
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (text.isBlank()) V.Ink else Color.Transparent)
-            .then(if (text.isBlank()) Modifier else Modifier.background(AiBrush))
-            .press(scaleTo = 0.88f) { if (text.isBlank()) Ui.listen { heard -> text = heard; Ui.startMake(heard) } else send() },
-            contentAlignment = Alignment.Center) {
-            Icon(if (text.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send, if (text.isBlank()) "Speak" else "Make it", tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    // Ad from my photo: AI reads the photo
-    val heroPhoto = ads.firstOrNull { it.bg.isNotBlank() }?.bg ?: ""
-    PhotoBox(heroPhoto, Modifier.enter(1).fillMaxWidth().height(150.dp).clip(RoundedCornerShape(22.dp)).drawWithContentShine(sweep.value)
-        .press(scaleTo = 0.97f) { Ui.pickPhoto { p -> Ui.photoToAd(p) } }) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        Box(Modifier.fillMaxWidth().height(60.dp).offset(y = (-60 + scan * 210).dp)
-            .background(Brush.verticalGradient(listOf(V.Purple.copy(alpha = 0f), V.Purple.copy(alpha = 0.35f), Color.White.copy(alpha = 0.85f)))))
-        Glass("✦ AI reads your photo", Modifier.padding(10.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(13.dp)) {
-            Text("Ad from my photo", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Pick a photo, AI makes the ad", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
-        }
-        Row(Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.92f))
-            .press { Ui.takePhoto { p -> Ui.photoToAd(p) } }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.PhotoCamera, null, tint = V.Ink, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp))
-            Text("Camera", color = V.Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+        CardText("Video ad", "Moving ad for WhatsApp Status and Reels", big = true) {
+            Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
+                Box(Modifier.fillMaxWidth((loop * 4f) % 1f).height(3.dp).background(Color.White))
+            }
         }
     }
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Reel: plays
-        Box(Modifier.enter(2).weight(1f).height(146.dp).clip(RoundedCornerShape(22.dp)).background(Color.Black).drawWithContentShine(sweep.value - 0.15f)
-            .press(scaleTo = 0.96f) { Ui.startWithFormat(Fmt.VIDEO) }) {
-            Image(painterResource(R.drawable.fest_newyear_0), null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { val k = 1.06f + 0.1f * loop; scaleX = k; scaleY = k; translationX = -20f * loop })
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, null, tint = V.Ink, modifier = Modifier.size(18.dp))
-            }
-            CardText("Reel", "Moving ad, music, voice") {
-                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxWidth((loop * 4f) % 1f).height(3.dp).background(Color.White))
-                }
-            }
-        }
-        // Post: three fanned photos
-        Box(Modifier.enter(3).weight(1f).height(146.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFF3EFFF)).drawWithContentShine(sweep.value - 0.3f)
-            .press(scaleTo = 0.96f) { Ui.startWithFormat(Fmt.POST) }) {
-            val pics = (ads.map { it.bg }.filter { it.isNotBlank() } + listOf("", "", "")).take(3)
-            val wob = sin(loop * 2 * PI.toFloat() * 3) * 3f
-            PhotoBox(pics[1], Modifier.align(Alignment.TopStart).offset(18.dp, 14.dp).size(56.dp, 72.dp).rotate(-12f - wob).shadow(6.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(10.dp)))
-            PhotoBox(pics[2], Modifier.align(Alignment.TopEnd).offset((-18).dp, 14.dp).size(56.dp, 72.dp).rotate(12f + wob).shadow(6.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(10.dp)))
-            PhotoBox(pics[0], Modifier.align(Alignment.TopCenter).offset(y = 8.dp).size(60.dp, 78.dp).shadow(10.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(10.dp)))
-            CardText("Post", "For Instagram and Facebook", dark = true)
-        }
+        KindCard(1, kindPhoto("post"), "4:5", "Photo post", "Instagram, Facebook", sweep.value - 0.15f, Modifier.weight(1f)) { pick = "post" }
+        KindCard(2, kindPhoto("status"), "9:16", "Status picture", "WhatsApp Status, Stories", sweep.value - 0.3f, Modifier.weight(1f)) { pick = "status" }
     }
     Spacer(Modifier.height(10.dp))
+    val (f, d) = remember { Catalog.festsSorted().first() }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PhotoBox("res:stock_event_0", Modifier.enter(4).weight(1f).height(146.dp).clip(RoundedCornerShape(22.dp)).drawWithContentShine(sweep.value - 0.45f)
-            .press(scaleTo = 0.96f) { text = "Invite for "; Ui.createFocus = !Ui.createFocus }) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-            Glass("SAT · 8 PM", Modifier.padding(10.dp))
-            CardText("Invite", "Party, wedding, event")
+        KindCard(3, "res:stock_event_0", "SAT · 8 PM", "Invite", "Party, wedding, event", sweep.value - 0.45f, Modifier.weight(1f)) { pick = "invite" }
+        KindCard(4, Photos.fest(f.icon, 0) ?: "", if (d == 0) "${f.name} today" else "${f.name} in $d days", "Festival wish", "Ready for you", sweep.value - 0.6f, Modifier.weight(1f)) { pick = "fest" }
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.enter(5).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF6F5F9)).press(scaleTo = 0.98f) { pick = "photo" }.padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(V.Ink), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(20.dp))
         }
-        val (f, d) = fest
-        PhotoBox(Photos.fest(f.icon, 0) ?: "", Modifier.enter(5).weight(1f).height(146.dp).clip(RoundedCornerShape(22.dp)).drawWithContentShine(sweep.value - 0.6f)
-            .press(scaleTo = 0.96f) { Ui.sheet = Sheet.None; val ad = Catalog.festAd(f, d); Ui.openEditor(ad.copy(id = Ad().id)) }) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-            Glass(if (d == 0) "${f.name} today" else "${f.name} in $d days", Modifier.padding(10.dp))
-            CardText("Festival wish", "Ready for you")
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Ad from my photo", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Take or pick a photo, AI makes the ad", color = Color(0xFF888888), fontSize = 11.sp)
         }
+        Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
     }
     Spacer(Modifier.height(8.dp))
+}
+
+/** A real photo for each kind: their own ad photos first, else ones that fit. */
+private fun kindPhoto(kind: String): String {
+    val pics = todaysAds().map { it.bg }.filter { it.isNotBlank() }
+    return when (kind) {
+        "video" -> "res:fest_newyear_0"
+        "post" -> pics.getOrNull(0) ?: "res:stock_any_0"
+        "status" -> pics.getOrNull(1) ?: pics.getOrNull(0) ?: "res:stock_any_1"
+        else -> "res:stock_event_0"
+    }
+}
+
+@Composable
+private fun KindCard(i: Int, photo: String, tag: String, title: String, sub: String, shine: Float, modifier: Modifier, onClick: () -> Unit) {
+    PhotoBox(photo, modifier.enter(i).height(132.dp).clip(RoundedCornerShape(20.dp)).drawWithContentShine(shine).press(scaleTo = 0.96f, onClick = onClick)) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.38f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+        Glass(tag, Modifier.padding(9.dp))
+        CardText(title, sub)
+    }
 }
 
 @Composable
@@ -307,9 +409,9 @@ private fun Glass(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BoxScope.CardText(title: String, sub: String, dark: Boolean = false, extra: @Composable () -> Unit = {}) {
+private fun BoxScope.CardText(title: String, sub: String, dark: Boolean = false, big: Boolean = false, extra: @Composable () -> Unit = {}) {
     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
-        Text(title, color = if (dark) V.Ink else Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(title, color = if (dark) V.Ink else Color.White, fontSize = if (big) 19.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
         Text(sub, color = if (dark) Color(0xFF666677) else Color.White.copy(alpha = 0.85f), fontSize = 10.5.sp, maxLines = 1)
         extra()
     }

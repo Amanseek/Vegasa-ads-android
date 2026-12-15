@@ -237,6 +237,18 @@ object Backend {
     }
 
     /** A free stock photo (Pixabay, through our server) for this business type. [n] picks a different one each time. */
+    /** The AI's plan for what the owner wants to do: a few posts, each with what, where and when. */
+    data class PlanStep(val kind: String, val title: String, val where: String, val whenText: String, val prompt: String)
+    data class Plan(val goal: String, val title: String, val why: String, val steps: List<PlanStep>)
+    fun goal(brand: Brand, goal: String, lang: String, change: String? = null, prev: Plan? = null): Plan {
+        val body = JSONObject().put("goal", goal.take(300)).put("about", about(brand, "Name: ${brand.name}")).put("lang", lang)
+        if (change != null && prev != null) body.put("change", change.take(200)).put("prev", (listOf(prev.title) + prev.steps.map { "${it.title} (${it.where}, ${it.whenText})" }).joinToString("; "))
+        val o = JSONObject(String(postJson("/ads/goal", body, 60)))
+        val arr = o.optJSONArray("steps") ?: throw Problem("The AI couldn't make a plan. Please try again.")
+        val steps = (0 until arr.length()).map { i -> arr.getJSONObject(i).let { PlanStep(it.optString("kind", "post"), it.optString("title"), it.optString("where"), it.optString("when"), it.optString("prompt")) } }
+        return Plan(goal, o.optString("title"), o.optString("why"), steps)
+    }
+
     /** Today's AI on this phone: (used, max) for AI ads and for AI pictures. Null if the server can't be reached. */
     data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>)
     fun usage(): Usage? = runCatching {
