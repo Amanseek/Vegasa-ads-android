@@ -62,13 +62,23 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/** A title on one line (wrapping only if long), its last word in the pink-purple AI colours. */
+@Composable
+fun OneLineTitle(title: String, size: Int) {
+    val words = title.trim().split(" ")
+    Text(androidx.compose.ui.text.buildAnnotatedString {
+        if (words.size > 1) append(words.dropLast(1).joinToString(" ") + " ")
+        pushStyle(androidx.compose.ui.text.SpanStyle(brush = AiBrush)); append(words.last()); pop()
+    }, color = V.Ink, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp, lineHeight = (size * 1.12f).sp)
+}
+
 /** Clean page header used by My ads, Ideas and Brand: big two-colour title, one grey line under it. */
 @Composable
 fun PageHero(icon: String, title: String, sub: String, extra: @Composable () -> Unit = {}) {
     LightStatusBar()
     Column(Modifier.fillMaxWidth().background(Color.White).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)) {
         val words = title.trim().split(" ")
-        if (words.size > 1) TwoToneTitle(words.dropLast(1).joinToString(" "), words.last(), 30) else TwoToneTitle("", title, 30)
+        OneLineTitle(title, 30)
         Text(sub, color = Color(0xFF777777), fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(12.dp))
         extra()

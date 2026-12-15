@@ -108,7 +108,7 @@ fun SubPage(title: String, content: @Composable () -> Unit) {
             Spacer(Modifier.height(14.dp))
             val words = title.trim().split(" ")
             Box(Modifier.padding(horizontal = 4.dp)) {
-                if (words.size > 1) TwoToneTitle(words.dropLast(1).joinToString(" "), words.last(), 28) else TwoToneTitle("", title, 28)
+                OneLineTitle(title, 28)
             }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) { content() }
