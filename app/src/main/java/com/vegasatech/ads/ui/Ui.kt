@@ -187,12 +187,18 @@ object Ui {
     fun readyVideo(ad: Ad): java.io.File? = videos[ad.id]?.takeIf { it.first == videoKey(ad) && it.second.length() > 0 }?.second
 
     /** The MP4 for this ad: the one already made, else made now (with voice and music). */
+    private val making = mutableMapOf<String, kotlinx.coroutines.Deferred<java.io.File?>>()
+    var exportStarted = 0L   // when the drawing of the current video began (for "about N seconds left")
     suspend fun videoFor(ctx: Context, ad: Ad): java.io.File? {
         readyVideo(ad)?.let { return it }
-        val f = makeVideo(ctx, ad) ?: return null
-        val latest = Store.ad(ad.id) ?: ad   // the voice words may have been written while making it
-        videos[ad.id] = videoKey(latest) to f
-        return f
+        making[ad.id]?.takeIf { it.isActive }?.let { return it.await() }   // already being made: wait for that one
+        val job = scope.async {
+            val f = makeVideo(ctx, ad)
+            if (f != null) { val latest = Store.ad(ad.id) ?: ad; videos[ad.id] = videoKey(latest) to f }   // the voice words may have been written while making it
+            f
+        }
+        making[ad.id] = job
+        return try { job.await() } finally { if (making[ad.id] === job) making.remove(ad.id) }
     }
 
     /** Builds the MP4 with voice and music. Missing pieces are skipped, never blocking the video. */
@@ -202,20 +208,24 @@ object Ui {
         exporting = 0f
         var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
         withContext(Dispatchers.IO) {
+            // Each part gets a time limit: if the internet is slow the video is made without it, never stuck.
             if (ad.voiceOn) runCatching {
-                if (ad.script.isBlank()) {
-                    exportMsg = "Writing the words…"
-                    ad = ad.copy(script = Backend.script(s.brand, ad, s.lang)); Store.keep(ad)
+                kotlinx.coroutines.withTimeout(25_000) {
+                    if (ad.script.isBlank()) {
+                        exportMsg = "Writing the words…"
+                        ad = ad.copy(script = kotlinx.coroutines.runInterruptible { Backend.script(s.brand, ad, s.lang) }); Store.keep(ad)
+                    }
+                    exportMsg = "Recording the voice…"
+                    voice = kotlinx.coroutines.runInterruptible { Sound.readWav(Backend.voice(ctx, ad.script, ad.voiceWho, s.lang)) }
                 }
-                exportMsg = "Recording the voice…"
-                voice = Sound.readWav(Backend.voice(ctx, ad.script, ad.voiceWho, s.lang))
             }.onFailure { android.util.Log.e("VegasaAds", "voice failed", it); toast("Couldn't add the voice this time. Making the video without it.") }
             if (ad.music.isNotBlank()) runCatching {
                 exportMsg = "Adding the music…"
-                music = Sound.decode(Backend.music(ctx, ad.music))
+                kotlinx.coroutines.withTimeout(20_000) { music = kotlinx.coroutines.runInterruptible { Sound.decode(Backend.music(ctx, ad.music)) } }
             }.onFailure { android.util.Log.e("VegasaAds", "music failed", it); toast("Couldn't get the music this time. Making the video without it.") }
         }
         exportMsg = "Making your video…"
+        exportStarted = System.currentTimeMillis()
         val v = voice; val m = music
         val reel = ad.fmt == "reel"
         val seconds = when { v != null -> (v.seconds + 1.8f).coerceIn(if (reel) 15f else 6f, 20f); reel -> 15f; m != null -> 10f; else -> 6f }

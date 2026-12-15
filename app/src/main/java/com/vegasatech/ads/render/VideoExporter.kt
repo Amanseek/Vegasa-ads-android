@@ -43,35 +43,47 @@ object VideoExporter {
             val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             val argb = IntArray(W * H)
+            val yP = ByteArray(W * H); val uP = ByteArray(W * H / 4); val vP = ByteArray(W * H / 4)
             var frame = 0
             var inputDone = false
             var outputDone = false
+            var lastMove = System.currentTimeMillis()   // the phone's video maker must keep moving
 
             while (!outputDone) {
+                if (System.currentTimeMillis() - lastMove > 15_000) throw IllegalStateException("The phone's video maker stopped responding")
                 if (!inputDone) {
                     val idx = codec.dequeueInputBuffer(10_000)
                     if (idx >= 0) {
+                        lastMove = System.currentTimeMillis()
                         val pts = frame * 1_000_000L / FPS
                         if (frame >= frames) {
                             codec.queueInputBuffer(idx, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
                             // Words fly in over the first 4 seconds; the slow zoom runs the whole video.
+                            // Fast movement needs every frame, slow movement doesn't: the first 1.5 seconds are drawn
+                            // at 30 a second, then 15 a second while the words settle, then 10 a second for the slow
+                            // zoom (each step is under a pixel, so it looks the same). About 2.3x faster to make.
                             val sec = frame / FPS.toFloat()
-                            AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
-                            bmp.getPixels(argb, 0, W, 0, 0, W, H)
+                            val every = when { sec < 1.5f -> 1; sec < 4.2f -> 2; else -> 3 }
+                            if (frame == 0 || frame % every == 0) {
+                                AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
+                                bmp.getPixels(argb, 0, W, 0, 0, W, H)
+                                toPlanes(argb, yP, uP, vP)
+                            }
                             val image = codec.getInputImage(idx)
                             val size: Int
                             if (image != null) {
-                                fillImage(image, argb)
+                                fillImage(image, yP, uP, vP)
                                 size = W * H * 3 / 2
                             } else {
                                 val buf = codec.getInputBuffer(idx)!!
-                                size = fillI420(buf, argb)
+                                buf.clear(); buf.put(yP); buf.put(uP); buf.put(vP)
+                                size = W * H * 3 / 2
                             }
                             codec.queueInputBuffer(idx, 0, size, pts, 0)
                             frame++
-                            onProgress(frame / frames.toFloat())
+                            if (frame % 3 == 0 || frame == frames) onProgress(frame / frames.toFloat())
                         }
                     }
                 }
@@ -89,6 +101,7 @@ object VideoExporter {
                             }
                         }
                         o >= 0 -> {
+                            lastMove = System.currentTimeMillis()
                             val data = codec.getOutputBuffer(o)
                             if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
                             if (info.size > 0 && muxing && data != null) {
@@ -111,64 +124,42 @@ object VideoExporter {
         }
     }
 
-    private fun yuv(c: Int, out: IntArray) {
-        val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
-        out[0] = ((66 * r + 129 * g + 25 * b + 128) shr 8) + 16
-        out[1] = ((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128
-        out[2] = ((112 * r - 94 * g - 18 * b + 128) shr 8) + 128
-    }
-
-    private fun fillImage(img: android.media.Image, argb: IntArray) {
-        val planes = img.planes
-        val yP = planes[0]; val uP = planes[1]; val vP = planes[2]
-        val yBuf = yP.buffer; val yRow = yP.rowStride; val yPix = yP.pixelStride
-        val row = ByteArray(W)
-        for (y in 0 until H) {
-            val base = y * W
-            for (x in 0 until W) {
-                val c = argb[base + x]
-                val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
-                row[x] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()
-            }
-            if (yPix == 1) { yBuf.position(y * yRow); yBuf.put(row, 0, W) }
-            else for (x in 0 until W) yBuf.put(y * yRow + x * yPix, row[x])
+    /** ARGB pixels to the encoder's Y, U and V planes (U and V at half size). */
+    private fun toPlanes(argb: IntArray, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
+        for (i in 0 until W * H) {
+            val c = argb[i]
+            val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+            yP[i] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()
         }
-        val cw = W / 2; val ch = H / 2
-        val uBuf = uP.buffer; val vBuf = vP.buffer
-        val uRow = uP.rowStride; val vRow = vP.rowStride
-        val uPix = uP.pixelStride; val vPix = vP.pixelStride
-        val tmp = IntArray(3)
-        val uLine = ByteArray(cw); val vLine = ByteArray(cw)
-        for (y in 0 until ch) {
+        val cw = W / 2
+        var k = 0
+        for (y in 0 until H / 2) {
+            val row = (y * 2) * W
             for (x in 0 until cw) {
-                yuv(argb[(y * 2) * W + x * 2], tmp)
-                uLine[x] = tmp[1].toByte(); vLine[x] = tmp[2].toByte()
-            }
-            if (uPix == 1 && vPix == 1) {
-                uBuf.position(y * uRow); uBuf.put(uLine, 0, cw)
-                vBuf.position(y * vRow); vBuf.put(vLine, 0, cw)
-            } else {
-                for (x in 0 until cw) {
-                    uBuf.put(y * uRow + x * uPix, uLine[x])
-                    vBuf.put(y * vRow + x * vPix, vLine[x])
-                }
+                val c = argb[row + x * 2]
+                val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+                uP[k] = (((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128).toByte()
+                vP[k] = (((112 * r - 94 * g - 18 * b + 128) shr 8) + 128).toByte()
+                k++
             }
         }
     }
 
-    /** Fallback for encoders without image input: planar I420. */
-    private fun fillI420(buf: ByteBuffer, argb: IntArray): Int {
-        buf.clear()
-        val tmp = IntArray(3)
-        val ySize = W * H; val cSize = ySize / 4
-        val bytes = ByteArray(ySize + cSize * 2)
-        for (i in 0 until ySize) { yuv(argb[i], tmp); bytes[i] = tmp[0].toByte() }
-        var u = ySize; var v = ySize + cSize
-        for (y in 0 until H / 2) for (x in 0 until W / 2) {
-            yuv(argb[(y * 2) * W + x * 2], tmp)
-            bytes[u++] = tmp[1].toByte(); bytes[v++] = tmp[2].toByte()
+    /** Copies the planes into the encoder's picture, whatever its row layout. */
+    private fun fillImage(img: android.media.Image, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
+        val planes = img.planes
+        copyPlane(planes[0], yP, W, H)
+        copyPlane(planes[1], uP, W / 2, H / 2)
+        copyPlane(planes[2], vP, W / 2, H / 2)
+    }
+
+    private fun copyPlane(p: android.media.Image.Plane, src: ByteArray, w: Int, h: Int) {
+        val buf = p.buffer; val row = p.rowStride; val pix = p.pixelStride
+        if (pix == 1) {
+            if (row == w) { buf.position(0); buf.put(src, 0, minOf(src.size, buf.remaining())); return }
+            for (y in 0 until h) { buf.position(y * row); buf.put(src, y * w, w) }
+        } else {
+            for (y in 0 until h) { val o = y * row; val so = y * w; for (x in 0 until w) buf.put(o + x * pix, src[so + x]) }
         }
-        buf.put(bytes, 0, minOf(bytes.size, buf.remaining()))
-        return bytes.size
     }
 }
