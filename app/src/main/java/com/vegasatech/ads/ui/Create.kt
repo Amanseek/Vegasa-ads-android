@@ -346,10 +346,10 @@ fun SizeSheet() {
         LaunchedEffect(on) { if (on) { pop.snapTo(0.88f); pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f)) } }
         Column(mod.enter(i).graphicsLayer { translationY = float * 4f * (if (i % 2 == 0) 1 else -1) }.press(scaleTo = 0.95f) { pick = f },
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+            Box(Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(RoundedCornerShape(17.dp))
                 .then(if (on) Modifier.drawBehind {
                     rotate(spin) { drawCircle(Brush.sweepGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple, Color(0xFF4FD1FF), V.Pink)), radius = size.maxDimension) }
-                } else Modifier).clip(RoundedCornerShape(17.dp)).padding(if (on) 3.dp else 0.dp)) {
+                } else Modifier).padding(if (on) 3.dp else 0.dp)) {
                 AdPreview(sample.copy(fmt = f.key), Modifier.width(w).shadow(8.dp, RoundedCornerShape(14.dp)), scale = 0.22f, corner = 14.dp, showKind = false)
             }
             Text(fmtShort(f), color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))

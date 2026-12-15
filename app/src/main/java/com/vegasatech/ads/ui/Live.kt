@@ -145,6 +145,9 @@ object Words {
 
     private fun cap(s: String) = s.split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 
+    /** Is this chip something they sell (watches, cakes…), not a place, name, day or event? */
+    fun isProduct(label: String) = PRODUCTS.keys.any { label.startsWith(it) }
+
     fun find(text: String): List<Hit> {
         val out = mutableListOf<Hit>()
         CITIES.findAll(text).forEach { out += Hit(it.range.first, it.range.last + 1, "📍 " + cap(it.value)) }

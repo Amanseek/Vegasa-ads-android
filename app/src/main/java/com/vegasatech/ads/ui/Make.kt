@@ -102,12 +102,10 @@ import kotlinx.coroutines.withContext
 
 // ---------------- What to picture, from their words ----------------
 
-private val NOT_PRODUCT = listOf("📍", "🏪", "🏷", "📅", "🕗")
-
 /** The thing to picture ("watches"), from what they said, else what they sell, else their kind of business. */
 fun subjectOf(text: String): String {
     val b = Store.state.brand
-    val hit = Words.find(text).firstOrNull { h -> NOT_PRODUCT.none { h.label.startsWith(it) } }?.label?.substringAfter(" ")
+    val hit = Words.find(text).firstOrNull { Words.isProduct(it.label) }?.label?.substringAfter(" ")
     return (hit ?: b.sellList.firstOrNull() ?: b.type.ifBlank { "" }).lowercase().ifBlank { "your product" }
 }
 
@@ -206,7 +204,7 @@ fun MakeScreen(text: String, forAd: String? = null) {
                     Text(if (pics.any { it.path == null && it.failed == null }) "AI is making your pictures…" else "AI made $done. Tap one to compare.",
                         color = Color(0xFF666677), fontSize = 13.5.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(14.dp))
-                    BigPic(pics.getOrNull(sel), sel, pics.size)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BigPic(pics.getOrNull(sel), sel, pics.size) }
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         pics.takeLast(4).forEach { p ->
@@ -304,7 +302,7 @@ private fun BigPic(p: Pic?, i: Int, total: Int) {
     val ready = p?.path != null
     val pop = remember(p?.path) { Animatable(if (p?.path != null) 0.94f else 1f) }
     LaunchedEffect(p?.path) { if (p?.path != null) pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 400f)) }
-    Box(Modifier.fillMaxWidth().aspectRatio(0.82f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+    Box(Modifier.fillMaxWidth(0.86f).aspectRatio(0.86f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
         .then(if (!ready && p?.failed == null) Modifier.clip(RoundedCornerShape(28.dp)).drawBehind {
             rotate(spin) { drawCircle(Brush.sweepGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple, Color(0xFF4FD1FF), V.Pink)), radius = size.maxDimension) }
         }.padding(3.dp) else Modifier)
