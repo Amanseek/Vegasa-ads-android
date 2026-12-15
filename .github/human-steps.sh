@@ -11,7 +11,8 @@ dump() { adb shell rm -f /sdcard/ui.xml; timeout 25 adb shell uiautomator dump /
 NF=0
 has() { dump | grep -q -i -- "$1"; }
 # tap the middle of the first thing on screen whose words contain $1
-tap() {
+tap() { for try in 1 2 3 4; do tap1 "$1" && return 0; sleep 3; done; return 1; }
+tap1() {
   local b=$(dump | python3 -c '
 import sys,re,html
 x=sys.stdin.read(); w=sys.argv[1].lower()
