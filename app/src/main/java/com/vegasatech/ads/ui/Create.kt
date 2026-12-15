@@ -176,12 +176,12 @@ fun CreatePill() {
 // ---------------- "What shall we make?" ----------------
 
 /** The kinds of thing to make. Tapping one only asks what it's about: nothing is made until "Make". */
-private data class Kind(val key: String, val name: String, val fmt: String, val ask: String, val make: String)
+private data class MakeKind(val key: String, val name: String, val fmt: String, val ask: String, val make: String)
 private val KINDS = listOf(
-    Kind("video", "Video ad", "video", "What's your video", "Make my video ad"),
-    Kind("post", "Photo post", "post", "What's your post", "Make my post"),
-    Kind("status", "Status picture", "story", "What's your Status", "Make my Status picture"),
-    Kind("invite", "Invite", "post", "What's the", "Make my invite"),
+    MakeKind("video", "Video ad", "video", "What's your video", "Make my video ad"),
+    MakeKind("post", "Photo post", "post", "What's your post", "Make my post"),
+    MakeKind("status", "Status picture", "story", "What's your Status", "Make my Status picture"),
+    MakeKind("invite", "Invite", "post", "What's the", "Make my invite"),
 )
 
 /** Ready ideas for this business, without spending AI: the next festival, what they sell, the AI's ideas already made for Home. */

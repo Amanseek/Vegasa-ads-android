@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.rounded.PlayArrow
+
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
