@@ -88,7 +88,7 @@ val AiBrush get() = Brush.horizontalGradient(listOf(V.Pink, V.Purple))
 /** White page with the two soft glows in the top corners. */
 @Composable
 fun GlowPage(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(V.Card)) {
         Box(Modifier.offset(x = 200.dp, y = (-140).dp).size(340.dp).background(Brush.radialGradient(listOf(V.Pink.copy(alpha = 0.18f), Color.Transparent)), CircleShape))
         Box(Modifier.offset(x = (-160).dp, y = 40.dp).size(320.dp).background(Brush.radialGradient(listOf(V.Purple.copy(alpha = 0.14f), Color.Transparent)), CircleShape))
         content()
@@ -99,7 +99,7 @@ fun GlowPage(content: @Composable BoxScope.() -> Unit) {
 @Composable
 fun StepTop(done: Int, steps: Int = 3, onBack: () -> Unit, onSkip: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, V.Border, CircleShape).press(onClick = onBack), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(V.Card).border(1.dp, V.Border, CircleShape).press(onClick = onBack), contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -110,7 +110,7 @@ fun StepTop(done: Int, steps: Int = 3, onBack: () -> Unit, onSkip: (() -> Unit)?
             }
         }
         Spacer(Modifier.width(12.dp))
-        Text("Skip", color = if (onSkip != null) Color(0xFF9A96A8) else Color.Transparent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        Text("Skip", color = if (onSkip != null) Color(0xFF9590A8) else Color.Transparent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.press { onSkip?.invoke() }.padding(4.dp))
     }
 }
@@ -130,24 +130,24 @@ fun AiButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = tru
         modifier.fillMaxWidth().height(58.dp)
             .then(if (enabled) Modifier.shadow(18.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple, spotColor = V.Purple) else Modifier)
             .clip(RoundedCornerShape(18.dp))
-            .then(if (enabled) Modifier.background(AiBrush) else Modifier.background(Color(0xFFEFEDF4)))
+            .then(if (enabled) Modifier.background(AiBrush) else Modifier.background(Color(0xFF1B1824)))
             .press(scaleTo = 0.97f) { if (enabled) onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = if (enabled) Color.White else Color(0xFFA9A4B8), modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.AutoAwesome, null, tint = if (enabled) Color.White else Color(0xFF6E6A7E), modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(text, color = if (enabled) Color.White else Color(0xFFA9A4B8), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(text, color = if (enabled) Color.White else Color(0xFF6E6A7E), fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 fun DarkButton(text: String, modifier: Modifier = Modifier, arrow: Boolean = true, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp)).background(V.Ink).press(scaleTo = 0.97f, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(scaleTo = 0.97f, onClick = onClick), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            if (arrow) { Spacer(Modifier.width(8.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            Text(text, color = V.OnBtn, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            if (arrow) { Spacer(Modifier.width(8.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = V.OnBtn, modifier = Modifier.size(19.dp)) }
         }
     }
 }
@@ -195,7 +195,7 @@ private fun Welcome(onStart: () -> Unit) {
     val t = rememberInfiniteTransition(label = "wall")
     val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(22000, easing = LinearEasing), RepeatMode.Restart), label = "v")
     val setH = (CARD_H.sum() + 9 * CARD_H.size).dp
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(V.Card)) {
         // The moving wall of AI-made ads
         Box(Modifier.fillMaxWidth().height(470.dp).clip(RoundedCornerShape(0.dp))) {
             Row(
@@ -212,9 +212,9 @@ private fun Welcome(onStart: () -> Unit) {
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(0f to Color.White, 0.45f to Color.White, 1f to Color.White.copy(alpha = 0f))))
+            Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(0f to V.Bg, 0.45f to V.Bg, 1f to V.Bg.copy(alpha = 0f))))
             Box(Modifier.fillMaxWidth().height(230.dp).align(Alignment.BottomCenter)
-                .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0f), 0.6f to Color.White.copy(alpha = 0.9f), 1f to Color.White)))
+                .background(Brush.verticalGradient(0f to V.Bg.copy(alpha = 0f), 0.6f to V.Bg.copy(alpha = 0.9f), 1f to V.Bg)))
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -267,7 +267,7 @@ private fun Welcome(onStart: () -> Unit) {
 private fun Tick(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Check, null, tint = V.Ink, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(4.dp))
-        Text(text, color = Color(0xFF444455), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Color(0xFFDCD8E6), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -317,16 +317,16 @@ private fun MakeChoice(onBack: () -> Unit, onNext: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.padding(horizontal = 4.dp)) { TwoToneTitle("What will you", "make first?", 28) }
                 Spacer(Modifier.height(8.dp))
-                Text("AI will set things up for you. You can make everything later.", color = Color(0xFF666677), fontSize = 14.sp, lineHeight = 20.sp,
+                Text("AI will set things up for you. You can make everything later.", color = Color(0xFFB4AFC4), fontSize = 14.sp, lineHeight = 20.sp,
                     modifier = Modifier.padding(horizontal = 4.dp))
                 Spacer(Modifier.height(16.dp))
                 // Wide: business, with three tiny real ads fanned out
                 ChoiceCard(pick == "business", Modifier.fillMaxWidth().height(158.dp), wide = true, onClick = { choose("business") }) {
                     Column(Modifier.padding(16.dp).width(168.dp)) {
-                        IconChip(Icons.Rounded.Storefront, Color(0xFFFFF1F6), V.Pink)
+                        IconChip(Icons.Rounded.Storefront, Color(0xFF331A28), V.Pink)
                         Spacer(Modifier.height(8.dp))
                         Text("Ads for my business", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Shop, cafe, salon, clinic, hotel", color = Color(0xFF666677), fontSize = 12.sp, lineHeight = 16.sp)
+                        Text("Shop, cafe, salon, clinic, hotel", color = Color(0xFFB4AFC4), fontSize = 12.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(8.dp))
                         Text("Offers · new stock · sales", color = V.Purple, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -346,15 +346,15 @@ private fun MakeChoice(onBack: () -> Unit, onNext: () -> Unit) {
                     Photos.fest("newyear")?.let { Photos.resIdOf(it) }?.let { r ->
                         Image(painterResource(r), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
-                    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.3f to Color.White, 0.55f to Color.White.copy(alpha = 0.75f), 0.85f to Color.Transparent)))
+                    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.3f to V.Bg, 0.55f to V.Bg.copy(alpha = 0.75f), 0.85f to Color.Transparent)))
                     Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp)) {
                         Text("Festival wishes", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Diwali, Lohri, Eid, New Year", color = Color(0xFF666677), fontSize = 12.sp)
+                        Text("Diwali, Lohri, Eid, New Year", color = Color(0xFFB4AFC4), fontSize = 12.sp)
                         Spacer(Modifier.height(7.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             com.vegasatech.ads.data.Catalog.festsSorted().take(2).forEach { (f, d) ->
                                 Text("${f.name} in $d days", color = V.Pink, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFF1F6)).padding(horizontal = 8.dp, vertical = 4.dp))
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF331A28)).padding(horizontal = 8.dp, vertical = 4.dp))
                             }
                         }
                     }
@@ -379,8 +379,8 @@ private fun ChoiceCard(on: Boolean, modifier: Modifier, wide: Boolean = false, o
     Box(
         modifier.then(if (on) Modifier.shadow(16.dp, shape, ambientColor = V.Purple, spotColor = V.Purple) else Modifier.shadow(2.dp, shape))
             .clip(shape)
-            .background(if (wide) Brush.linearGradient(listOf(Color.White, Color(0xFFFBF8FF))) else Brush.linearGradient(listOf(Color.White, Color.White)))
-            .border(if (on) 2.5.dp else 1.dp, if (on) AiBrush else Brush.linearGradient(listOf(Color(0xFFE7E5EE), Color(0xFFE7E5EE))), shape)
+            .background(if (wide) Brush.linearGradient(listOf(Color.White, Color(0xFF1B1824))) else Brush.linearGradient(listOf(Color.White, Color.White)))
+            .border(if (on) 2.5.dp else 1.dp, if (on) AiBrush else Brush.linearGradient(listOf(Color(0xFF2A2633), Color(0xFF2A2633))), shape)
             .press(scaleTo = 0.98f, onClick = onClick),
     ) {
         content()
@@ -397,16 +397,16 @@ private fun PhotoChoice(on: Boolean, cat: String, n: Int, fest: String?, title: 
                         insta: Boolean = false, tag: String? = null, onClick: () -> Unit) {
     ChoiceCard(on, modifier.height(188.dp), onClick = onClick) {
         Image(painterResource(Photos.resId(cat, n)), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 0.62f to Color.White.copy(alpha = 0.92f), 0.78f to Color.White)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 0.62f to V.Bg.copy(alpha = 0.92f), 0.78f to V.Bg)))
         if (tag != null) Text(tag, color = V.Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 44.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.9f)).padding(horizontal = 7.dp, vertical = 3.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             if (insta) Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(Brush.linearGradient(listOf(Color(0xFFF9CE34), Color(0xFFEE2A7B), Color(0xFF6228D7)))),
                 contentAlignment = Alignment.Center) { Icon(Icons.Rounded.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(19.dp)) }
-            else IconChip(Icons.Rounded.Celebration, Color(0xFFFFF7E0), Color(0xFFC98A00))
+            else IconChip(Icons.Rounded.Celebration, Color(0xFF2E2414), Color(0xFFC98A00))
             Spacer(Modifier.height(8.dp))
             Text(title, color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            Text(sub, color = Color(0xFF666677), fontSize = 11.5.sp, lineHeight = 15.sp)
+            Text(sub, color = Color(0xFFB4AFC4), fontSize = 11.5.sp, lineHeight = 15.sp)
         }
     }
 }

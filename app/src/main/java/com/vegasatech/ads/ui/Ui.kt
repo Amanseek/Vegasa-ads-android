@@ -37,6 +37,18 @@ sealed interface Route {
     data class Ready(val id: String) : Route
     /** "Where will you post it?" */
     data class Post(val id: String) : Route
+    /** Create: what should we make? (the words are in [Flow]) */
+    data object Create : Route
+    /** AI made 3: which one do you like? */
+    data object Pick : Route
+    /** Pick the music (videos). */
+    data class Music(val id: String) : Route
+    /** Making the video. */
+    data class Making(val id: String) : Route
+    /** Your business: card, plan, reminders, help. */
+    data object Business : Route
+    /** Change your business details. */
+    data object EditBusiness : Route
 }
 
 enum class Sheet { None, Type, Size, Voice, Schedule, Lang, Snap, Music }
@@ -122,7 +134,7 @@ object Ui {
 
     /** The new ad is made: show "Your ad, ready" (the Make steps before it are no longer needed). */
     fun openReady(id: String) {
-        stack.removeAll { it is Route.Make || it is Route.Ready }
+        stack.removeAll { it is Route.Make || it is Route.Ready || it is Route.Create || it is Route.Pick || it is Route.Music || it is Route.Making }
         go(Route.Ready(id))
         confetti++
     }
@@ -169,6 +181,20 @@ object Ui {
         }
     }
 
+    /** Videos already made, by ad: kept while the ad hasn't changed, so posting to 3 places makes it once. */
+    private val videos = mutableMapOf<String, Pair<String, java.io.File>>()
+    private fun videoKey(ad: Ad) = ad.copy(status = "", taps = 0, schedAt = 0L, schedWhere = "", caption = "").toJson().toString()
+    fun readyVideo(ad: Ad): java.io.File? = videos[ad.id]?.takeIf { it.first == videoKey(ad) && it.second.length() > 0 }?.second
+
+    /** The MP4 for this ad: the one already made, else made now (with voice and music). */
+    suspend fun videoFor(ctx: Context, ad: Ad): java.io.File? {
+        readyVideo(ad)?.let { return it }
+        val f = makeVideo(ctx, ad) ?: return null
+        val latest = Store.ad(ad.id) ?: ad   // the voice words may have been written while making it
+        videos[ad.id] = videoKey(latest) to f
+        return f
+    }
+
     /** Builds the MP4 with voice and music. Missing pieces are skipped, never blocking the video. */
     private suspend fun makeVideo(ctx: Context, adIn: Ad): java.io.File? {
         var ad = adIn
@@ -191,7 +217,8 @@ object Ui {
         }
         exportMsg = "Making your video…"
         val v = voice; val m = music
-        val seconds = when { v != null -> (v.seconds + 1.8f).coerceIn(6f, 20f); m != null -> 10f; else -> 6f }
+        val reel = ad.fmt == "reel"
+        val seconds = when { v != null -> (v.seconds + 1.8f).coerceIn(if (reel) 15f else 6f, 20f); reel -> 15f; m != null -> 10f; else -> 6f }
         val out = Media.videoFile(ctx, ad)
         val ok = withContext(Dispatchers.Default) {
             runCatching {
@@ -206,6 +233,7 @@ object Ui {
 
     // ---- Home ----
     var demo = false   // screenshot build: no network calls on their own
+    var pickIndex by mutableStateOf(0)   // which of the 3 ads is showing on "Which one do you like?"
     var demoMakePick = false
     var demoPanel = ""   // screenshot build: editor opens with this panel
     var ideasBusy by mutableStateOf(false)
@@ -267,7 +295,7 @@ object Ui {
     fun startMake(text: String) {
         sheet = Sheet.None
         createText = ""
-        go(Route.Make(text))
+        Flow.start(text)
     }
 
     /** Their own photo: AI reads it and makes the ad. */
@@ -311,14 +339,21 @@ object Ui {
         if (exporting != null) return
         scope.launch {
             val s = Store.state
-            val file = if (ad.fmt == "video") {
-                makeVideo(ctx, ad) ?: run {
+            val latest0 = Store.ad(ad.id) ?: ad
+            val text = latest0.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
+            if (ad.isCarousel) {
+                val files = withContext(Dispatchers.IO) { Media.slideFiles(ctx, ad, s) }
+                if (Media.shareMany(ctx, files, text, whatsApp, instagram, facebook)) Store.keep((Store.ad(ad.id) ?: ad).copy(status = "shared"))
+                else toast("No app found to share with.")
+                return@launch
+            }
+            val file = if (ad.isVideo) {
+                videoFor(ctx, ad) ?: run {
                     toast("Couldn't make the video on this phone. Sharing a picture instead.")
                     withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
                 }
             } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
             val latest = Store.ad(ad.id) ?: ad
-            val text = latest.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
             if (Media.share(ctx, file, text, whatsApp, instagram, facebook)) Store.keep(latest.copy(status = "shared"))
             else toast("No app found to share with.")
         }
@@ -330,9 +365,12 @@ object Ui {
             if (!granted) { toast("Allow storage to save on this phone."); return@askStorage }
             scope.launch {
                 val s = Store.state
-                val file = if (ad.fmt == "video") makeVideo(ctx, ad) ?: withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
-                else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
-                val ok = withContext(Dispatchers.IO) { Media.saveToGallery(ctx, file) }
+                val files = when {
+                    ad.isCarousel -> withContext(Dispatchers.IO) { Media.slideFiles(ctx, ad, s) }
+                    ad.isVideo -> listOf(videoFor(ctx, ad) ?: withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) })
+                    else -> listOf(withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) })
+                }
+                val ok = withContext(Dispatchers.IO) { files.all { Media.saveToGallery(ctx, it) } }
                 toast(if (ok) "Saved to your gallery ✓ (Vegasa Ads folder)" else "Couldn't save. Try Share instead.")
             }
         }

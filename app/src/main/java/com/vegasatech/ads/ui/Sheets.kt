@@ -128,7 +128,7 @@ private fun VoiceSheet() {
     Text("Tap the mic and speak", style = Type.small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(10.dp))
     Text(tr("voiceEx"), style = Type.body.copy(fontSize = 14.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(14.dp)).background(Color(0xFFF7F3FF)).padding(12.dp))
+        .clip(RoundedCornerShape(14.dp)).background(Color(0xFF241D3D)).padding(12.dp))
     Spacer(Modifier.height(16.dp))
     Text(tr("orType"), style = Type.label)
     Spacer(Modifier.height(6.dp))
@@ -172,7 +172,7 @@ private fun SnapSheet() {
 @Composable
 private fun BigChoice(icon: String, text: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFFF6F5F9))
+        modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF1B1824))
             .press(scaleTo = 0.96f, onClick = onClick).padding(vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

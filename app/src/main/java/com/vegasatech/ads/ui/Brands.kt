@@ -71,6 +71,6 @@ fun PlaceIcon(p: Where, size: Dp = 42.dp) {
         Where.WHATSAPP -> m.background(WaGreen)
         Where.INSTAGRAM -> m.background(IgBrush)
         Where.FACEBOOK -> m.background(FbBlue)
-        Where.PRINT -> m.background(V.Ink)
+        Where.PRINT -> m.background(Color(0xFF2A2633))
     }, contentAlignment = Alignment.Center) { PlaceMark(p, size * 0.52f) }
 }

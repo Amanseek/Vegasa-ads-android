@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.BasicTextField
@@ -117,103 +121,99 @@ fun todaysAds(): List<Ad> {
 fun HomeScreen() {
     val s = Store.state
     val ctx = LocalContext.current
-    LightStatusBar()
     LaunchedEffect(Unit) {
         Ui.refreshUsage()
         if (s.onboarded && s.aiIdeas.isEmpty() && !Ui.demo) Ui.freshIdeas(ctx)
     }
-    val ads = todaysAds()
-    LazyColumn(Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(bottom = 130.dp)) {
-        item { HomeTop() }
-        item { Spacer(Modifier.height(14.dp)); Stories(ads) }
-        item { Spacer(Modifier.height(24.dp)); GoalSection() }
+    var text by remember { mutableStateOf("") }
+    val recent = s.ads.sortedByDescending { it.created }.take(10)
+    DkPage {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 130.dp)) {
+            Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(greeting(), color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(s.brand.name.ifBlank { "Vegasa Ads" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, letterSpacing = (-0.5).sp)
+                }
+                Avatar(44) { Ui.go(Route.Business) }
+            }
+            // The one question
+            GlowCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().enterUp(0)) {
+                Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 18.dp)) {
+                    Text("What shall we\nmake today?", color = Color.White, fontSize = 29.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp)
+                    Spacer(Modifier.height(16.dp))
+                    Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(19.dp)).background(Color(0x8C0A0812))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(19.dp)).padding(start = 16.dp, end = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            if (text.isEmpty()) Text("Type what you need…", color = Color.White.copy(alpha = 0.4f), fontSize = 14.5.sp)
+                            BasicTextField(text, { text = it.take(300) }, singleLine = true, cursorBrush = SolidColor(V.Pink),
+                                textStyle = TextStyle(color = Color.White, fontSize = 14.5.sp, fontFamily = Jakarta),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { if (text.isNotBlank()) Flow.start(text) }),
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AiBrush).press(scaleTo = 0.88f) {
+                            if (text.isNotBlank()) Flow.start(text) else Ui.listen { heard -> Flow.start(heard) }
+                        }, contentAlignment = Alignment.Center) {
+                            Icon(if (text.isNotBlank()) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.Mic, if (text.isNotBlank()) "Go" else "Speak", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        homeIdeas().forEach { idea ->
+                            Text(idea, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.10f)).press(scaleTo = 0.94f) { Flow.start(idea) }.padding(horizontal = 11.dp, vertical = 8.dp))
+                        }
+                    }
+                    val u = Ui.aiLeft
+                    if (u != null && s.plan == "free") Text("✦ ${(u.second - u.first).coerceAtLeast(0)} of ${u.second} free AI ads left today", color = V.Lilac,
+                        fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp).press { Ui.go(Route.Plans) })
+                }
+            }
+            // Two quick starts
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).enterUp(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTile("video", "Video ad", "Moves, with music", Color(0x38FFB547), Modifier.weight(1f)) { Flow.start("", "video") }
+                QuickTile("post", "Photo post", "For Instagram", Color(0x384F8CFF), Modifier.weight(1f)) { Flow.start("", "post") }
+            }
+            // Their ads (or the AI's ideas until they make one)
+            val ideas = recent.isEmpty()
+            Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (ideas) "Ideas for you" else "Your recent ads", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                if (!ideas) Text("See all", color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { Ui.tab = 1 }.padding(4.dp))
+            }
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                items(if (ideas) todaysAds().take(6) else recent) { ad ->
+                    Box(Modifier.width(92.dp).clip(RoundedCornerShape(16.dp)).press(scaleTo = 0.95f) { Ui.openEditor(if (ideas) ad.copy(id = Ad().id) else ad) }) {
+                        AdPreview(ad.copy(fmt = if (ad.fmt == "carousel" || ad.fmt == "post" || ad.fmt == "square") ad.fmt else "story").let { if (it.isCarousel) it.slide(0) else it },
+                            Modifier.fillMaxWidth(), scale = 0.12f, corner = 16.dp, showKind = ad.isVideo)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Ideas to tap on Home, without spending AI: the next festival, what they sell, a sale. */
+private fun homeIdeas(): List<String> {
+    val s = Store.state
+    val (f, d) = Catalog.festsSorted().first()
+    return (listOf(if (d <= 40) "${f.name} offer" else "Weekend offer") + s.brand.sellList.take(1).map { "New ${it.lowercase()}" } + listOf("Sale", "Shop opening"))
+        .distinctBy { it.lowercase() }.take(4)
+}
+
+@Composable
+private fun QuickTile(icon: String, title: String, sub: String, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.height(118.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(tint, Color.White.copy(alpha = 0.03f))))
+        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp)).press(scaleTo = 0.96f, onClick = onClick).padding(14.dp)) {
+        Icon3D(icon, 46.dp)
+        Spacer(Modifier.weight(1f))
+        Text(title, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
+        Text(sub, color = V.Muted, fontSize = 11.sp)
     }
 }
 
 private fun greeting(): String = when (LocalTime.now().hour) { in 4..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
 
-@Composable
-private fun HomeTop() {
-    val s = Store.state
-    Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting(), color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(s.brand.name.ifBlank { "Vegasa Ads" }, color = V.Ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        AiRing()
-        Spacer(Modifier.width(10.dp))
-        Avatar(44) { Ui.tab = 3 }
-    }
-}
-
-/** How many AI ads are left today, as a ring. */
-@Composable
-private fun AiRing() {
-    val u = Ui.aiLeft
-    val left = u?.let { (it.second - it.first).coerceAtLeast(0) }
-    val frac = u?.let { if (it.second > 0) left!!.toFloat() / it.second else 0f } ?: 1f
-    Row(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFFF6F3FF)).press { Ui.go(Route.Plans) }.padding(start = 5.dp, end = 11.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(32.dp)) {
-                val w = 3.5.dp.toPx()
-                drawArc(Color(0xFFE6E0FA), 0f, 360f, false, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), style = Stroke(w))
-                drawArc(Brush.sweepGradient(listOf(V.Pink, V.Purple, V.Pink)), -90f, 360f * frac, false, topLeft = Offset(w / 2, w / 2),
-                    size = Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
-            }
-            Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(14.dp))
-        }
-        Spacer(Modifier.width(6.dp))
-        Column {
-            Text(left?.toString() ?: "–", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 15.sp)
-            Text("AI left", color = V.Muted, fontSize = 10.sp, lineHeight = 11.sp)
-        }
-    }
-}
-
-// ---------------- Stories ----------------
-
-private data class StoryItem(val title: String, val photo: Int, val ads: List<Ad>, val ai: Boolean = false)
-
-@Composable
-private fun Stories(today: List<Ad>) {
-    val s = Store.state
-    val list = remember(today, s.brand.name, s.lang) {
-        val out = mutableListOf(StoryItem("Today", 0, today.take(4), ai = true))
-        Catalog.festsSorted().filter { it.second <= 45 }.take(2).forEach { (f, d) ->
-            val ad = Catalog.festAd(f, d)
-            val alt = Photos.fest(f.icon, 1)?.let { ad.copy(id = Ad().id, bg = it, tpl = "big") }
-            out += StoryItem(f.name, Photos.resIdOf(Photos.fest(f.icon, 0) ?: "") ?: 0, listOfNotNull(ad, alt))
-        }
-        out += StoryItem("Trending", Photos.resId("any", 0), Catalog.ideasFor("any").mapIndexed { i, x -> Catalog.adFrom(x, "post", cat = "any").copy(bg = Photos.builtIn("any", i)) })
-        out += StoryItem("Weddings", Photos.resId("event", 0), Catalog.ideasFor("event").mapIndexed { i, x -> Catalog.adFrom(x, "post", cat = "event").copy(bg = Photos.builtIn("event", i)) })
-        out
-    }
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        items(list) { st ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).press { Ui.story = st.title to st.ads }) {
-                Box(Modifier.size(70.dp).clip(CircleShape).background(if (st.ai) AiBrush else Brush.linearGradient(listOf(Color(0xFFFFB347), V.Pink, V.Purple))).padding(3.dp)
-                    .clip(CircleShape).background(Color.White).padding(2.5.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-                    if (st.photo != 0) Image(painterResource(st.photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    else {
-                        val first = st.ads.firstOrNull()?.bg.orEmpty()
-                        val res = Photos.resIdOf(first)
-                        val bmp = remember(first) { if (res == null && first.isNotBlank()) AdRenderer.photo(first, 220) else null }
-                        when {
-                            res != null -> Image(painterResource(res), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                            bmp != null -> Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                            else -> Box(Modifier.fillMaxSize().background(AiBrush))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(st.title, color = V.Ink, fontSize = 12.sp, fontWeight = if (st.ai) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-/** Full-screen stories: tap right for next, left for back, hold to pause. */
 @Composable
 fun StoryViewer() {
     val st = Ui.story ?: return
@@ -235,7 +235,7 @@ fun StoryViewer() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ads.indices.forEach { k ->
                     Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
-                        Box(Modifier.fillMaxWidth(if (k < i) 1f else if (k == i) p.value else 0f).height(3.dp).background(Color.White))
+                        Box(Modifier.fillMaxWidth(if (k < i) 1f else if (k == i) p.value else 0f).height(3.dp).background(V.Card))
                     }
                 }
             }
@@ -281,142 +281,6 @@ private fun PillButton(label: String, icon: androidx.compose.ui.graphics.vector.
     }
 }
 
-// ---------------- What do you want to do? ----------------
-
-private data class Goal(val label: String, val icon: String, val sub: () -> String, val say: () -> String)
-
-private val GOALS = listOf(
-    Goal("More customers", "megaphone", { "Bring new people in" }) { "I want more customers" },
-    Goal("Clear old stock", "money", { "Sell what is left" }) { "I want to clear my old stock" },
-    Goal("New arrivals", "gift", { "Show what just came" }) { "I have new stock to show" },
-    Goal("Festival offer", "fire", { Catalog.festsSorted().first().let { (f, d) -> if (d == 0) "${f.name} today" else "${f.name} in $d days" } }) { "I want an offer for " + Catalog.festsSorted().first().first.name },
-    Goal("Google reviews", "star", { "Get more stars" }) { "I want more Google reviews" },
-    Goal("Thank customers", "heart", { "Keep them coming back" }) { "I want to thank my customers" },
-)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun GoalSection() {
-    var text by remember { mutableStateOf("") }
-    val plan = Ui.plan
-    fun ask(goal: String) { text = ""; Ui.makePlan(goal) }
-    fun send() { val t = text.trim(); if (t.isEmpty() || Ui.planBusy) return; text = ""; if (plan != null) Ui.changePlan(t) else Ui.makePlan(t) }
-    Column(Modifier.padding(horizontal = 18.dp)) {
-        Text("What do you want to do?", color = V.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Tell AI your goal. It plans your posts.", color = Color(0xFF777777), fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-        if (plan == null && !Ui.planBusy) { Spacer(Modifier.height(12.dp)); AskBox(text, { text = it }, "“I have 20 old watches to sell”", ::send) }
-        Spacer(Modifier.height(12.dp))
-        GOALS.chunked(2).forEach { row ->
-            Row(Modifier.padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                row.forEach { g ->
-                    val on = plan?.goal == g.say() || Ui.planGoal == g.say()
-                    Row(Modifier.weight(1f).height(72.dp).shadow(if (on) 0.dp else 4.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(Color.White)
-                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(20.dp))
-                        .press(scaleTo = 0.95f) { if (!Ui.planBusy) ask(g.say()) }.padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon3D(g.icon, 44.dp); Spacer(Modifier.width(9.dp))
-                        Column {
-                            Text(g.label, color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 16.sp, maxLines = 2)
-                            Text(g.sub(), color = Color(0xFF888888), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 1)
-                        }
-                    }
-                }
-            }
-        }
-        when {
-            Ui.planBusy -> { Spacer(Modifier.height(14.dp)); PlanThinking(Ui.planGoal) }
-            Ui.planError != null -> Text(Ui.planError!!, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
-            plan != null -> {
-                Spacer(Modifier.height(14.dp))
-                PlanCard(plan)
-                Spacer(Modifier.height(12.dp))
-                AskBox(text, { text = it }, "Change the plan: “I want 50% off”", ::send)
-                Text("New goal", color = V.Purple, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).press { Ui.plan = null; Ui.planGoal = "" }.padding(6.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AskBox(value: String, onChange: (String) -> Unit, hint: String, onSend: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(56.dp).shadow(10.dp, RoundedCornerShape(20.dp), ambientColor = V.Purple, spotColor = V.Purple)
-        .clip(RoundedCornerShape(20.dp)).background(Color.White)
-        .border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(20.dp)).padding(start = 15.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(9.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(hint, color = V.Muted, fontSize = 14.sp, maxLines = 1)
-            BasicTextField(value, { onChange(it.take(300)) }, singleLine = true, textStyle = TextStyle(color = V.Ink, fontSize = 15.sp), cursorBrush = SolidColor(V.Purple),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { onSend() }), modifier = Modifier.fillMaxWidth())
-        }
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (value.isBlank()) V.Ink else V.Purple).press(scaleTo = 0.88f) {
-            if (value.isBlank()) Ui.listen { heard -> onChange(heard); onSend() } else onSend()
-        }, contentAlignment = Alignment.Center) {
-            Icon(if (value.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send, if (value.isBlank()) "Speak" else "Send", tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun PlanThinking(goal: String) {
-    val inf = rememberInfiniteTransition(label = "pt")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "spin")
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).drawBehind {
-        rotate(spin) { drawCircle(Brush.sweepGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple, Color(0xFF4FD1FF), V.Pink)), radius = size.maxDimension) }
-    }.padding(2.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(AiBrush), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text("AI is planning…", color = V.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
-                Text("“$goal”", color = Color(0xFF888888), fontSize = 12.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlanCard(plan: Backend.Plan) {
-    Column(Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple)
-        .clip(RoundedCornerShape(22.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(AiBrush), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(plan.title.ifBlank { "AI's plan" }, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${plan.steps.size} posts this week", color = Color(0xFF888888), fontSize = 11.5.sp)
-            }
-        }
-        if (plan.why.isNotBlank()) Text(plan.why, color = Color(0xFF444444), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-        plan.steps.forEachIndexed { i, st ->
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(1.dp).background(Color(0xFFF0EDF6)))
-            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(V.Ink), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text((if (st.kind == "video") "Video: " else "") + st.title, color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 17.sp)
-                    Text(listOf(st.where, st.whenText).filter { it.isNotBlank() }.joinToString(" · "), color = Color(0xFF888888), fontSize = 11.5.sp, modifier = Modifier.padding(top = 2.dp))
-                }
-                Spacer(Modifier.width(8.dp))
-                Row(Modifier.height(34.dp).clip(RoundedCornerShape(11.dp)).background(AiBrush).press(scaleTo = 0.92f) {
-                    Ui.nextFmt = when (st.kind) { "video" -> "video"; "status" -> "story"; else -> "post" }
-                    Ui.sizeChosen = true
-                    Ui.startMake(st.prompt.ifBlank { st.title })
-                }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(12.dp)); Spacer(Modifier.width(4.dp))
-                    Text("Make", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun Avatar(sizeDp: Int, onClick: () -> Unit) {

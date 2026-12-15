@@ -62,6 +62,35 @@ object Media {
         return f
     }
 
+    /** Every slide of a carousel as its own picture, in order. */
+    fun slideFiles(ctx: Context, ad: Ad, s: AppState): List<File> {
+        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+        return ad.slideList.indices.map { i ->
+            val f = File(dir, safeName(ad) + "-${i + 1}.png")
+            val b = AdRenderer.render(ad.slide(i), s)
+            FileOutputStream(f).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            b.recycle(); f
+        }
+    }
+
+    /** Shares several pictures at once (a carousel), to the chosen app when it's there. */
+    fun shareMany(ctx: Context, files: List<File>, text: String, whatsApp: Boolean, instagram: Boolean = false, facebook: Boolean = false): Boolean {
+        val uris = ArrayList(files.map { FileProvider.getUriForFile(ctx, ctx.packageName + ".files", it) })
+        val base = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/png"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            putExtra(Intent.EXTRA_TEXT, text)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (whatsApp || instagram || facebook) {
+            for (pkg in when { instagram -> listOf("com.instagram.android"); facebook -> listOf("com.facebook.katana", "com.facebook.lite"); else -> listOf("com.whatsapp", "com.whatsapp.w4b") }) {
+                val i = Intent(base).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { ctx.startActivity(i) }.isSuccess) return true
+            }
+        }
+        return runCatching { ctx.startActivity(Intent.createChooser(base, "Share your ad").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    }
+
     fun videoFile(ctx: Context, ad: Ad): File =
         File(File(ctx.cacheDir, "share").apply { mkdirs() }, safeName(ad) + ".mp4")
 

@@ -36,7 +36,14 @@ object Demo {
             "lang-hi" -> Store.update { it.copy(lang = "hi") }
             "myads", "myads-empty" -> Ui.tab = 1
             "ideas" -> Ui.tab = 2
-            "brand" -> Ui.tab = 3
+            "brand" -> Ui.go(Route.EditBusiness)
+            "business" -> Ui.go(Route.Business)
+            "create" -> com.vegasatech.ads.ui.Flow.start("An ad for my AI ad app")
+            "create-empty" -> com.vegasatech.ads.ui.Flow.start()
+            "pick", "pick-carousel" -> { com.vegasatech.ads.ui.Flow.start("An ad for my AI ad app", if (screen == "pick") "video" else "carousel"); if (ctx != null) com.vegasatech.ads.ui.Flow.make(ctx) }
+            "music" -> { Store.keep(Store.ad("d1")!!.copy(music = "business", voiceOn = false)); Ui.go(Route.Music("d1")) }
+            "making" -> Ui.go(Route.Making("d1"))
+            "ready-carousel" -> { Store.keep(Store.ad("d2")!!.copy(id = "dc", fmt = "carousel", slides = "No designer? No problem.|Type what you need|AI makes 3 ads|Try it free today")); Ui.go(Route.Ready("dc")) }
             "story" -> Ui.story = "Today" to ads.take(3).map { it.copy(fmt = "post") }
             "editor" -> Ui.go(Route.Editor("d1"))
             "editor-post" -> Ui.go(Route.Editor("d2"))
@@ -45,9 +52,6 @@ object Demo {
             "voice" -> Ui.sheet = Sheet.Voice
             "snap" -> Ui.sheet = Sheet.Snap
             "reveal", "ready" -> Ui.go(com.vegasatech.ads.ui.Route.Ready("d2"))
-            "create" -> Ui.sheet = Sheet.Type
-            "create-video" -> { Ui.createPick = "video"; Ui.createText = "New Year sale"; Ui.sheet = Sheet.Type }
-            "create-fest" -> { Ui.createPick = "fest"; Ui.sheet = Sheet.Type }
             "home-plan" -> Ui.plan = com.vegasatech.ads.data.Backend.Plan("I want to clear my old stock", "Plan to clear old stock",
                 "Old stock sells fastest with a clear deadline. Start tonight on Status, where your regular customers see it first.", listOf(
                     com.vegasatech.ads.data.Backend.PlanStep("video", "Last pieces, sale till Sunday", "WhatsApp Status", "Tonight", "Last pieces sale till Sunday"),

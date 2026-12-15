@@ -76,10 +76,10 @@ fun OneLineTitle(title: String, size: Int) {
 @Composable
 fun PageHero(icon: String, title: String, sub: String, extra: @Composable () -> Unit = {}) {
     LightStatusBar()
-    Column(Modifier.fillMaxWidth().background(Color.White).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().background(V.Card).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)) {
         val words = title.trim().split(" ")
         OneLineTitle(title, 30)
-        Text(sub, color = Color(0xFF777777), fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(sub, color = Color(0xFFB4AFC4), fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(12.dp))
         extra()
     }
@@ -97,24 +97,30 @@ fun MyAdsScreen() {
     var askDelete by remember { mutableStateOf<Ad?>(null) }
     val all = s.ads.sortedByDescending { it.created }
     val list = when (filter) {
-        1 -> all.filter { it.fmt == "video" }
-        2 -> all.filter { it.status == "shared" }
-        3 -> all.filter { it.status == "scheduled" }
-        4 -> all.filter { it.status == "draft" }
+        1 -> all.filter { it.isVideo }
+        2 -> all.filter { it.fmt == "post" || it.fmt == "square" || it.fmt == "flyer" }
+        3 -> all.filter { it.fmt == "carousel" }
+        4 -> all.filter { it.fmt == "story" }
+        5 -> all.filter { it.status == "scheduled" }
         else -> all
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    DkPage {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 130.dp)) {
         item {
-            PageHero("video", tr("myAdsH"), "${s.ads.size} made · ${s.ads.count { it.status == "shared" }} shared · ${s.ads.count { it.status == "scheduled" }} planned")
+            Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
+                Text("My ads", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+                Text("${s.ads.size} made · ${s.ads.count { it.status == "shared" }} posted" + (s.ads.count { it.status == "scheduled" }.takeIf { it > 0 }?.let { " · $it planned" } ?: ""),
+                    color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            }
         }
         item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                val names = listOf(tr("fAll"), "▶ Videos", tr("fShared"), tr("fPlanned"), tr("fDraft"))
-                items(names.size) { i -> Pill(names[i], filter == i) { filter = i } }
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                val names = listOf("All", "Videos", "Posts", "Carousels", "Status", "Planned")
+                items(names.size) { i -> DkChip(names[i], filter == i) { filter = i } }
             }
         }
         if (list.isEmpty()) {
-            item { Empty("video", tr("emptyT"), tr("emptyS"), tr("emptyB")) { Ui.sheet = Sheet.Type } }
+            item { Empty("video", if (s.ads.isEmpty()) tr("emptyT") else "Nothing here yet", tr("emptyS"), tr("emptyB")) { Flow.start() } }
         } else {
             val rows = list.chunked(2)
             items(rows) { row ->
@@ -129,9 +135,9 @@ fun MyAdsScreen() {
                                         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askDelete = ad },
                                     ),
                             ) {
-                                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, showKind = false)
-                                if (ad.fmt == "video") Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, "Video", tint = V.Ink, modifier = Modifier.size(16.dp))
+                                AdPreview(if (ad.isCarousel) ad.slide(0) else ad, Modifier.fillMaxWidth(), scale = 0.3f, showKind = false)
+                                if (ad.isVideo) Box(Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, "Video", tint = Color.White, modifier = Modifier.size(16.dp))
                                 }
                                 StatusTag(ad, Modifier.align(Alignment.TopEnd).padding(8.dp))
                             }
@@ -140,7 +146,7 @@ fun MyAdsScreen() {
                             Text(
                                 if (ad.status == "scheduled" && ad.schedAt > 0) "⏰ " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.schedAt)
                                 else fmtShort(com.vegasatech.ads.data.Fmt.of(ad.fmt)) + " · " + ago(ad.created),
-                                color = Color(0xFF888888), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                color = Color(0xFF9590A8), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                             )
                         }
                     }
@@ -150,12 +156,13 @@ fun MyAdsScreen() {
             item { Text("Tip: press and hold an ad to delete it.", style = Type.small, modifier = Modifier.padding(20.dp)) }
         }
     }
+    }
     askDelete?.let { ad ->
         AlertDialog(
             onDismissRequest = { askDelete = null },
             title = { Text("Delete “${ad.title}”?") },
             text = { Text("It will be removed from this phone. This can't be undone.") },
-            confirmButton = { TextButton({ Reminders.cancelPost(ctx, ad.id); Store.delete(ctx, ad.id); askDelete = null; Ui.toast("Ad deleted") }) { Text("Delete", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton({ Reminders.cancelPost(ctx, ad.id); Store.delete(ctx, ad.id); askDelete = null; Ui.toast("Ad deleted") }) { Text("Delete", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton({ askDelete = null }) { Text("Keep it", color = V.Ink2) } },
         )
     }
@@ -186,7 +193,7 @@ private fun StatusTag(ad: Ad, modifier: Modifier) {
     val (txt, col) = when (ad.status) {
         "shared" -> "✓ " + tr("fShared") to V.Green
         "scheduled" -> "⏰ " + tr("fPlanned") to V.Purple
-        else -> tr("fDraft") to Color(0xFF8F8AA8)
+        else -> tr("fDraft") to Color(0xFF9590A8)
     }
     Text(txt, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
         modifier = modifier.clip(RoundedCornerShape(8.dp)).background(col).padding(horizontal = 7.dp, vertical = 3.dp))

@@ -1,0 +1,728 @@
+package com.vegasatech.ads.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.media.MediaPlayer
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vegasatech.ads.data.Ad
+import com.vegasatech.ads.data.Backend
+import com.vegasatech.ads.data.Catalog
+import com.vegasatech.ads.data.Fmt
+import com.vegasatech.ads.data.Store
+import com.vegasatech.ads.render.Photos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.absoluteValue
+
+/*
+ * The Create flow, one simple question per page:
+ *   Create (what to make) -> Pick (AI made 3, pick one) -> Music (videos only) -> Making -> Ready -> Post
+ */
+
+/** What can be made: the app's size key, the name, the small line. */
+data class SizeOption(val key: String, val name: String, val sub: String)
+val SIZES = listOf(
+    SizeOption("video", "Video ad", "8 seconds, with music"),
+    SizeOption("reel", "Reel", "15 seconds, for Instagram"),
+    SizeOption("carousel", "Carousel", "3 to 5 slides people swipe"),
+    SizeOption("post", "Photo post", "one picture for the feed"),
+    SizeOption("story", "Status or story", "WhatsApp and Instagram"),
+    SizeOption("flyer", "Poster to print", "for your shop or events"),
+)
+
+/** The 12 background tracks (the same as the website), with a few plain words about each. */
+data class Track(val id: String, val name: String, val sub: String)
+val TRACKS = listOf(
+    Track("business", "Clean business", "modern, steady beat"), Track("upbeat", "Happy & upbeat", "claps and guitar"),
+    Track("cinematic", "Cinematic", "big and inspiring"), Track("lofi", "Chill lo-fi", "soft and cool"),
+    Track("bollywood", "Bollywood pop", "tabla and synths"), Track("bhangra", "Punjabi bhangra", "dhol and tumbi"),
+    Track("festive", "Indian festive", "dhol and shehnai"), Track("luxury", "Luxury", "smooth and classy"),
+    Track("calm", "Calm", "soft piano"), Track("devotional", "Peaceful", "flute and temple bells"),
+    Track("hills", "Hills and nature", "flute and guitar"), Track("playful", "Fun and playful", "ukulele and bells"),
+)
+
+/** The Create flow's state: what they asked for, the size, and the 3 ads the AI made. */
+object Flow {
+    var want by mutableStateOf("")
+    var fmt by mutableStateOf("video")
+    var understood by mutableStateOf("")
+    val made = mutableStateListOf<Ad>()
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
+    var step by mutableStateOf(0)          // 0 reading, 1 writing, 2 pictures (while busy)
+    private var run = 0
+
+    /** Opens Create with these words (empty = they type on the page) and maybe a size already picked. */
+    fun start(words: String = "", kind: String? = null) {
+        want = words.trim(); fmt = kind ?: suggest(words)
+        Ui.sheet = Sheet.None
+        Ui.stack.removeAll { it is Route.Create || it is Route.Pick }
+        Ui.go(Route.Create)
+    }
+
+    /** The size the AI suggests from the words (they can change it). */
+    fun suggest(words: String): String {
+        val w = words.lowercase()
+        return when {
+            Regex("poster|print|flyer|pamphlet|banner").containsMatchIn(w) -> "flyer"
+            Regex("carousel|slides|steps|reasons|tips").containsMatchIn(w) -> "carousel"
+            Regex("status|story|wish|greeting|happy ").containsMatchIn(w) -> "story"
+            Regex("reel").containsMatchIn(w) -> "reel"
+            else -> "video"
+        }
+    }
+
+    /** AI reads what they want and makes 3 different ads, each with its own picture. One AI ad (and one AI picture). */
+    fun make(ctx: Context) {
+        if (busy || want.isBlank()) return
+        val n = ++run
+        busy = true; error = null; step = 0; made.clear()
+        Ui.stack.removeAll { it is Route.Pick }
+        Ui.go(Route.Pick)
+        Ui.scope.launch {
+            val st = Store.state
+            val brandPal = if (st.theme != null) -1 else null
+            if (Ui.demo) { delay(400); made.addAll(demoAds()); understood = "An ad for your AI ad app"; busy = false; return@launch }
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want, fmt, st.lang) } }
+            if (n != run) return@launch
+            r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); return@launch }
+            val res = r.getOrThrow()
+            understood = res.understood; step = 1
+            val base = (0 until Catalog.PAL.size).shuffled()
+            val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone) }
+            step = 2
+            val pics = withContext(Dispatchers.IO) {
+                res.ads.mapIndexed { i, m ->
+                    async {
+                        when (m.look) {
+                            "bold" -> ""
+                            "photo" -> runCatching { Backend.aiProduct(ctx, m.picture.ifBlank { res.subject }, "studio", m.season, i) }.getOrNull()
+                                ?: runCatching { Backend.photoFor(ctx, m.picture.ifBlank { res.subject }, tall = true, n = i) }.getOrNull() ?: ""
+                            else -> runCatching { Backend.photoFor(ctx, m.picture.ifBlank { res.subject }, tall = true, n = i) }.getOrNull()
+                                ?: Photos.forSeason(m.season, i) ?: ""
+                        }
+                    }
+                }.map { it.await() }
+            }
+            if (n != run) return@launch
+            made.addAll(ads.mapIndexed { i, a -> a.copy(bg = pics.getOrElse(i) { "" }) })
+            busy = false
+            Sfx.sparkle()
+            Ui.refreshUsage()
+        }
+    }
+
+    /** Screenshot builds: 3 ready ads, no AI. */
+    private fun demoAds(): List<Ad> {
+        val slides = if (fmt == "carousel") "No designer? No problem.|Type what you need|AI makes 3 ads|Try it free today" else ""
+        return listOf(
+            Ad(title = "Ads in 30 seconds.", sub = "Made by AI.", badge = "NEW", cta = "Get Vegasa Ads", pal = 1, fmt = fmt, bg = "res:stock_any_0", music = "business", slides = slides, voiceOn = false, why = "Short and clear, shows the app working"),
+            Ad(title = "No designer? No problem.", sub = "AI makes your ads", badge = "", cta = "Try free", pal = 3, fmt = fmt, bg = "", music = "upbeat", slides = slides, voiceOn = false, tpls = "big|minimal|split", why = "Big words people read in one second"),
+            Ad(title = "New year, new ads.", sub = "Make yours today", badge = "2027", cta = "Get Vegasa Ads", pal = 0, fmt = fmt, bg = "res:fest_newyear_0", music = "cinematic", slides = slides, voiceOn = false, season = "newyear", why = "Uses the New Year mood"),
+        )
+    }
+
+    /** They picked one: keep it, then music (videos) or straight to ready. */
+    fun use(ad: Ad) {
+        Store.keep(ad)
+        if (ad.isVideo) Ui.go(Route.Music(ad.id)) else Ui.openReady(ad.id)
+    }
+}
+
+// ---------------- Page: What should we make? ----------------
+
+@Composable
+fun CreateScreen() {
+    val ctx = LocalContext.current
+    var editing by remember { mutableStateOf(Flow.want.isBlank()) }
+    var text by remember { mutableStateOf(Flow.want) }
+    val steps = if (Fmt.of(Flow.fmt).let { it == Fmt.VIDEO || it == Fmt.REEL }) 3 else 2
+    DkPage {
+        Column(Modifier.fillMaxSize()) {
+            DkTop({ Ui.back() }, step = 1, steps = steps)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+                Spacer(Modifier.height(16.dp))
+                if (editing) {
+                    Text("What is it about?", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(19.dp))
+                        .background(Color.White.copy(alpha = 0.06f)).border(1.dp, V.Purple.copy(alpha = 0.45f), RoundedCornerShape(19.dp)).padding(start = 16.dp, end = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            if (text.isEmpty()) Text("e.g. Diwali sale on watches", color = Color.White.copy(alpha = 0.35f), fontSize = 15.sp)
+                            BasicTextField(text, { text = it.take(300); Flow.want = text }, singleLine = true, cursorBrush = SolidColor(V.Pink),
+                                textStyle = TextStyle(color = Color.White, fontSize = 15.sp, fontFamily = Jakarta), modifier = Modifier.fillMaxWidth())
+                        }
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AiBrush).press(scaleTo = 0.88f) {
+                            Ui.listen { heard -> text = heard; Flow.want = heard; Flow.fmt = Flow.suggest(heard) }
+                        }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(20.dp)) }
+                    }
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(quickIdeas()) { idea -> DkChip(idea) { text = idea; Flow.want = idea; Flow.fmt = Flow.suggest(idea) } }
+                    }
+                } else {
+                    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.05f))
+                        .padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("✦", color = V.Lilac, fontSize = 14.sp); Spacer(Modifier.width(10.dp))
+                        Text(Flow.want, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text("Change", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { editing = true }.padding(start = 10.dp))
+                    }
+                }
+                Spacer(Modifier.height(22.dp))
+                DkTitle("What should\nwe make?")
+                Spacer(Modifier.height(16.dp))
+                val suggested = remember(Flow.want) { Flow.suggest(Flow.want) }
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SIZES.forEachIndexed { i, k ->
+                        ChoiceRow(k.name, k.sub, selected = Flow.fmt == k.key, suggested = k.key == suggested, modifier = Modifier.enterUp(i),
+                            lead = { KindShape(k.key) }) { Flow.fmt = k.key; Sfx.pop(i) }
+                    }
+                }
+            }
+        }
+        DkFooter {
+            AiGlowButton("Make 3 ads for me", Modifier.weight(1f), enabled = Flow.want.isNotBlank()) { Flow.make(ctx) }
+        }
+    }
+}
+
+/** Ideas to tap when the box is empty, without spending AI: the next festival and what they sell. */
+private fun quickIdeas(): List<String> {
+    val s = Store.state
+    val fest = Catalog.festsSorted().first().first.name
+    return (listOf("$fest sale") + s.brand.sellList.take(2).map { "New ${it.lowercase()} arrived" } + listOf("Weekend offer", "Shop opening", "Thank you, customers"))
+        .distinctBy { it.lowercase() }.take(6)
+}
+
+/** A small outline of each size: a wide video, a tall reel, stacked slides, a square, a tall status, a poster. */
+@Composable
+fun KindShape(key: String) {
+    Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(V.Glass), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+            val st = Stroke(2.dp.toPx()); val r = CornerRadius(4.dp.toPx())
+            fun box(w: Float, h: Float, dx: Float = 0f, dy: Float = 0f, a: Float = 1f) =
+                drawRoundRect(Color.White.copy(alpha = a), Offset((size.width - w) / 2 + dx, (size.height - h) / 2 + dy), androidx.compose.ui.geometry.Size(w, h), r, style = st)
+            fun play(cx: Float, cy: Float) {
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(cx - 3.dp.toPx(), cy - 4.dp.toPx()); lineTo(cx + 4.dp.toPx(), cy); lineTo(cx - 3.dp.toPx(), cy + 4.dp.toPx()); close() }
+                drawPath(p, Color.White)
+            }
+            val u = size.width
+            when (key) {
+                "video" -> { box(u, u * 0.66f); play(u / 2, u / 2) }
+                "reel" -> { box(u * 0.62f, u); play(u / 2, u / 2) }
+                "carousel" -> { box(u * 0.62f, u * 0.62f, u * 0.14f, -u * 0.12f, 0.45f); box(u * 0.62f, u * 0.62f, -u * 0.1f, u * 0.08f) }
+                "post" -> box(u * 0.84f, u * 0.84f)
+                "story" -> box(u * 0.56f, u)
+                else -> { box(u * 0.66f, u * 0.92f); drawLine(Color.White, Offset(u * 0.38f, u * 0.5f), Offset(u * 0.62f, u * 0.5f), 2.dp.toPx()) }
+            }
+        }
+    }
+}
+
+/** Rows rise and settle one after another when a page opens. */
+@Composable
+fun Modifier.enterUp(i: Int): Modifier {
+    val calm = LocalMotion.current.calm
+    val a = remember { Animatable(if (calm) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!calm) { delay(40L + i * 55L); a.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 300f)) } }
+    return this.graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationY = (1f - a.value) * 50f }
+}
+
+// ---------------- Page: Which one do you like? ----------------
+
+@Composable
+fun PickScreen() {
+    val ctx = LocalContext.current
+    val video = Fmt.of(Flow.fmt).let { it == Fmt.VIDEO || it == Fmt.REEL }
+    DkPage {
+        Column(Modifier.fillMaxSize()) {
+            DkTop({ Ui.back() }, step = 2, steps = if (video) 3 else 2)
+            Spacer(Modifier.height(18.dp))
+            DkTitle("Which one do\nyou like?", if (Flow.busy) "AI is making 3 ads for you…" else if (Flow.error != null) null else
+                (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
+            Spacer(Modifier.height(18.dp))
+            when {
+                Flow.error != null -> PickError()
+                Flow.busy || Flow.made.isEmpty() -> PickLoading()
+                else -> PickPager()
+            }
+        }
+        if (!Flow.busy && Flow.error == null && Flow.made.isNotEmpty()) DkFooter {
+            GhostButton("Make 3 more", Modifier.weight(1f)) { Flow.make(ctx) }
+            WhiteButton("Use this one", Modifier.weight(1.4f)) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(it) } }
+        }
+    }
+}
+
+@Composable
+private fun PickLoading() {
+    val labels = listOf("Reading what you want…", "Writing the words…", "Making the pictures…")
+    Box(Modifier.fillMaxWidth().height(470.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.width(250.dp).aspectRatio(9f / 16f * 1.02f).rainbowEdge(24.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1C1630), Color(0xFF2B1F4A), Color(0xFF3A1F45)))).shimmerSweep(),
+            contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                Spacer(Modifier.height(14.dp))
+                Text(labels[Flow.step.coerceIn(0, 2)], color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("About 20 seconds", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickError() {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(Flow.error ?: "", color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 21.sp)
+        Spacer(Modifier.height(18.dp))
+        WhiteButton("Try again", Modifier.fillMaxWidth(0.7f)) { Flow.make(ctx) }
+        if (Flow.error?.contains("today", true) == true) {
+            Spacer(Modifier.height(10.dp))
+            GhostButton("See plans", Modifier.fillMaxWidth(0.7f)) { Ui.go(Route.Plans) }
+        }
+    }
+}
+
+@Composable
+private fun PickPager() {
+    val list = Flow.made
+    val pager = rememberPagerState { list.size }
+    LaunchedEffect(pager.currentPage) { Ui.pickIndex = pager.currentPage }
+    val tall = Fmt.of(Flow.fmt).let { it.h > it.w * 1.4f }
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalPager(pager, contentPadding = PaddingValues(horizontal = if (tall) 72.dp else 46.dp), pageSpacing = 12.dp, modifier = Modifier.fillMaxWidth()) { i ->
+            val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction)
+            val ad = list[i]
+            Box(Modifier.graphicsLayer {
+                val f = off.absoluteValue.coerceIn(0f, 1f)
+                scaleX = 1f - 0.12f * f; scaleY = 1f - 0.12f * f; alpha = 1f - 0.5f * f
+                rotationY = off.coerceIn(-1f, 1f) * -14f; cameraDistance = 14f * density
+            }.shadow(24.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple).clip(RoundedCornerShape(22.dp))
+                .drawWithContentShine(if (off.absoluteValue < 0.05f) shineOffset() else -1f)) {
+                AdPreview(if (ad.isCarousel) ad.slide(0) else ad, Modifier.fillMaxWidth(), scale = 0.42f, corner = 22.dp, showKind = ad.isVideo)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
+            list.indices.forEach { k ->
+                Box(Modifier.padding(horizontal = 3.dp).height(6.dp).width(if (k == pager.currentPage) 18.dp else 6.dp).clip(CircleShape)
+                    .background(if (k == pager.currentPage) Color.White else Color.White.copy(alpha = 0.3f)))
+            }
+        }
+        val cur = list.getOrNull(pager.currentPage)
+        if (cur != null) {
+            if (cur.isCarousel) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+                    items(cur.slideList.indices.toList()) { k ->
+                        Box(Modifier.width(58.dp).clip(RoundedCornerShape(10.dp))) { AdPreview(cur.slide(k), Modifier.fillMaxWidth(), scale = 0.1f, corner = 10.dp, showKind = false) }
+                    }
+                }
+            }
+            Text((if (cur.why.isNotBlank()) "✦ " + cur.why else "") + (if (cur.isCarousel) "  ·  ${cur.slideList.size} slides" else ""),
+                color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 10.dp))
+            Text("Use my own photo instead", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().press { Ui.pickPhoto { p -> val k = pager.currentPage; Flow.made.getOrNull(k)?.let { Flow.made[k] = it.copy(bg = p) } } }.padding(6.dp))
+        }
+    }
+}
+
+/** A moving rainbow line around the edge (the AI is working). */
+@Composable
+fun Modifier.rainbowEdge(corner: androidx.compose.ui.unit.Dp): Modifier {
+    val calm = LocalMotion.current.calm
+    val t = if (calm) 0f else rememberInfiniteTransition(label = "edge").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "e").value
+    val cols = intArrayOf(0xFFFF3D8B.toInt(), 0xFFFFB547.toInt(), 0xFF7B5CFF.toInt(), 0xFF4FD1FF.toInt(), 0xFFFF3D8B.toInt())
+    return this.drawBehind {
+        val w = 3.dp.toPx()
+        val cx = size.width / 2; val cy = size.height / 2
+        val sh = android.graphics.SweepGradient(cx, cy, cols, null).apply { setLocalMatrix(android.graphics.Matrix().apply { setRotate(t, cx, cy) }) }
+        drawRoundRect(ShaderBrush(sh), topLeft = Offset(-w, -w), size = androidx.compose.ui.geometry.Size(size.width + 2 * w, size.height + 2 * w),
+            cornerRadius = CornerRadius(corner.toPx() + w))
+    }
+}
+
+/** A soft shine that keeps sweeping across (while waiting). */
+@Composable
+fun Modifier.shimmerSweep(): Modifier {
+    val calm = LocalMotion.current.calm
+    if (calm) return this
+    val t = rememberInfiniteTransition(label = "sweep").animateFloat(-0.4f, 1.4f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "s").value
+    return this.drawWithContentShine(t)
+}
+
+// ---------------- Page: Pick the music ----------------
+
+@Composable
+fun MusicScreen(id: String) {
+    val ctx = LocalContext.current
+    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    val suggested = remember(id) { ad.music }
+    var pick by remember(id) { mutableStateOf(ad.music.ifBlank { "business" }) }
+    var voice by remember(id) { mutableStateOf(ad.voiceOn) }
+    var all by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf<String?>(null) }
+    val player = remember { mutableStateOf<MediaPlayer?>(null) }
+    fun stop() { runCatching { player.value?.stop(); player.value?.release() }; player.value = null; playing = null }
+    DisposableEffect(Unit) { onDispose { stop() } }
+    fun play(t: String) {
+        if (playing == t) { stop(); return }
+        stop()
+        if (Ui.demo) { playing = t; return }
+        loading = t
+        Ui.scope.launch {
+            val f = withContext(Dispatchers.IO) { runCatching { Backend.music(ctx, t) }.getOrNull() }
+            if (loading != t) return@launch
+            loading = null
+            if (f == null) { Ui.toast("Couldn't play that music just now."); return@launch }
+            runCatching {
+                MediaPlayer().apply { setDataSource(f.path); setOnCompletionListener { stop() }; prepare(); start() }
+            }.onSuccess { player.value = it; playing = t }.onFailure { Ui.toast("Couldn't play that music just now.") }
+        }
+    }
+    val tracks = remember(suggested) { TRACKS.sortedBy { if (it.id == suggested) 0 else 1 } }
+    DkPage {
+        Column(Modifier.fillMaxSize()) {
+            DkTop({ Ui.back() }, step = 3, steps = 3)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+                Spacer(Modifier.height(18.dp))
+                DkTitle("Pick the music", "Tap ▶ to listen.")
+                Spacer(Modifier.height(16.dp))
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    (if (all) tracks else tracks.take(6)).forEachIndexed { i, t ->
+                        val on = pick == t.id
+                        ChoiceRow(t.name, t.sub, selected = on, suggested = t.id == suggested, modifier = Modifier.enterUp(i), lead = {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(if (playing == t.id) Color.White else V.Glass).press(scaleTo = 0.88f) { pick = t.id; play(t.id) },
+                                contentAlignment = Alignment.Center) {
+                                when {
+                                    loading == t.id -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                                    playing == t.id -> Icon(Icons.Rounded.Pause, "Stop", tint = V.OnBtn, modifier = Modifier.size(20.dp))
+                                    else -> Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                        }, trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (playing == t.id) { SoundBars(); Spacer(Modifier.width(10.dp)) }
+                                TickCircle(on)
+                            }
+                        }) {
+                            pick = t.id; Sfx.pop(i)
+                        }
+                    }
+                    ChoiceRow("No music", null, selected = pick == "", lead = { IconBox(Icons.Rounded.Pause) }) { pick = ""; stop() }
+                }
+                if (!all) Text("See all 12", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().press { all = true }.padding(12.dp))
+                Spacer(Modifier.height(6.dp))
+                GlassBlock(Modifier.padding(horizontal = 16.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Add a voice reading the words", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text(if (voice) "A woman's voice. Change it in Edit." else "Optional", color = V.Muted, fontSize = 12.sp)
+                    }
+                    DkToggle(voice) { voice = it }
+                }
+            }
+        }
+        DkFooter {
+            AiGlowButton("Make my video", Modifier.weight(1f)) {
+                stop()
+                Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice))
+                Ui.go(Route.Making(id))
+            }
+        }
+    }
+}
+
+// ---------------- Page: Making your video ----------------
+
+@Composable
+fun MakingScreen(id: String) {
+    val ctx = LocalContext.current
+    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    var demoP by remember { mutableStateOf(0f) }
+    LaunchedEffect(id) {
+        if (Ui.demo) { while (demoP < 0.62f) { delay(120); demoP += 0.03f }; return@LaunchedEffect }
+        if (Ui.readyVideo(ad) != null) { Ui.openReady(id); return@LaunchedEffect }
+        Ui.scope.launch {
+            val f = Ui.videoFor(ctx, Store.ad(id) ?: ad)
+            if (f == null) Ui.toast("Couldn't make the video on this phone. You can still post it as a picture.")
+            if (Ui.route == Route.Making(id)) Ui.openReady(id)
+        }
+    }
+    val p = if (Ui.demo) demoP else (Ui.exporting ?: 0f)
+    val music = ad.music.isNotBlank()
+    val steps = listOfNotNull("Picture ready", "Words placed", "Adding movement", if (ad.voiceOn) "Adding the voice" else null, if (music) "Adding music" else null)
+    val msg = Ui.exportMsg
+    val doneUpTo = when {
+        Ui.demo -> 2
+        msg.contains("voice", true) || msg.contains("words", true) -> 2
+        msg.contains("music", true) -> 2
+        p > 0f -> steps.size - 1
+        else -> 2
+    }
+    DkPage {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            DkTop({ Ui.back() }, close = true)
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.width(200.dp).rainbowEdge(22.dp).clip(RoundedCornerShape(22.dp)).shimmerSweep()) {
+                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.36f, corner = 22.dp, showKind = false)
+            }
+            Spacer(Modifier.height(26.dp))
+            Text("Making your video…", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.width(230.dp)) {
+                steps.forEachIndexed { i, t ->
+                    val state = if (i < doneUpTo) 2 else if (i == doneUpTo) 1 else 0
+                    Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(22.dp).clip(CircleShape).then(
+                            when (state) { 2 -> Modifier.background(Color.White); 1 -> Modifier.border(2.dp, Color.White, CircleShape); else -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape) }),
+                            contentAlignment = Alignment.Center) {
+                            if (state == 2) Icon(androidx.compose.material.icons.Icons.Rounded.Check, null, tint = V.OnBtn, modifier = Modifier.size(14.dp))
+                            if (state == 1) androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(t, color = if (state > 0) Color.White else Color.White.copy(alpha = 0.35f), fontSize = 15.sp, fontWeight = if (state == 1) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.width(230.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.1f))) {
+                Box(Modifier.fillMaxWidth(p.coerceIn(0.03f, 1f)).height(5.dp).background(AiBrush))
+            }
+            Spacer(Modifier.weight(1f))
+            Text("About 20 seconds. Please keep the app open.", color = V.Muted, fontSize = 12.5.sp, modifier = Modifier.padding(bottom = 36.dp))
+        }
+    }
+}
+
+// ---------------- Page: Your ad is ready ----------------
+
+@Composable
+fun ReadyScreen(id: String) {
+    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    val f = Fmt.of(ad.fmt)
+    val word = when { ad.isVideo -> if (ad.fmt == "reel") "reel" else "video"; ad.isCarousel -> "carousel"; f == Fmt.FLYER -> "poster"; f == Fmt.STORY -> "status"; else -> "post" }
+    val video = Ui.readyVideo(ad)
+    DkPage {
+        Column(Modifier.fillMaxSize()) {
+            DkTop({ Ui.back() }, close = true) {
+                Text("✓ Saved in My ads", color = Color(0xFF4ADE80), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(14.dp))
+                DkTitle("Your $word is ready", size = 28)
+                Spacer(Modifier.height(16.dp))
+                val w = if (f.h > f.w * 1.4f) 0.66f else 0.84f
+                Box(Modifier.fillMaxWidth(w).shadow(30.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Pink).clip(RoundedCornerShape(22.dp))) {
+                    when {
+                        video != null && !Ui.demo -> VideoPlayer(video.path, Modifier.fillMaxWidth().aspectRatio(f.w / f.h.toFloat()))
+                        ad.isCarousel -> {
+                            val pager = rememberPagerState { ad.slideList.size }
+                            HorizontalPager(pager) { k -> AdPreview(ad.slide(k), Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = false) }
+                        }
+                        else -> AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = ad.isVideo)
+                    }
+                    if (ad.isVideo && ad.music.isNotBlank()) Text("♪ " + (TRACKS.firstOrNull { it.id == ad.music }?.name ?: "Music"), color = Color.White, fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold, modifier = Modifier.padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 9.dp, vertical = 4.dp))
+                }
+                if (ad.isCarousel) Text("Swipe to see all ${ad.slideList.size} slides", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                if (ad.why.isNotBlank()) Text("✦ " + ad.why, color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 30.dp, vertical = 12.dp))
+            }
+        }
+        DkFooter {
+            GhostButton("Edit", Modifier.weight(1f), icon = Icons.Rounded.Edit) { Ui.openEditor(ad) }
+            WhiteButton("Post it", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+        }
+    }
+}
+
+/** Plays the finished video on a loop, with sound. */
+@Composable
+fun VideoPlayer(path: String, modifier: Modifier = Modifier) {
+    AndroidView(factory = { c ->
+        android.widget.VideoView(c).apply {
+            setVideoPath(path)
+            setOnPreparedListener { mp -> mp.isLooping = true; start() }
+        }
+    }, modifier = modifier, onRelease = { it.stopPlayback() })
+}
+
+// ---------------- Page: Where will you post it? ----------------
+
+private data class Spot(val key: String, val name: String, val sub: String, val where: Where?)
+
+private fun spotsFor(ad: Ad): List<Spot> = when {
+    ad.isVideo -> listOf(Spot("status", "WhatsApp status", "video, 30 seconds max", Where.WHATSAPP), Spot("reel", "Instagram reel", "video", Where.INSTAGRAM),
+        Spot("fb", "Facebook", "video post", Where.FACEBOOK), Spot("igpost", "Instagram post", "a picture of the ad", Where.INSTAGRAM))
+    ad.isCarousel -> listOf(Spot("igpost", "Instagram post", "all slides, people swipe", Where.INSTAGRAM), Spot("fb", "Facebook", "all slides", Where.FACEBOOK),
+        Spot("status", "WhatsApp", "send the slides", Where.WHATSAPP))
+    else -> listOf(Spot("status", "WhatsApp status", "tall picture", Where.WHATSAPP), Spot("igpost", "Instagram post", "feed picture", Where.INSTAGRAM),
+        Spot("story", "Instagram story", "tall picture", Where.INSTAGRAM), Spot("fb", "Facebook", "feed picture", Where.FACEBOOK))
+}
+
+@Composable
+fun PostScreen(id: String) {
+    val ctx = LocalContext.current
+    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    val spots = remember(id, ad.fmt) { spotsFor(ad) }
+    var picked by remember { mutableStateOf(spots.take(2).map { it.key }.toSet()) }
+    var caption by remember { mutableStateOf(ad.caption) }
+    var showCaption by remember { mutableStateOf(false) }
+    val queue = remember { mutableStateListOf<String>() }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME && queue.isNotEmpty()) postOne(ctx, Store.ad(id) ?: ad, queue.removeAt(0)) }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    DkPage {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            DkTop({ Ui.back() })
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+                Spacer(Modifier.height(18.dp))
+                DkTitle("Where will you\npost it?", "Pick all you want. We open each app for you.")
+                Spacer(Modifier.height(18.dp))
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    spots.forEachIndexed { i, sp ->
+                        val on = sp.key in picked
+                        ChoiceRow(sp.name, sp.sub, selected = on, modifier = Modifier.enterUp(i), lead = { if (sp.where != null) PlaceIcon(sp.where, 46.dp) }) {
+                            picked = if (on) picked - sp.key else picked + sp.key; Sfx.pop(i)
+                        }
+                    }
+                    ChoiceRow("Save to phone", "keep a copy in your gallery", modifier = Modifier.enterUp(spots.size), lead = { IconBox(Icons.Rounded.Download) }) { Ui.save(ctx, Store.ad(id) ?: ad) }
+                    ChoiceRow("Post later", "we remind you at the time you pick", modifier = Modifier.enterUp(spots.size + 1), lead = { IconBox(Icons.Rounded.Schedule) }) {
+                        if (caption != ad.caption) Store.keep(ad.copy(caption = caption)); Ui.sheet = Sheet.Schedule
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Caption sent with your ad", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(if (showCaption) "Hide" else "Show", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { showCaption = !showCaption }.padding(6.dp))
+                    Row(Modifier.press {
+                        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("caption", caption)); Ui.toast("Caption copied")
+                    }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.ContentCopy, null, tint = V.Lilac, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
+                        Text("Copy", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                AnimatedVisibility(showCaption, enter = fadeIn(), exit = fadeOut()) {
+                    BasicTextField(caption, { caption = it.take(900) }, textStyle = TextStyle(color = Color.White, fontSize = 13.5.sp, lineHeight = 19.sp, fontFamily = Jakarta),
+                        cursorBrush = SolidColor(V.Pink), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.05f)).padding(14.dp))
+                }
+            }
+        }
+        DkFooter {
+            val n = picked.size
+            WhiteButton(if (n == 0) "Pick a place" else if (n == 1) "Post now" else "Post to $n places", Modifier.weight(1f), enabled = n > 0) {
+                val a = (Store.ad(id) ?: ad).copy(caption = caption)
+                Store.keep(a)
+                val order = spots.map { it.key }.filter { it in picked }
+                queue.clear(); queue.addAll(order.drop(1))
+                postOne(ctx, a, order.first())
+            }
+        }
+    }
+}
+
+/** Opens one app with the ad in the right size for it. Videos keep their size so the video is only made once. */
+private fun postOne(ctx: Context, ad: Ad, key: String) {
+    val a = when {
+        ad.isVideo && key == "igpost" -> ad.copy(fmt = "post")
+        ad.isVideo || ad.isCarousel -> ad
+        key == "status" || key == "story" -> ad.copy(fmt = "story")
+        else -> ad.copy(fmt = "post")
+    }
+    when (key) {
+        "status" -> Ui.share(ctx, a, whatsApp = true)
+        "reel", "igpost", "story" -> Ui.share(ctx, a, whatsApp = false, instagram = true)
+        "fb" -> Ui.share(ctx, a, whatsApp = false, facebook = true)
+    }
+}

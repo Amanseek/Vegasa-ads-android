@@ -153,8 +153,8 @@ fun lineIcon(key: String): androidx.compose.ui.graphics.vector.ImageVector = wit
     }
 }
 
-private val TINTS = listOf(Color(0xFFFDEEF5) to Color(0xFFD6246E), Color(0xFFF3EFFF) to Color(0xFF6A4CF0), Color(0xFFEEF3FF) to Color(0xFF3A6EE8),
-    Color(0xFFE7F9EE) to Color(0xFF1E9E57), Color(0xFFFFF4E5) to Color(0xFFD97A00))
+private val TINTS = listOf(Color(0xFF331A28) to Color(0xFFFF7AB0), Color(0xFF241D3D) to Color(0xFFB9A6FF), Color(0xFF16213A) to Color(0xFF7FA6FF),
+    Color(0xFF14291E) to Color(0xFF4ADE80), Color(0xFF2E2414) to Color(0xFFFFB547))
 
 /** Glossy 3D icons (3dicons by Vijay Verma, CC0, the pink-purple "gradient" style) for the keys we have them for. */
 fun icon3d(key: String): Int? = when (key) {
@@ -267,9 +267,9 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, icon: String? = null
     Box(
         modifier
             .height(50.dp)
-            .shadow(6.dp, RoundedCornerShape(16.dp), ambientColor = V.Purple.copy(alpha = 0.3f), spotColor = V.Purple.copy(alpha = 0.3f))
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
@@ -291,7 +291,7 @@ fun AdPreview(ad: Ad, modifier: Modifier = Modifier, scale: Float = 0.4f, corner
     }
     Box(modifier.aspectRatio(f.w / f.h.toFloat()).clip(RoundedCornerShape(corner)).background(Brush.linearGradient(listOf(V.Pink.copy(alpha = 0.35f), V.Purple.copy(alpha = 0.35f))))) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        if (showKind && ad.fmt == "video") {
+        if (showKind && ad.isVideo) {
             Box(
                 Modifier.align(androidx.compose.ui.BiasAlignment(0f, -0.22f)).fillMaxWidth(0.2f).aspectRatio(1f)
                     .clip(CircleShape).background(Color.Black.copy(alpha = 0.28f))
@@ -306,7 +306,7 @@ fun AdPreview(ad: Ad, modifier: Modifier = Modifier, scale: Float = 0.4f, corner
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = Type.h2, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, color = V.Pink, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.press(onClick = onAction).padding(6.dp))
+        if (action != null) Text(action, color = V.Lilac, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.press(onClick = onAction).padding(6.dp))
     }
 }
 
@@ -315,10 +315,10 @@ fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (on) V.Ink else Color(0xFFF6F5F9))
+            .background(if (on) Color.White else Color.White.copy(alpha = 0.07f))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
-    ) { Text(text, color = if (on) Color.White else Color(0xFF3C3850), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    ) { Text(text, color = if (on) V.OnBtn else Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
 
 /** Rounded white card. */
@@ -326,9 +326,9 @@ fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
 fun Card(modifier: Modifier = Modifier, pad: Dp = 16.dp, content: @Composable () -> Unit) {
     Box(
         modifier
-            .shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple.copy(alpha = 0.25f), spotColor = V.Purple.copy(alpha = 0.25f))
             .clip(RoundedCornerShape(22.dp))
-            .background(Color.White)
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
             .padding(pad),
     ) { content() }
 }
@@ -339,7 +339,7 @@ fun ToggleRow(icon: String, title: String, sub: String, on: Boolean, onChange: (
         IconTile(icon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) { Text(title, style = Type.h3); Text(sub, style = Type.small) }
-        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = V.Pink, checkedThumbColor = Color.White))
+        DkToggle(on, onChange)
     }
 }
 
@@ -355,7 +355,7 @@ fun LinkRow(icon: String, title: String, sub: String? = null, onClick: () -> Uni
             Text(title, style = Type.h3)
             if (sub != null) Text(sub, style = Type.small)
         }
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -428,7 +428,7 @@ fun LightStatusBar() {
     androidx.compose.runtime.DisposableEffect(Unit) {
         val win = (view.context as? android.app.Activity)?.window
         val c = win?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        c?.isAppearanceLightStatusBars = true
-        onDispose { c?.isAppearanceLightStatusBars = false }
+        c?.isAppearanceLightStatusBars = false   // the app is dark now: light icons everywhere
+        onDispose { }
     }
 }

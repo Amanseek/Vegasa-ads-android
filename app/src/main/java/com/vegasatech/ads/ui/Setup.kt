@@ -212,7 +212,7 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
                     TwoToneTitle("Tell us about", what, 28)
                     Spacer(Modifier.height(8.dp))
                     Text(if (typing) "Type or speak. AI picks out what matters." else "Just talk, like you'd tell a friend. Any language.",
-                        color = Color(0xFF666677), fontSize = 14.sp)
+                        color = Color(0xFFB4AFC4), fontSize = 14.sp)
                     if (!typing || LiveListener.listening) {
                         Spacer(Modifier.height(12.dp))
                         MicOrb(listening = LiveListener.listening, level = LiveListener.level) {
@@ -230,7 +230,7 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
                         Box(
                             Modifier.fillMaxWidth().heightIn(min = 120.dp)
                                 .shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple, spotColor = V.Purple)
-                                .clip(RoundedCornerShape(18.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(18.dp)).background(V.Card).border(2.dp, AiBrush, RoundedCornerShape(18.dp))
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                         ) {
                             if (heard.text.isEmpty()) Text("Shop name, what you sell, and your town…", color = V.Muted, fontSize = 16.sp)
@@ -267,15 +267,15 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
                         }
                     } else {
                         Spacer(Modifier.height(18.dp))
-                        Text("YOU COULD SAY", color = Color(0xFF9A96A8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
+                        Text("YOU COULD SAY", color = Color(0xFF9590A8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
                         Spacer(Modifier.height(8.dp))
                         examples.forEach { e ->
-                            Text(e, color = Color(0xFF444455), fontSize = 13.5.sp, lineHeight = 19.sp,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFF7F6FA))
-                                    .border(1.dp, Color(0xFFEEECF4), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
+                            Text(e, color = Color(0xFFDCD8E6), fontSize = 13.5.sp, lineHeight = 19.sp,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1824))
+                                    .border(1.dp, Color(0xFF1B1824), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp))
                         }
                     }
-                    msg?.let { Text(it, color = Color(0xFFB3261E), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
+                    msg?.let { Text(it, color = Color(0xFFFF6B6B), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
                     Spacer(Modifier.height(16.dp))
                 }
                 if (!typing) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -309,7 +309,7 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
 private class Highlight(val hits: List<Words.Hit>) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val spans = hits.filter { it.end <= text.length }.map {
-            AnnotatedString.Range(SpanStyle(color = Color(0xFF4B36C9), background = Color(0x247B5CFF)), it.start, it.end)
+            AnnotatedString.Range(SpanStyle(color = Color(0xFFC9B8FF), background = Color(0x247B5CFF)), it.start, it.end)
         }
         return TransformedText(AnnotatedString(text.text, spans), OffsetMapping.Identity)
     }
@@ -319,11 +319,11 @@ private class Highlight(val hits: List<Words.Hit>) : VisualTransformation {
 private fun Chip(label: String, ai: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)?) {
     Row(
         modifier.clip(RoundedCornerShape(20.dp))
-            .then(if (ai) Modifier.background(AiBrush) else Modifier.background(Color(0xFFF4F1FF)).border(1.dp, Color(0xFFE3DCFF), RoundedCornerShape(20.dp)))
+            .then(if (ai) Modifier.background(AiBrush) else Modifier.background(Color(0xFF241D3D)).border(1.dp, Color(0xFF2E2550), RoundedCornerShape(20.dp)))
             .padding(start = 11.dp, end = if (onRemove != null) 6.dp else 11.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = if (ai) Color.White else Color(0xFF4B36C9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (ai) Color.White else Color(0xFFC9B8FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         if (onRemove != null) {
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.Close, "Remove", tint = if (ai) Color.White.copy(alpha = 0.8f) else Color(0xFFA99DE6),
@@ -334,7 +334,7 @@ private fun Chip(label: String, ai: Boolean, modifier: Modifier = Modifier, onRe
 
 @Composable
 private fun AltButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.height(50.dp).shadow(2.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(Color.White)
+    Row(modifier.height(50.dp).shadow(2.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(V.Card)
         .border(1.dp, V.Border, RoundedCornerShape(15.dp)).press(onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = V.Ink, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp))
         Text(label, color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -363,7 +363,7 @@ private fun MicOrb(listening: Boolean, level: Float, onClick: () -> Unit) {
             if (listening) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(0.35f, 0.7f, 1f, 0.6f, 0.85f, 0.45f).forEachIndexed { i, f ->
                     val wob = 0.55f + 0.45f * sin((pulse * 6.283f * 2) + i).toFloat()
-                    Box(Modifier.width(5.dp).height((10 + 34 * f * (0.35f + level) * wob).coerceIn(8f, 44f).dp).clip(RoundedCornerShape(3.dp)).background(Color.White))
+                    Box(Modifier.width(5.dp).height((10 + 34 * f * (0.35f + level) * wob).coerceIn(8f, 44f).dp).clip(RoundedCornerShape(3.dp)).background(V.Card))
                 }
             } else Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(44.dp))
         }
@@ -435,7 +435,7 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                 if (stage < 2) {
                     TwoToneTitle("Getting to know", name.ifBlank { heard.chips.firstOrNull { it.startsWith("🏪") }?.substringAfter(" ") ?: "you" }, 28)
                     Spacer(Modifier.height(8.dp))
-                    Text("AI is reading what you said and checking Google.", color = Color(0xFF666677), fontSize = 14.sp)
+                    Text("AI is reading what you said and checking Google.", color = Color(0xFFB4AFC4), fontSize = 14.sp)
                     Spacer(Modifier.height(18.dp))
                     Shimmer()
                     Spacer(Modifier.height(20.dp))
@@ -446,13 +446,13 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                     TwoToneTitle("Here's your", if (kind == "party") "event card" else "business card", 28)
                     Spacer(Modifier.height(8.dp))
                     Text(if (failed) "Couldn't reach the AI just now, so please check these yourself." else "AI filled it in. Tap anything to change it.",
-                        color = Color(0xFF666677), fontSize = 14.sp)
+                        color = Color(0xFFB4AFC4), fontSize = 14.sp)
                     Spacer(Modifier.height(18.dp))
                     // The card
                     Box {
                         Column(
                             Modifier.fillMaxWidth().shadow(18.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple)
-                                .clip(RoundedCornerShape(22.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(16.dp),
+                                .clip(RoundedCornerShape(22.dp)).background(V.Card).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(16.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.press(scaleTo = 0.99f) { editing = "name" }) {
                                 Box(Modifier.size(56.dp).shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
@@ -462,7 +462,7 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(name.ifBlank { "Add your name" }, color = V.Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                    Text(listOf(type, city).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Tap to add what you do" }, color = Color(0xFF666677), fontSize = 12.5.sp)
+                                    Text(listOf(type, city).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Tap to add what you do" }, color = Color(0xFFB4AFC4), fontSize = 12.5.sp)
                                 }
                             }
                             biz?.takeIf { it.rating.isNotBlank() }?.let { b ->
@@ -471,18 +471,18 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                                     repeat(5) { Icon(Icons.Rounded.Star, null, tint = Color(0xFFF5A400), modifier = Modifier.size(16.dp)) }
                                     Spacer(Modifier.width(6.dp))
                                     Text(b.rating, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                                    if (b.reviews > 0) Text("  ·  ${b.reviews} Google reviews", color = Color(0xFF888899), fontSize = 12.5.sp)
+                                    if (b.reviews > 0) Text("  ·  ${b.reviews} Google reviews", color = Color(0xFF9590A8), fontSize = 12.5.sp)
                                 }
                             }
                             if (kind != "party") {
                                 Spacer(Modifier.height(14.dp))
-                                Text("WHAT YOU SELL", color = Color(0xFF9A96A8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+                                Text("WHAT YOU SELL", color = Color(0xFF9590A8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
                                 Spacer(Modifier.height(8.dp))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     sells.forEach { x -> Chip(x, ai = false) { sells.remove(x) } }
                                     aiSells.forEach { x -> Chip("✦ $x", ai = true) { aiSells.remove(x) } }
-                                    Text("+ Add", color = Color(0xFF888899), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFCCCCCC), RoundedCornerShape(20.dp))
+                                    Text("+ Add", color = Color(0xFF9590A8), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, Color(0xFF6E6A7E), RoundedCornerShape(20.dp))
                                             .press { editing = "sell" }.padding(horizontal = 12.dp, vertical = 7.dp))
                                 }
                             }
@@ -491,17 +491,17 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                             modifier = Modifier.align(Alignment.TopEnd).offset(x = (-14).dp, y = (-10).dp).clip(RoundedCornerShape(10.dp)).background(AiBrush).padding(horizontal = 9.dp, vertical = 4.dp))
                     }
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).border(1.dp, Color(0xFFECEAF2), RoundedCornerShape(18.dp))) {
-                        InfoRow(Icons.Rounded.Phone, Color(0xFFE7F9EE), Color(0xFF1E9E57), "WhatsApp for orders", phone.ifBlank { "+ Add your number" }, phone.isBlank()) { editing = "phone" }
-                        InfoRow(Icons.Rounded.PhotoCamera, Color(0xFFFDEEF5), Color(0xFFD6246E), "Instagram", insta.ifBlank { "+ Add your handle" }, insta.isBlank()) { editing = "insta" }
-                        InfoRow(Icons.Rounded.Place, Color(0xFFEEF3FF), Color(0xFF3A6EE8), "Address", listOf(area, city).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "+ Add your town" },
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(V.Card).border(1.dp, Color(0xFF2A2633), RoundedCornerShape(18.dp))) {
+                        InfoRow(Icons.Rounded.Phone, Color(0xFF14291E), Color(0xFF4ADE80), "WhatsApp for orders", phone.ifBlank { "+ Add your number" }, phone.isBlank()) { editing = "phone" }
+                        InfoRow(Icons.Rounded.PhotoCamera, Color(0xFF331A28), Color(0xFFFF7AB0), "Instagram", insta.ifBlank { "+ Add your handle" }, insta.isBlank()) { editing = "insta" }
+                        InfoRow(Icons.Rounded.Place, Color(0xFF16213A), Color(0xFF7FA6FF), "Address", listOf(area, city).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "+ Add your town" },
                             area.isBlank() && city.isBlank(), last = true) { editing = "area" }
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Your photos", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Ads look best with your own", color = Color(0xFF888899), fontSize = 11.5.sp)
+                            Text("Ads look best with your own", color = Color(0xFF9590A8), fontSize = 11.5.sp)
                         }
                         Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(AiBrush).press { Ui.takePhoto { photos.add(it) } }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.PhotoCamera, "Take a photo", tint = Color.White)
@@ -514,8 +514,8 @@ fun BizCardStep(heard: Heard, onBack: () -> Unit, onDone: () -> Unit) {
                             }
                         }
                         Spacer(Modifier.width(7.dp))
-                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFFCCCCCC), RoundedCornerShape(12.dp)).press { Ui.pickPhoto { photos.add(it) } },
-                            contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Photo, "From gallery", tint = Color(0xFF888899)) }
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFF6E6A7E), RoundedCornerShape(12.dp)).press { Ui.pickPhoto { photos.add(it) } },
+                            contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Photo, "From gallery", tint = Color(0xFF9590A8)) }
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -577,12 +577,12 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, bg: C
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp)) }
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Text(label, color = Color(0xFF888899), fontSize = 11.sp)
+            Text(label, color = Color(0xFF9590A8), fontSize = 11.sp)
             Text(value, color = if (add) V.Purple else V.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFFBBBBBB))
+        Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFF6E6A7E))
     }
-    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF2F0F6)))
+    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1B1824)))
 }
 
 @Composable
@@ -590,14 +590,14 @@ private fun StepLine(state: Int, text: String) {   // 0 waiting, 1 working, 2 do
     Row(Modifier.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             when (state) {
-                2 -> Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF1E9E57)), contentAlignment = Alignment.Center) {
+                2 -> Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF4ADE80)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(15.dp)) }
-                1 -> CircularProgressIndicator(Modifier.size(22.dp), color = V.Purple, strokeWidth = 3.dp, trackColor = Color(0xFFE3DCFF))
+                1 -> CircularProgressIndicator(Modifier.size(22.dp), color = V.Purple, strokeWidth = 3.dp, trackColor = Color(0xFF2E2550))
                 else -> Box(Modifier.size(22.dp).clip(CircleShape).border(2.dp, Color(0xFFE3E0EA), CircleShape))
             }
         }
         Spacer(Modifier.width(12.dp))
-        Text(text, color = if (state == 0) Color(0xFFAAAAAA) else V.Ink, fontSize = 14.5.sp, fontWeight = if (state == 1) FontWeight.ExtraBold else FontWeight.SemiBold)
+        Text(text, color = if (state == 0) Color(0xFF6E6A7E) else V.Ink, fontSize = 14.5.sp, fontWeight = if (state == 1) FontWeight.ExtraBold else FontWeight.SemiBold)
     }
 }
 
@@ -605,8 +605,8 @@ private fun StepLine(state: Int, text: String) {   // 0 waiting, 1 working, 2 do
 private fun Shimmer() {
     val t = rememberInfiniteTransition(label = "sh")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
-    val br = Brush.linearGradient(listOf(Color(0xFFF1EFF6), Color(0xFFE6E1F5), Color(0xFFF1EFF6)), start = Offset(x * 600f, 0f), end = Offset(x * 600f + 400f, 0f))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(16.dp)) {
+    val br = Brush.linearGradient(listOf(Color(0xFF1B1824), Color(0xFFE6E1F5), Color(0xFF1B1824)), start = Offset(x * 600f, 0f), end = Offset(x * 600f + 400f, 0f))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(V.Card).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(br))
             Spacer(Modifier.width(12.dp))

@@ -25,6 +25,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -136,6 +137,12 @@ fun Root() {
                             is Route.Make -> MakeScreen(r.text, r.forAd)
                             is Route.Ready -> ReadyScreen(r.id)
                             is Route.Post -> PostScreen(r.id)
+                            Route.Create -> CreateScreen()
+                            Route.Pick -> PickScreen()
+                            is Route.Music -> MusicScreen(r.id)
+                            is Route.Making -> MakingScreen(r.id)
+                            Route.Business -> BusinessScreen()
+                            Route.EditBusiness -> BrandScreen()
                             null -> {}
                         }
                     }
@@ -160,7 +167,7 @@ private fun BottomBar(modifier: Modifier) {
     Box(modifier.navigationBarsPadding().padding(bottom = 14.dp)) {
         Row(
             Modifier.height(66.dp).shadow(24.dp, RoundedCornerShape(33.dp), ambientColor = V.Purple, spotColor = V.Purple)
-                .clip(RoundedCornerShape(33.dp)).background(Color(0xFF15111F)).padding(horizontal = 10.dp),
+                .clip(RoundedCornerShape(33.dp)).background(Color(0xFF1C1826)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(33.dp)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BarItem(Icons.Rounded.Home, "Home", Ui.tab == 0) { Ui.tab = 0 }
@@ -287,7 +294,8 @@ private fun Modifier.heightCap(): Modifier = this.then(Modifier.widthIn(max = 30
 @Composable
 private fun ExportOverlay() {
     val p = Ui.exporting
-    AnimatedVisibility(p != null, enter = fadeIn(), exit = fadeOut()) {
+    // The "Making your video" page shows its own progress
+    AnimatedVisibility(p != null && Ui.route !is Route.Making, enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxSize().background(Color(0xCC120E24)).clickable(remember { MutableInteractionSource() }, null) {}, contentAlignment = Alignment.Center) {
             Card(Modifier.fillMaxWidth(0.8f)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -314,7 +322,7 @@ private fun ToastHost(modifier: Modifier) {
         if (msg != null) last = msg
         Box(
             Modifier.padding(horizontal = 24.dp).shadow(16.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
-                .background(V.Ink).padding(horizontal = 18.dp, vertical = 12.dp),
+                .background(Color(0xFF26222F)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
         ) { Text(last, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
     }
 }

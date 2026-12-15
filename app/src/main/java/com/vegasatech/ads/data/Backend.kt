@@ -145,6 +145,31 @@ object Backend {
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI didn't come up with ideas this time. Please try again.") }
     }
 
+    /** Create: what the AI understood from what they typed, and 3 different ads (a photo, big words, a scene). */
+    data class Made(val understood: String, val subject: String, val ads: List<MadeAd>)
+    data class MadeAd(val look: String, val picture: String, val big: String, val small: String, val cta: String, val badge: String,
+                      val why: String, val slides: List<String>, val music: String, val season: String, val caption: String, val hashtags: List<String>)
+    fun make3(brand: Brand, want: String, fmt: String, lang: String): Made {
+        val body = JSONObject().put("want", want.take(400)).put("fmt", fmt).put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+        val o = JSONObject(String(postJson("/ads/make3", body, 60)))
+        val arr = o.optJSONArray("ads") ?: throw Problem("The AI couldn't make ads this time. Please try again.")
+        val ads = (0 until arr.length()).map { arr.getJSONObject(it) }.map { x ->
+            MadeAd(x.optString("look"), x.optString("picture"), x.optString("big"), x.optString("small"), x.optString("cta"), x.optString("badge"),
+                x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
+                x.optString("caption"), x.optJSONArray("hashtags").strings())
+        }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }
+        return Made(o.optString("understood", "Your ad"), o.optString("subject"), ads)
+    }
+
+    /** One made ad as an ad in the app ([fmt] is the app's size key). */
+    fun toAd(m: MadeAd, fmt: String, pal: Int, phone: String): Ad = Ad(
+        title = m.big.take(60), sub = m.small.take(60), badge = m.badge.take(14).uppercase(), pal = pal, fmt = fmt,
+        caption = (m.caption + if (m.hashtags.isNotEmpty()) "\n\n" + m.hashtags.joinToString(" ") { "#$it" } else "").take(900),
+        music = m.music.ifBlank { "upbeat" }, mood = m.picture, season = m.season, cta = m.cta.take(30),
+        tpl = "big", tpls = if (m.look == "bold") "big|minimal|split" else "big|split|newarrival",
+        why = m.why.take(140), slides = m.slides.take(5).joinToString("|") { it.replace("|", "/") }, voiceOn = false,
+    )
+
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
 
     /** Turns an AI idea into an ad. */

@@ -58,14 +58,16 @@ fun BrandScreen() {
     val s = Store.state
     val ctx = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
-        item { PageHero("store", tr("kitH"), tr("kitS")) { BizCard() } }
+    DkPage {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
+        item { DkTop({ Ui.back() }) }
+        item { Spacer(Modifier.height(16.dp)); DkTitle("Your business", "AI uses this on every ad."); Spacer(Modifier.height(10.dp)) }
 
         // Logo + colours
         item {
             Section(tr("yourLogo"), tr("logoHint")) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(78.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFF6F5F9))
+                    Box(Modifier.size(78.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF1B1824))
                         .press {
                             Ui.pickPhoto { path ->
                                 Ui.scope.launch {
@@ -123,43 +125,14 @@ fun BrandScreen() {
         // Language
         item { Section(tr("language"), tr("langS")) { LangGrid() } }
 
-        // Plan
-        item {
-            Section(tr("planH"), tr("planS")) {
-                val plan = when (s.plan) { "pro" -> "Pro"; "business" -> "Business"; else -> "Free" }
-                LinkRow(if (s.plan == "free") "sprout" else "gem", "$plan plan", "See Pro and Business") { Ui.go(Route.Plans) }
-            }
-        }
-
-        // Reminders
-        item {
-            Section(tr("notifH"), tr("notifS")) {
-                ToggleRow("sun", tr("dailyN"), "Every morning at about 9", s.daily) { on ->
-                    if (on) Ui.askNotify { ok ->
-                        if (ok) { Store.update { it.copy(daily = true) }; Reminders.syncDaily(ctx) } else Ui.toast("Allow notifications to get reminders")
-                    } else { Store.update { it.copy(daily = false) }; Reminders.syncDaily(ctx) }
-                }
-                ToggleRow("bell", tr("festN"), "7 days, 3 days and on the day", s.fest) { on ->
-                    if (on) Ui.askNotify { ok ->
-                        if (ok) { Store.update { it.copy(fest = true) }; Reminders.syncDaily(ctx) } else Ui.toast("Allow notifications to get reminders")
-                    } else { Store.update { it.copy(fest = false) }; Reminders.syncDaily(ctx) }
-                }
-            }
-        }
-
         // Help and app info
         item {
-            Section("Help and support", "We're here for you") {
-                LinkRow("bulb", "Help center", "Answers to common questions") { Ui.go(Route.Help) }
-                LinkRow("phone", "Contact support", "Email or report a problem") { Ui.go(Route.Support) }
-                LinkRow("memo", "Privacy policy", "How your data is kept") { Ui.go(Route.Privacy) }
-                LinkRow("check", "Terms of use", null) { Ui.go(Route.Terms) }
-                LinkRow("globe", "About Vegasa Ads", "Version and licences") { Ui.go(Route.About) }
-                Spacer(Modifier.height(6.dp))
-                Text("Clear my data", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 15.sp,
+            Section("Your data", "Everything is kept on this phone") {
+                Text("Clear my data", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold, fontSize = 15.sp,
                     modifier = Modifier.press { confirmClear = true }.padding(vertical = 10.dp))
             }
         }
+    }
     }
     if (confirmClear) {
         AlertDialog(
@@ -171,7 +144,7 @@ fun BrandScreen() {
                     confirmClear = false
                     Reminders.cancelAll(ctx); Store.clearAll(ctx); Ui.stack.clear(); Ui.tab = 0
                     Ui.toast("All your data was removed")
-                }) { Text("Delete everything", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold) }
+                }) { Text("Delete everything", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel", color = V.Ink2) } },
         )
@@ -184,22 +157,23 @@ private fun BizCard() {
     val s = Store.state
     Row(
         Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple)
-            .clip(RoundedCornerShape(22.dp)).background(Color.White).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(14.dp),
+            .clip(RoundedCornerShape(22.dp)).background(V.Card).border(2.dp, AiBrush, RoundedCornerShape(22.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(56) {}
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(s.brand.name.ifBlank { "Your business" }, color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOf(s.brand.type, s.brand.city).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("bizType") }, color = Color(0xFF777777), fontSize = 12.5.sp, maxLines = 1)
-            if (s.brand.rating.isNotBlank()) Text("★ ${s.brand.rating} on Google", color = Color(0xFF1E9E57), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
+            Text(listOf(s.brand.type, s.brand.city).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("bizType") }, color = Color(0xFFB4AFC4), fontSize = 12.5.sp, maxLines = 1)
+            if (s.brand.rating.isNotBlank()) Text("★ ${s.brand.rating} on Google", color = Color(0xFF4ADE80), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
 
 @Composable
 fun Section(title: String, sub: String?, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.04f))
+        .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp)).padding(16.dp)) {
         Column {
             Text(title, style = Type.h2)
             if (sub != null) Text(sub, style = Type.small)
@@ -216,7 +190,7 @@ private fun Field(icon: String, label: String, value: String, kb: KeyboardType =
         leadingIcon = { Icon3D(icon, 30.dp) },
         keyboardOptions = KeyboardOptions(keyboardType = kb),
         shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = V.Ink, unfocusedBorderColor = Color(0xFFECEAF2), focusedLabelColor = V.Ink),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color(0xFF2A2633), focusedLabelColor = Color.White, unfocusedLabelColor = V.Muted, focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = V.Pink),
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
     )
 }

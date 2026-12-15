@@ -41,7 +41,7 @@ sleep 11
 recdone wordpick
 shot onboarding3 9
 shot onboarding4 40
-for s in onboarding onboarding2 home home-plan story create create-video create-fest make make-pick ready post myads myads-empty ideas brand editor editor-post editor-photo editor-text editor-more editor-sound type voice snap help support about plans festivals lang-hi privacy terms; do
+for s in onboarding onboarding2 home create create-empty pick pick-carousel music making ready ready-carousel post myads myads-empty business brand editor editor-post editor-photo editor-text editor-more editor-sound make-pick story voice snap help support about plans festivals lang-hi privacy terms; do
   shot $s 6
 done
 # every ad design, on the ad screen

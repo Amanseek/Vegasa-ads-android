@@ -13,7 +13,9 @@ enum class Fmt(val key: String, val w: Int, val h: Int, val icon: String) {
     POST("post", 1080, 1350, "post"),      // 4:5 Instagram / Facebook feed
     SQUARE("square", 1080, 1080, "post"),  // 1:1 any feed, WhatsApp DP
     STORY("story", 1080, 1920, "story"),   // 9:16 WhatsApp Status / Stories
-    FLYER("flyer", 1240, 1754, "flyer");   // A-paper ratio (1:1.414) for printing
+    FLYER("flyer", 1240, 1754, "flyer"),   // A-paper ratio (1:1.414) for printing
+    REEL("reel", 1080, 1920, "video"),     // 9:16 Instagram Reel: a longer video (15 seconds)
+    CAROUSEL("carousel", 1080, 1350, "post"); // 4:5 slides people swipe (one picture per slide)
 
     val sizeLabel: String get() = when (this) {
         VIDEO -> "9:16 · 1080×1920"
@@ -21,6 +23,13 @@ enum class Fmt(val key: String, val w: Int, val h: Int, val icon: String) {
         SQUARE -> "1:1 · 1080×1080"
         STORY -> "9:16 · 1080×1920"
         FLYER -> "A4/A5 · 1240×1754"
+        REEL -> "9:16 · 1080×1920"
+        CAROUSEL -> "4:5 · 1080×1350 · slides"
+    }
+
+    /** The name people see. */
+    val label: String get() = when (this) {
+        VIDEO -> "Video ad"; REEL -> "Reel"; CAROUSEL -> "Carousel"; POST -> "Photo post"; SQUARE -> "Square post"; STORY -> "Status or story"; FLYER -> "Poster to print"
     }
 
     companion object {
@@ -58,7 +67,19 @@ data class Ad(
     val quote: String = "",         // a customer's line for the review design
     val accent: String = "",        // one small word above the big line (e.g. Celebrate)
     val why: String = "",           // the AI's reason for this ad, in plain words (shown on "Your ad, ready")
+    val slides: String = "",        // carousel: the line on each slide, "|"-separated (empty = one picture)
 ) {
+    val slideList: List<String> get() = slides.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+    /** Moving ads (video and reel) are shared as an MP4 with music. */
+    val isVideo: Boolean get() = fmt == "video" || fmt == "reel"
+    val isCarousel: Boolean get() = fmt == "carousel" && slideList.size > 1
+    /** Slide [i] of a carousel: the same design with that slide's line (the first keeps the small line, the last the button words). */
+    fun slide(i: Int): Ad {
+        val l = slideList
+        if (l.size < 2) return this
+        val k = i.coerceIn(0, l.lastIndex)
+        return copy(title = l[k], sub = if (k == 0) sub else if (k == l.lastIndex) cta.ifBlank { sub } else "", badge = if (k == 0) badge else "${k + 1}/${l.size}")
+    }
     val pointList: List<String> get() = points.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("title", title).put("sub", sub).put("badge", badge)
@@ -67,7 +88,7 @@ data class Ad(
         .put("schedAt", schedAt).put("schedWhere", schedWhere)
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
-        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why)
+        .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -81,7 +102,7 @@ data class Ad(
             voiceOn = o.optBoolean("voiceOn", true), voiceWho = o.optString("voiceWho", "woman"),
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
-            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"),
+            quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"),
         )
     }
 }

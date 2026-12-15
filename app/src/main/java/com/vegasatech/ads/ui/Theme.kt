@@ -2,7 +2,7 @@ package com.vegasatech.ads.ui
 
 import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -24,16 +24,22 @@ object V {
     val Magenta = Color(0xFFC026D3)
     val Purple = Color(0xFF7B5CFF)
     val Deep = Color(0xFF6D28D9)
-    val Ink = Color(0xFF1B1530)
-    val Ink2 = Color(0xFF5B5675)
-    val Muted = Color(0xFF8F8AA8)
-    val Bg = Color(0xFFFBF7FF)
-    val Card = Color.White
-    val Line = Color(0xFFEDE7F6)
+    // Dark and premium: near-black page, soft lifted cards, white words.
+    val Ink = Color.White                 // main words
+    val Ink2 = Color(0xFFCFCADB)          // second line of words
+    val Muted = Color(0xFF948FA6)         // small hints
+    val Bg = Color(0xFF0B0A10)            // the page
+    val Card = Color(0xFF17141F)          // cards and sheets
+    val Line = Color(0xFF2A2633)
+    val Btn = Color.White                 // the main button (white on dark)
+    val OnBtn = Color(0xFF0B0A10)         // words on the main button
+    val Glass = Color.White.copy(alpha = 0.07f)      // soft tiles, rows, icon boxes
+    val GlassLine = Color.White.copy(alpha = 0.10f)
+    val Lilac = Color(0xFFC9B8FF)         // AI hints, links
     val Gold = Color(0xFFFFD54F)
     val Green = Color(0xFF25D366)
-    val Surface2 = Color(0xFFF8F9FA)
-    val Border = Color(0xFFE5E7EB)
+    val Surface2 = Color(0xFF1B1824)
+    val Border = Color(0xFF2E2A38)
 
     /** Accent pair: the brand colours from the logo when set, else Vegasa pink/purple. */
     fun accent(): Pair<Color, Color> {
@@ -92,9 +98,11 @@ fun VegasaTheme(content: @Composable () -> Unit) {
         val am = ctx.getSystemService(android.app.ActivityManager::class.java)
         Motion(calm = scale == 0f, lite = am?.isLowRamDevice == true || Runtime.getRuntime().availableProcessors() <= 4)
     }
-    val scheme = lightColorScheme(
+    val scheme = darkColorScheme(
         primary = V.accent().first, secondary = V.accent().second, background = V.Bg,
-        surface = V.Card, onPrimary = Color.White, onSurface = V.Ink,
+        surface = V.Card, onPrimary = Color.White, onSurface = V.Ink, onBackground = V.Ink,
+        surfaceVariant = V.Surface2, onSurfaceVariant = V.Ink2, outline = V.Border,
+        surfaceContainerHigh = V.Card, surfaceContainerHighest = V.Card, surfaceContainer = V.Card,
     )
     CompositionLocalProvider(LocalMotion provides motion) {
         MaterialTheme(colorScheme = scheme, typography = appTypography(), content = content)

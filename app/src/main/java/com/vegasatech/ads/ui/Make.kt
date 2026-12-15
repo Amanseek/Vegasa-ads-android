@@ -178,13 +178,13 @@ fun MakeScreen(text: String, forAd: String? = null) {
                         Text("Edit", color = V.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.press { Ui.createText = text; Ui.createPick = when (Ui.nextFmt) { "video" -> "video"; "story" -> "status"; else -> "post" }; Ui.back(); Ui.sheet = Sheet.Type })
                     }
-                    if (forAd == null && text.isNotBlank()) Text(said(text), color = Color(0xFF3C3850), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                    if (forAd == null && text.isNotBlank()) Text(said(text), color = Color(0xFFDCD8E6), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(24.dp))
                     TwoToneTitle("Have a photo of", "your $subject?", 30)
                     Spacer(Modifier.height(18.dp))
                     MagicFan()
                     Text("No photo? AI makes 3", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
-                    Text("Real-looking pictures of $subject, from your words", color = Color(0xFF777777), fontSize = 12.5.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 3.dp))
+                    Text("Real-looking pictures of $subject, from your words", color = Color(0xFFB4AFC4), fontSize = 12.5.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 3.dp))
                 }
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) {
                     val n = if (left == null) 3 else minOf(3, left)
@@ -195,14 +195,14 @@ fun MakeScreen(text: String, forAd: String? = null) {
                         SoftPill(Icons.Rounded.PhotoLibrary, "Gallery", Modifier.weight(1f)) { Ui.pickPhoto { p -> use(p) } }
                     }
                     Text(when { left == null -> "Uses 3 of today's AI pictures"; left <= 0 -> "Use your own photo, or more AI pictures come tomorrow"; else -> "Uses ${minOf(3, left)} of the $left AI pictures you have left today" },
-                        color = Color(0xFFAAAAAA), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
+                        color = Color(0xFF6E6A7E), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
                     TwoToneTitle("Pick your", "picture", 30)
                     val done = pics.count { it.path != null }
                     Text(if (pics.any { it.path == null && it.failed == null }) "AI is making your pictures…" else "AI made $done. Tap one to compare.",
-                        color = Color(0xFF666677), fontSize = 13.5.sp, modifier = Modifier.padding(top = 6.dp))
+                        color = Color(0xFFB4AFC4), fontSize = 13.5.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(14.dp))
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BigPic(pics.getOrNull(sel), sel, pics.size) }
                     Spacer(Modifier.height(12.dp))
@@ -215,16 +215,16 @@ fun MakeScreen(text: String, forAd: String? = null) {
                             }
                         }
                         val more = left == null || left >= 3
-                        Column(Modifier.size(70.dp, 88.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F5F9))
+                        Column(Modifier.size(70.dp, 88.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1824))
                             .press { if (more && pics.none { it.path == null && it.failed == null }) make(LOOKS.drop(3)) }, horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
-                            Icon(Icons.Rounded.Refresh, null, tint = if (more) V.Ink else Color(0xFFBBBBBB), modifier = Modifier.size(20.dp))
-                            Text("3 more", color = if (more) V.Ink else Color(0xFFBBBBBB), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(Icons.Rounded.Refresh, null, tint = if (more) V.Ink else Color(0xFF6E6A7E), modifier = Modifier.size(20.dp))
+                            Text("3 more", color = if (more) V.Ink else Color(0xFF6E6A7E), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                     // change it: one new picture the way they say
-                    Row(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(Color.White)
+                    Row(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(V.Card)
                         .border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(18.dp)).padding(start = 14.dp, end = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(8.dp))
@@ -239,7 +239,7 @@ fun MakeScreen(text: String, forAd: String? = null) {
                             if (ask.isNotBlank() && (left == null || left > 0)) { make(listOf("custom"), ask.trim()); ask = "" }
                         }, contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.Send, "Make it", tint = Color.White, modifier = Modifier.size(17.dp)) }
                     }
-                    Text("Each change makes 1 new AI picture", color = Color(0xFFAAAAAA), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                    Text("Each change makes 1 new AI picture", color = Color(0xFF6E6A7E), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
                 }
                 val chosen = pics.getOrNull(sel)?.path
                 Box(Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) {
@@ -259,7 +259,7 @@ private fun said(text: String) = buildAnnotatedString {
     hits.forEach { h ->
         if (h.start < at || h.end > text.length) return@forEach
         append(text.substring(at, h.start))
-        withStyle(SpanStyle(color = Color(0xFF6A4CF0), textDecoration = TextDecoration.Underline)) { append(text.substring(h.start, h.end)) }
+        withStyle(SpanStyle(color = Color(0xFFB9A6FF), textDecoration = TextDecoration.Underline)) { append(text.substring(h.start, h.end)) }
         at = h.end
     }
     append(text.substring(at)); append("”")
@@ -284,12 +284,12 @@ private fun Making(modifier: Modifier, small: Boolean = false, failed: Boolean =
     val inf = rememberInfiniteTransition(label = "mk")
     val x by inf.animateFloat(-1f, 2f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "x")
     val tw by inf.animateFloat(0.7f, 1.15f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "tw")
-    val base = when (tone) { 1 -> listOf(Color(0xFFFFE3EF), Color(0xFFF3E9FF)); 2 -> listOf(Color(0xFFEDE7FF), Color(0xFFFFF0E1)); else -> listOf(Color(0xFFF1EAFF), Color(0xFFFFE6F1)) }
+    val base = when (tone) { 1 -> listOf(Color(0xFF331A28), Color(0xFF241D3D)); 2 -> listOf(Color(0xFFEDE7FF), Color(0xFF2E2414)); else -> listOf(Color(0xFF241D3D), Color(0xFF331A28)) }
     Box(modifier.background(Brush.linearGradient(base)).drawBehind {
         if (!failed) drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.7f), Color.Transparent),
             start = Offset(x * size.width - 120f, 0f), end = Offset(x * size.width + 120f, size.height)))
     }, contentAlignment = Alignment.Center) {
-        if (failed) Icon(Icons.Rounded.Close, null, tint = Color(0xFFBBBBBB), modifier = Modifier.size(if (small) 18.dp else 30.dp))
+        if (failed) Icon(Icons.Rounded.Close, null, tint = Color(0xFF6E6A7E), modifier = Modifier.size(if (small) 18.dp else 30.dp))
         else Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple.copy(alpha = 0.8f), modifier = Modifier.size(if (small) 20.dp else 34.dp).graphicsLayer { scaleX = tw; scaleY = tw })
     }
 }
@@ -313,7 +313,7 @@ private fun BigPic(p: Pic?, i: Int, total: Int) {
             GlassTag("${i + 1} / $total", Modifier.align(Alignment.TopEnd).padding(14.dp))
             GlassTag(LOOK_WHY[p!!.look] ?: "", Modifier.align(Alignment.BottomStart).padding(14.dp))
         } else if (p?.failed != null) {
-            Text(p.failed!!, color = Color(0xFF666677), fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp))
+            Text(p.failed!!, color = Color(0xFFB4AFC4), fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp))
         } else {
             Text("Making picture ${i + 1}…", color = V.Purple, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp))
         }
@@ -329,7 +329,7 @@ fun GlassTag(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun SoftPill(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF6F5F9)).press(onClick = onClick),
+    Row(modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1824)).press(onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = V.Ink, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
         Text(label, color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -338,157 +338,4 @@ fun SoftPill(icon: ImageVector, label: String, modifier: Modifier, onClick: () -
 
 // ---------------- "Your ad, ready" ----------------
 
-@Composable
-fun ReadyScreen(id: String) {
-    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
-    val designs = remember(ad.id, ad.tpls) { com.vegasatech.ads.render.Designs.order(ad) }
-    val shine = remember { Animatable(-0.6f) }
-    LaunchedEffect(Unit) { delay(500); shine.animateTo(1.6f, tween(1200)) }
-    GlowPage {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, V.Border, CircleShape).press { Ui.back() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, "Close", tint = V.Ink, modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                Text("✓ Saved in My ads", color = Color(0xFF1E9E57), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
-                Text(buildAnnotatedString { append("Your "); withStyle(SpanStyle(brush = AiBrush)) { append("ad") }; append(", ready") },
-                    color = V.Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
-                Text("AI chose the design. Tap another to try it.", color = Color(0xFF666677), fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(16.dp))
-                Box(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(if (Fmt.of(ad.fmt).h > Fmt.of(ad.fmt).w * 1.4f) 0.62f else 0.8f)
-                    .shadow(26.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Purple).clip(RoundedCornerShape(22.dp)).drawWithContentShine(shine.value)
-                    .press(scaleTo = 0.98f) { Ui.openEditor(ad) }) {
-                    AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = false)
-                }
-                Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
-                    Text(ad.why.ifBlank { "AI picked this design for your words" }, color = Color(0xFF6B6680), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                }
-                Spacer(Modifier.height(14.dp))
-            }
-            LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(designs) { k ->
-                    val on = k == ad.tpl
-                    Box(Modifier.width(76.dp).then(if (on) Modifier.border(2.5.dp, V.Ink, RoundedCornerShape(14.dp)).padding(4.dp) else Modifier)
-                        .clip(RoundedCornerShape(11.dp)).press { if (!on) { Store.keep(ad.copy(tpl = k)); Sfx.pop(1) } }) {
-                        AdPreview(ad.copy(tpl = k, fmt = "square"), Modifier.fillMaxWidth(), scale = 0.14f, corner = 10.dp, showKind = false)
-                    }
-                }
-            }
-            Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFF6F5F9)).press { Ui.openEditor(ad) },
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Edit, null, tint = V.Ink, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(7.dp))
-                    Text("Edit", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                DarkButton("Where to post", Modifier.weight(2f)) { Ui.go(Route.Post(ad.id)) }
-            }
-        }
-    }
-}
-
-// ---------------- "Where will you post it?" ----------------
-
-private data class Spot(val key: String, val name: String, val size: String, val fmt: (Ad) -> String)
-
-private val PLACES = listOf(
-    Spot("status", "WhatsApp Status", "Tall, fills the screen") { if (it.fmt == "video") "video" else "story" },
-    Spot("reel", "Instagram Reel", "Moving video, tall") { "video" },
-    Spot("igpost", "Instagram Post", "Feed post") { "post" },
-    Spot("fb", "Facebook", "Feed post") { "post" },
-    Spot("print", "Print flyer", "Saved to your gallery to print") { "flyer" },
-)
-
-@Composable
-fun PostScreen(id: String) {
-    val ctx = LocalContext.current
-    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
-    var picked by remember { mutableStateOf(if (ad.fmt == "video") setOf("status", "reel") else setOf("status", "igpost")) }
-    var caption by remember { mutableStateOf(ad.caption) }
-    val queue = remember { mutableStateListOf<String>() }
-    // apps open one after another: the next one when they come back to us
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME && queue.isNotEmpty()) postOne(ctx, Store.ad(id) ?: ad, queue.removeAt(0))
-        }
-        owner.lifecycle.addObserver(obs)
-        onDispose { owner.lifecycle.removeObserver(obs) }
-    }
-    GlowPage {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, V.Border, CircleShape).press { Ui.back() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(20.dp))
-                }
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
-                TwoToneTitle("Where will you", "post it?", 28)
-                Text("Pick all that fit. AI makes the right size for each.", color = Color(0xFF666677), fontSize = 13.5.sp, modifier = Modifier.padding(top = 6.dp))
-                Spacer(Modifier.height(16.dp))
-                PLACES.forEach { p ->
-                    val on = p.key in picked
-                    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(RoundedCornerShape(18.dp)).background(Color.White)
-                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(18.dp))
-                        .press(scaleTo = 0.98f) { picked = if (on) picked - p.key else picked + p.key }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        PlaceIcon(when (p.key) { "status" -> Where.WHATSAPP; "reel", "igpost" -> Where.INSTAGRAM; "fb" -> Where.FACEBOOK; else -> Where.PRINT })
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(p.size, color = Color(0xFF888899), fontSize = 11.5.sp)
-                        }
-                        Box(Modifier.size(24.dp).clip(CircleShape).then(if (on) Modifier.background(V.Ink) else Modifier.border(2.dp, Color(0xFFDDD9E8), CircleShape)),
-                            contentAlignment = Alignment.Center) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(15.dp)) }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Caption", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                    Row(Modifier.clip(RoundedCornerShape(10.dp)).press {
-                        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("caption", caption))
-                        Ui.toast("Caption copied")
-                    }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.ContentCopy, null, tint = V.Purple, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
-                        Text("Copy", color = V.Purple, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                BasicTextField(caption, { caption = it.take(900) }, textStyle = TextStyle(color = V.Ink, fontSize = 13.5.sp, lineHeight = 19.sp), cursorBrush = SolidColor(V.Purple),
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF7F6FA)).padding(14.dp))
-                Text("Sent along with your ad. Tap to change it.", color = Color(0xFFAAAAAA), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
-            }
-            Row(Modifier.padding(horizontal = 22.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFF6F5F9)).press {
-                    if (caption != ad.caption) Store.keep(ad.copy(caption = caption)); Ui.sheet = Sheet.Schedule
-                }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Event, null, tint = V.Ink, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                    Text("Later", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                val n = picked.size
-                DarkButton(if (n == 0) "Pick a place" else if (n == 1) "Post now" else "Post to $n places", Modifier.weight(2f)) {
-                    if (n == 0) return@DarkButton
-                    val a = (Store.ad(id) ?: ad).copy(caption = caption)
-                    Store.keep(a)
-                    val order = PLACES.map { it.key }.filter { it in picked }
-                    queue.clear(); queue.addAll(order.drop(1))
-                    postOne(ctx, a, order.first())
-                }
-            }
-        }
-    }
-}
-
-private fun postOne(ctx: Context, ad: Ad, key: String) {
-    val p = PLACES.first { it.key == key }
-    val a = ad.copy(fmt = p.fmt(ad))
-    when (key) {
-        "status" -> Ui.share(ctx, a, whatsApp = true)
-        "reel", "igpost" -> Ui.share(ctx, a, whatsApp = false, instagram = true)
-        "fb" -> Ui.share(ctx, a, whatsApp = false, facebook = true)
-        "print" -> Ui.save(ctx, a)
-    }
-}
 

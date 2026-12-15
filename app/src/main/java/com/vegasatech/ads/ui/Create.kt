@@ -94,7 +94,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Shown on Create: "AI picks size", or the size they chose. */
-fun fmtShort(f: Fmt) = when (f) { Fmt.VIDEO -> "Reel"; Fmt.POST -> "Post"; Fmt.SQUARE -> "Square"; Fmt.STORY -> "Story"; Fmt.FLYER -> "Print" }
+fun fmtShort(f: Fmt) = when (f) { Fmt.VIDEO -> "Video"; Fmt.REEL -> "Reel"; Fmt.CAROUSEL -> "Carousel"; Fmt.POST -> "Post"; Fmt.SQUARE -> "Square"; Fmt.STORY -> "Story"; Fmt.FLYER -> "Print" }
 
 /** A photo from any of our sources: "res:..." built-in, a file, or none (soft AI colours). */
 @Composable
@@ -161,7 +161,7 @@ fun CreatePill() {
                 .press(scaleTo = 0.9f) {
                     view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     go++
-                    Ui.sheet = if (Ui.sheet == Sheet.Type) Sheet.None else Sheet.Type
+                    Flow.start()
                 }
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -214,22 +214,22 @@ fun CreateSheet() {
     if (kind != null) {
         // ----- "What's your video about?" -----
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null; text = "" }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824)).press { pick = null; text = "" }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(10.dp))
-            Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F5F9)).padding(start = 5.dp, end = 11.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1824)).padding(start = 5.dp, end = 11.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 PhotoBox(kindPhoto(kind.key), Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)))
                 Spacer(Modifier.width(8.dp))
                 Text(kind.name, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                Text("  ·  " + fmtShort(Fmt.of(kind.fmt)), color = Color(0xFF999999), fontSize = 12.sp)
+                Text("  ·  " + fmtShort(Fmt.of(kind.fmt)), color = Color(0xFF9590A8), fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
         TwoToneTitle(kind.ask, if (kind.key == "invite") "event?" else "about?", 28)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().height(58.dp).shadow(12.dp, RoundedCornerShape(20.dp), ambientColor = V.Purple, spotColor = V.Purple)
-            .clip(RoundedCornerShape(20.dp)).background(Color.White).border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp)).background(V.Card).border(2.dp, Brush.horizontalGradient(listOf(V.Pink, Color(0xFFFFB547), V.Purple)), RoundedCornerShape(20.dp))
             .padding(start = 16.dp, end = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(9.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -244,28 +244,28 @@ fun CreateSheet() {
         Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
             Text(if (kind.key == "invite") "PICK ONE, OR TYPE YOUR OWN" else "IDEAS FOR " + s.brand.name.uppercase().ifBlank { "YOU" },
-                color = Color(0xFF6B6680), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+                color = Color(0xFFB4AFC4), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
         }
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ideasFor(kind.key).forEach { idea ->
                 val on = text == idea
                 Text(idea, color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
-                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFFECEAF2), RoundedCornerShape(14.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(V.Card)
+                        .border(if (on) 2.dp else 1.dp, if (on) V.Ink else Color(0xFF2A2633), RoundedCornerShape(14.dp))
                         .press(scaleTo = 0.95f) { text = idea }.padding(horizontal = 13.dp, vertical = 10.dp))
             }
         }
         if (kind.key != "invite") {
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF7F4FF)).press {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF241D3D)).press {
                 Ui.nextFmt = kind.fmt; Ui.sizeChosen = true; Ui.startMake("")
             }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Surprise me", color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("AI picks the best idea for today", color = Color(0xFF777777), fontSize = 11.sp)
+                    Text("AI picks the best idea for today", color = Color(0xFFB4AFC4), fontSize = 11.sp)
                 }
-                Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFF6E6A7E), modifier = Modifier.size(18.dp))
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -273,19 +273,19 @@ fun CreateSheet() {
             Ui.nextFmt = kind.fmt; Ui.sizeChosen = true
             Ui.startMake(if (kind.key == "invite") "Invite for " + text.trim() else text.trim())
         }
-        Text("Next: use your photo, or AI makes one", color = Color(0xFFAAAAAA), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+        Text("Next: use your photo, or AI makes one", color = Color(0xFF6E6A7E), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 6.dp), textAlign = TextAlign.Center)
         return
     }
     if (pick == "fest") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824)).press { pick = null }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(10.dp))
             TwoToneTitle("Which", "festival?", 26)
         }
-        Text("Each one has an ad ready. Open it to change anything.", color = Color(0xFF777777), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+        Text("Each one has an ad ready. Open it to change anything.", color = Color(0xFFB4AFC4), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
         Catalog.festsSorted().take(6).forEach { (f, d) ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).press(scaleTo = 0.98f) {
                 Ui.sheet = Sheet.None; Ui.openEditor(Catalog.festAd(f, d).copy(id = Ad().id))
@@ -294,30 +294,30 @@ fun CreateSheet() {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(f.name, color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(if (d == 0) "Today" else if (d == 1) "Tomorrow" else "in $d days", color = Color(0xFF888888), fontSize = 12.sp)
+                    Text(if (d == 0) "Today" else if (d == 1) "Tomorrow" else "in $d days", color = Color(0xFF9590A8), fontSize = 12.sp)
                 }
                 Text("Open", color = V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xFFF6F5F9)).padding(horizontal = 12.dp, vertical = 7.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xFF1B1824)).padding(horizontal = 12.dp, vertical = 7.dp))
             }
         }
         return
     }
     if (pick == "photo") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { pick = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824)).press { pick = null }, contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(10.dp))
             TwoToneTitle("Ad from", "my photo", 26)
         }
-        Text("AI looks at your photo and makes the ad.", color = Color(0xFF777777), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+        Text("AI looks at your photo and makes the ad.", color = Color(0xFFB4AFC4), fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f).height(120.dp).clip(RoundedCornerShape(20.dp)).background(V.Ink).press(scaleTo = 0.96f) { Ui.takePhoto { p -> Ui.photoToAd(p) } },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(28.dp))
                 Text("Take a photo", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
             }
-            Column(Modifier.weight(1f).height(120.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFFF6F5F9)).press(scaleTo = 0.96f) { Ui.pickPhoto { p -> Ui.photoToAd(p) } },
+            Column(Modifier.weight(1f).height(120.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1B1824)).press(scaleTo = 0.96f) { Ui.pickPhoto { p -> Ui.photoToAd(p) } },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.PhotoLibrary, null, tint = V.Ink, modifier = Modifier.size(28.dp))
                 Text("From gallery", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
@@ -331,9 +331,9 @@ fun CreateSheet() {
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             TwoToneTitle("What shall we", "make?", 26)
-            Text("Pick one. AI asks what it's about next.", color = Color(0xFF666677), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Pick one. AI asks what it's about next.", color = Color(0xFFB4AFC4), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { Ui.sheet = Sheet.None }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824)).press { Ui.sheet = Sheet.None }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Close, "Close", tint = V.Ink, modifier = Modifier.size(16.dp))
         }
     }
@@ -350,7 +350,7 @@ fun CreateSheet() {
         }
         CardText("Video ad", "Moving ad for WhatsApp Status and Reels", big = true) {
             Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
-                Box(Modifier.fillMaxWidth((loop * 4f) % 1f).height(3.dp).background(Color.White))
+                Box(Modifier.fillMaxWidth((loop * 4f) % 1f).height(3.dp).background(V.Card))
             }
         }
     }
@@ -366,7 +366,7 @@ fun CreateSheet() {
         KindCard(4, Photos.fest(f.icon, 0) ?: "", if (d == 0) "${f.name} today" else "${f.name} in $d days", "Festival wish", "Ready for you", sweep.value - 0.6f, Modifier.weight(1f)) { pick = "fest" }
     }
     Spacer(Modifier.height(10.dp))
-    Row(Modifier.enter(5).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF6F5F9)).press(scaleTo = 0.98f) { pick = "photo" }.padding(10.dp),
+    Row(Modifier.enter(5).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1824)).press(scaleTo = 0.98f) { pick = "photo" }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(V.Ink), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -374,9 +374,9 @@ fun CreateSheet() {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Ad from my photo", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Take or pick a photo, AI makes the ad", color = Color(0xFF888888), fontSize = 11.sp)
+            Text("Take or pick a photo, AI makes the ad", color = Color(0xFF9590A8), fontSize = 11.sp)
         }
-        Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFFC4C0D0), modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFF6E6A7E), modifier = Modifier.size(18.dp))
     }
     Spacer(Modifier.height(8.dp))
 }
@@ -412,7 +412,7 @@ private fun Glass(text: String, modifier: Modifier = Modifier) {
 private fun BoxScope.CardText(title: String, sub: String, dark: Boolean = false, big: Boolean = false, extra: @Composable () -> Unit = {}) {
     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
         Text(title, color = if (dark) V.Ink else Color.White, fontSize = if (big) 19.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
-        Text(sub, color = if (dark) Color(0xFF666677) else Color.White.copy(alpha = 0.85f), fontSize = 10.5.sp, maxLines = 1)
+        Text(sub, color = if (dark) Color(0xFFB4AFC4) else Color.White.copy(alpha = 0.85f), fontSize = 10.5.sp, maxLines = 1)
         extra()
     }
 }
@@ -427,7 +427,7 @@ fun SizeSheet() {
     var pick by remember { mutableStateOf(Fmt.of(Ui.nextFmt)) }
     val sample = todaysAds().first()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF6F5F9)).press { Ui.sheet = Sheet.Type }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824)).press { Ui.sheet = Sheet.Type }, contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = V.Ink, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(10.dp))
@@ -438,7 +438,7 @@ fun SizeSheet() {
     }
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
-        Text("AI suggests Reel: moving ads stand out on Status", color = Color(0xFF6B6680), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        Text("AI suggests Reel: moving ads stand out on Status", color = Color(0xFFB4AFC4), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
     }
     Spacer(Modifier.height(22.dp))
     @Composable
@@ -455,7 +455,7 @@ fun SizeSheet() {
                 AdPreview(sample.copy(fmt = f.key), Modifier.width(w).shadow(8.dp, RoundedCornerShape(14.dp)), scale = 0.22f, corner = 14.dp, showKind = false)
             }
             Text(fmtShort(f), color = V.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
-            Text(use, color = Color(0xFF888899), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(use, color = Color(0xFF9590A8), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         }
     }
     // sizes in their real shapes, the same height
