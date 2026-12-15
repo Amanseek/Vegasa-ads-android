@@ -60,6 +60,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -81,9 +83,11 @@ import com.vegasatech.ads.data.tr
 import kotlinx.coroutines.delay
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun Root() {
     val s = Store.state
-    Box(Modifier.fillMaxSize().background(V.Bg)) {
+    // Button names can be read by the phone's test tool (used by our customer test on a virtual phone)
+    Box(Modifier.fillMaxSize().background(V.Bg).semantics { testTagsAsResourceId = true }) {
         if (!s.onboarded) {
             Onboarding()
             val r = Ui.route

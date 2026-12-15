@@ -16,8 +16,9 @@ tap() {
 import sys,re,html
 x=sys.stdin.read(); w=sys.argv[1].lower()
 for m in re.finditer(r"<node [^>]*>", x):
-    n=m.group(0); t=html.unescape(re.search(r"text=\"([^\"]*)\"",n).group(1)); d=html.unescape(re.search(r"content-desc=\"([^\"]*)\"",n).group(1))
-    if w in t.lower() or w==d.lower():
+    n=m.group(0); g=lambda a: html.unescape((re.search(a+r"=\"([^\"]*)\"",n) or [None,""])[1] if re.search(a+r"=\"([^\"]*)\"",n) else "")
+    t=g("text"); d=g("content-desc"); rid=g("resource-id")
+    if w in t.lower() or w==d.lower() or w==rid.lower() or rid.lower().startswith(w):
         a=list(map(int,re.findall(r"\d+",re.search(r"bounds=\"([^\"]*)\"",n).group(1)))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break' "$1")
   if [ -z "$b" ]; then echo "NOT FOUND: $1"; NF=$((NF+1)); cp /tmp/ui.xml "$OUT/notfound-$NF.xml" 2>/dev/null; return 1; fi
   adb shell input tap $b; sleep 1.2

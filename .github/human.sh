@@ -5,7 +5,7 @@ P=com.vegasatech.ads.demo
 OUT=human
 mkdir -p $OUT
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
-timeout 1260 bash .github/human-steps.sh 2>&1 | tee $OUT/steps-log.txt
+timeout 960 bash .github/human-steps.sh 2>&1 | tee $OUT/steps-log.txt
 adb exec-out run-as $P sh -c 'ls -laR cache files 2>/dev/null | head -80' > $OUT/files.txt 2>&1
 adb exec-out run-as $P sh -c 'cat $(ls -t cache/*/*.mp4 2>/dev/null | head -1)' > $OUT/video.mp4 2>/dev/null || true
 adb logcat -d -b crash > $OUT/crash.txt 2>&1

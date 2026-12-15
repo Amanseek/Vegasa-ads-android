@@ -122,7 +122,7 @@ jobs:
       - name: Use the app like a customer on a virtual phone
         if: contains(github.event.head_commit.message, '[human]')
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

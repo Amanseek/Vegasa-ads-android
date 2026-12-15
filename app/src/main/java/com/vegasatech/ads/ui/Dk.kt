@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -135,7 +136,7 @@ fun ChoiceRow(
     val bg by animateColorAsState(if (on) Color.White.copy(alpha = 0.09f) else Color.Transparent, tween(250), label = "rowBg")
     val line by animateColorAsState(if (on) Color.White.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.08f), tween(250), label = "rowLine")
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(bg).border(1.dp, line, RoundedCornerShape(18.dp))
+        modifier.testTag(title).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(bg).border(1.dp, line, RoundedCornerShape(18.dp))
             .press(scaleTo = 0.98f, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -161,7 +162,7 @@ fun ChoiceRow(
 @Composable
 fun WhiteButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        modifier.height(58.dp).alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(enabled = enabled, scaleTo = 0.97f, onClick = onClick),
+        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(enabled = enabled, scaleTo = 0.97f, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, tint = V.OnBtn, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }
@@ -173,7 +174,7 @@ fun WhiteButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Color.White, onClick: () -> Unit) {
     Row(
-        modifier.height(58.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.08f))
+        modifier.testTag(text).height(58.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).press(scaleTo = 0.97f, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -187,7 +188,7 @@ fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
 fun AiGlowButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val shine = shineOffset()
     Box(
-        modifier.height(58.dp).alpha(if (enabled) 1f else 0.4f)
+        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.4f)
             .shadow(if (enabled) 18.dp else 0.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Purple)
             .clip(RoundedCornerShape(20.dp)).background(AiBrush).drawWithContentShine(shine)
             .press(enabled = enabled, scaleTo = 0.97f) { Sfx.pop(); onClick() },

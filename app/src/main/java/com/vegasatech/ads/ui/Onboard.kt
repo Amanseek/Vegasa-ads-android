@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -127,7 +128,7 @@ fun TwoToneTitle(first: String, second: String, size: Int = 28) {
 @Composable
 fun AiButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().height(58.dp)
+        modifier.testTag(text).fillMaxWidth().height(58.dp)
             .then(if (enabled) Modifier.shadow(18.dp, RoundedCornerShape(18.dp), ambientColor = V.Purple, spotColor = V.Purple) else Modifier)
             .clip(RoundedCornerShape(18.dp))
             .then(if (enabled) Modifier.background(AiBrush) else Modifier.background(Color(0xFF1B1824)))
@@ -144,7 +145,7 @@ fun AiButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = tru
 
 @Composable
 fun DarkButton(text: String, modifier: Modifier = Modifier, arrow: Boolean = true, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(scaleTo = 0.97f, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.testTag(text).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(scaleTo = 0.97f, onClick = onClick), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text, color = V.OnBtn, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             if (arrow) { Spacer(Modifier.width(8.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = V.OnBtn, modifier = Modifier.size(19.dp)) }
