@@ -30,7 +30,7 @@ object Demo {
             ads = if (screen == "myads-empty") emptyList() else ads, daily = false, fest = true,
         )
         Store.replace(base)
-        Ui.demo = true; Ui.story = null; Ui.aiLeft = 2 to 5; Ui.picsLeft = 1 to 5; Ui.demoMakePick = false; Ui.sizeChosen = false; Ui.nextFmt = "video"
+        Ui.demo = true; Ui.story = null; Ui.aiLeft = 2 to 5; Ui.picsLeft = 1 to 5; Ui.demoMakePick = false; Ui.demoPanel = ""; Ui.sizeChosen = false; Ui.nextFmt = "video"
         Ui.stack.clear(); Ui.sheet = Sheet.None; Ui.revealId = null; Ui.tab = 0
         when (screen) {
             "lang-hi" -> Store.update { it.copy(lang = "hi") }
@@ -50,6 +50,7 @@ object Demo {
             "make" -> Ui.go(com.vegasatech.ads.ui.Route.Make("New Year sale on our watches, 20% off till 5 Jan"))
             "make-pick" -> { Ui.demoMakePick = true; Ui.go(com.vegasatech.ads.ui.Route.Make("New Year sale on our watches, 20% off till 5 Jan")) }
             "post" -> Ui.go(com.vegasatech.ads.ui.Route.Post("d2"))
+            "editor-photo", "editor-text", "editor-more", "editor-sound" -> { Ui.demoPanel = screen.removePrefix("editor-"); Ui.go(Route.Editor("d1")) }
             "make" -> Ui.startWithFormat(Fmt.VIDEO)
             "help" -> Ui.go(Route.Help)
             "support" -> Ui.go(Route.Support)

@@ -207,6 +207,7 @@ object Ui {
     // ---- Home ----
     var demo = false   // screenshot build: no network calls on their own
     var demoMakePick = false
+    var demoPanel = ""   // screenshot build: editor opens with this panel
     var ideasBusy by mutableStateOf(false)
     var aiLeft by mutableStateOf<Pair<Int, Int>?>(null)       // (used, max) AI ads today
     var story by mutableStateOf<Pair<String, List<Ad>>?>(null)  // open story: title and its ads

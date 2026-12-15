@@ -135,7 +135,7 @@ fun EditorScreen(id: String) {
     var edit by remember { mutableStateOf<String?>(null) } // "title" | "badge" | "sub"
     var confirmDelete by remember { mutableStateOf(false) }
     var words by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf("") }   // "" | design | photo | text | stickers | sound | more | size
+    var panel by remember { mutableStateOf(Ui.demoPanel) }   // "" | design | photo | text | stickers | sound | more | size
     var holding by remember { mutableStateOf(false) }
 
     fun change(next: Ad, reply: String? = null) {
