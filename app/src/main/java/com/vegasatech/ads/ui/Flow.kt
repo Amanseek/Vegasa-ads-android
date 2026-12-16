@@ -194,10 +194,11 @@ object Flow {
 
     /** Opens Create with these words (empty = they type on the page) and maybe a size already picked. */
     fun start(words: String = "", kind: String? = null) {
-        want = words.trim(); fmt = kind ?: suggest(words)
+        // One place to ask: everything that starts an ad (reminders, ideas, empty pages) opens Home with the words filled in
+        homeText = words.trim()
+        if (kind != null) { fmt = kind; fmtPicked = true } else fmtPicked = false
         Ui.sheet = Sheet.None
-        Ui.stack.removeAll { it is Route.Create || it is Route.Pick }
-        Ui.go(Route.Create)
+        Ui.stack.clear(); Ui.tab = 0
     }
 
     /** The size the AI suggests from the words (they can change it). */
@@ -292,6 +293,7 @@ object Flow {
     /** They picked one: keep it, then music (videos) or straight to ready. */
     fun use(ctx: Context, ad: Ad) {
         Store.keep(ad)
+        homeText = ""; mine.clear(); fmtPicked = false   // Home starts fresh for the next ad
         if (ad.isStory) makeScenePictures(ctx, ad)
         if (ad.isVideo) Ui.go(Route.Music(ad.id)) else Ui.openReady(ad.id)
     }

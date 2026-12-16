@@ -129,12 +129,11 @@ fun HomeScreen() {
     val s = Store.state
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Ui.refreshUsage() }
-    var text by remember { mutableStateOf(Flow.homeText) }
+    var text by Flow::homeText   // kept in Flow, so it survives moving around and is cleared once the ad is made
     var open by remember { mutableStateOf(false) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val ready = text.isNotBlank() || Flow.mine.isNotEmpty()
     LaunchedEffect(text, Flow.mine.size) {
-        Flow.homeText = text
         if (!Flow.fmtPicked) Flow.fmt = if (Flow.mine.any { it.video }) "video" else Flow.suggest(text)
     }
     DkPage {
