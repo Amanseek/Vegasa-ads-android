@@ -135,6 +135,7 @@ fun todaysAds(): List<Ad> {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen() {
     // Dec 2026 Home: calm and premium. Only the question and one big box; the choice of what to make and the
@@ -149,7 +150,12 @@ fun HomeScreen() {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val ready = text.isNotBlank() || Flow.mine.isNotEmpty()
     // Once they've typed and the keyboard is down, their words shrink to one line so the choices get the room
-    val compact = text.isNotBlank() && Flow.mine.isEmpty() && !focused && !editing
+    // The keyboard going down (Back or Done) is what "finished typing" looks like
+    val ime = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    var wasIme by remember { mutableStateOf(false) }
+    var typedDone by remember { mutableStateOf(text.isNotBlank()) }
+    LaunchedEffect(ime) { if (wasIme && !ime) { typedDone = true; editing = false }; if (ime) typedDone = false; wasIme = ime }
+    val compact = text.isNotBlank() && Flow.mine.isEmpty() && typedDone && !editing
     LaunchedEffect(text, Flow.mine.size) {
         if (!Flow.fmtPicked) Flow.fmt = if (Flow.mine.any { it.video }) "video" else Flow.suggest(text)
     }
@@ -174,7 +180,7 @@ fun HomeScreen() {
                         if (text.isEmpty()) Text("Tell AI in your own words…  “naya mango shake, ₹60, aaj se”", color = Color.White.copy(alpha = 0.34f), fontSize = 17.sp, lineHeight = 25.sp)
                         BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused; if (!it.isFocused) editing = false }.testTag("ask"))
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.testTag("ask"))
                     }
                     if (Flow.mine.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
