@@ -86,7 +86,7 @@ private fun pieces(words: String): List<Piece> {
     // The thing: the first words that are not a price, offer or day (up to 4 words). "Mere juice corner ka …" is about the shop, so skip it.
     val taken = BooleanArray(w.length).also { a -> out.forEach { p -> for (i in p.start until p.end) a[i] = true } }
     Regex("^\\s*(mer[aei]|my|hamar[aei]|humar[aei]|apn[aei]|our)\\b.*?\\b(ka|ki|ke|for|me|mein|par|pe)\\b", o).find(w)?.let { m -> for (i in m.range) taken[i] = true }
-    Regex("[\\p{L}][\\p{L}'\\- ]{2,}").findAll(w).map { m -> trimTaken(m, taken) }.filterNotNull().firstOrNull { m -> (m.range).none { taken[it] } && m.value.trim().split(" ").any { it.length > 2 } }?.let { m ->
+    Regex("[\\p{L}][\\p{L}'\\- ]{2,}").findAll(w).map { m -> trimTaken(m, taken, w) }.filterNotNull().firstOrNull { m -> (m.range).none { taken[it] } && m.value.trim().split(" ").any { it.length > 2 } }?.let { m ->
         val t = m.value.trim().split(Regex("\\s+")).take(4).joinToString(" ")
         val start = m.range.first + (m.value.length - m.value.trimStart().length)
         out += Piece(start, start + t.length, Part.THING, t.replaceFirstChar { it.uppercase() })
@@ -95,14 +95,14 @@ private fun pieces(words: String): List<Piece> {
 }
 
 /** The part of a match that starts after any words already used for something else. */
-private fun trimTaken(m: MatchResult, taken: BooleanArray): MatchResult? {
+private fun trimTaken(m: MatchResult, taken: BooleanArray, input: String): MatchResult? {
     var a = m.range.first
     while (a <= m.range.last && (taken[a] || m.value[a - m.range.first] == ' ')) a++
     if (a > m.range.last) return null
     var b = a
     while (b <= m.range.last && !taken[b]) b++
     val v = m.value.substring(a - m.range.first, b - m.range.first)
-    return if (v.isBlank()) null else Regex(Regex.escape(v)).find(m.input, a)
+    return if (v.isBlank()) null else Regex(Regex.escape(v)).find(input, a)
 }
 
 /** Covers the screen while the AI reads (Flow.checking or the first-time path). */

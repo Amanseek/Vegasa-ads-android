@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.Star
@@ -151,7 +153,7 @@ fun HomeScreen() {
     val ready = text.isNotBlank() || Flow.mine.isNotEmpty()
     // Once they've typed and the keyboard is down, their words shrink to one line so the choices get the room
     // The keyboard going down (Back or Done) is what "finished typing" looks like
-    val ime = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    val ime = WindowInsets.isImeVisible
     var wasIme by remember { mutableStateOf(false) }
     var typedDone by remember { mutableStateOf(text.isNotBlank()) }
     LaunchedEffect(ime) { if (wasIme && !ime) { typedDone = true; editing = false }; if (ime) typedDone = false; wasIme = ime }
