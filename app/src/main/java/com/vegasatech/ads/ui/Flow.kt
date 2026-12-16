@@ -65,6 +65,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Canvas
+import com.vegasatech.ads.render.AdRenderer
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -468,7 +476,7 @@ fun AskScreen() {
                     Text("One quick question", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
-                DkTitle(q.q, "So your ad says the right thing.", size = 26)
+                DkTitle(q.q, "So your ad says the right thing.", size = 28)
                 Spacer(Modifier.height(18.dp))
                 AnswerBox(text, { text = it.take(120) }, "Your answer", focus) { Ui.listen { heard -> text = heard } }
                 Examples(q.options)
@@ -491,7 +499,7 @@ fun PickScreen() {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, step = 2, steps = if (video) 3 else 2)
             Spacer(Modifier.height(18.dp))
-            DkTitle(if (Flow.busy) "Making your\n3 ads" else "Which one do\nyou like?", if (Flow.busy) null else if (Flow.error != null) null else
+            DkTitle(if (Flow.busy) "Making your\n3 ads" else "Which one do\nyou like?", glow = if (Flow.busy) "3 ads" else "like?", sub = if (Flow.busy) null else if (Flow.error != null) null else
                 (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
             Spacer(Modifier.height(18.dp))
             // scrolls, and leaves room at the bottom, so the scene cards are never hidden behind the buttons
@@ -518,6 +526,9 @@ private fun PickLoading() {
     val n = Flow.drafts.size.coerceAtLeast(3)
     val left = (38 - ((now - Flow.startedAt) / 1000).toInt() - Flow.picsDone * 4).coerceAtLeast(0)
     Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+        Box(Modifier.fillMaxWidth().padding(bottom = 18.dp), contentAlignment = Alignment.Center) {
+            Orb(112.dp) { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(38.dp)) }
+        }
         LoadStep(if (Flow.step >= 1) 2 else 1, if (Flow.step >= 1) "Understood: ${Flow.understood.ifBlank { "what you want" }}" else "Understanding what you want")
         LoadStep(if (Flow.step >= 1) 2 else 0, if (Flow.step >= 1) "Wrote 3 different ads" else "Writing 3 different ads")
         LoadStep(when { Flow.step < 2 -> 0; Flow.picsDone >= n -> 2; else -> 1 }, if (Flow.step < 2) "Making the pictures" else "Making the pictures · ${Flow.picsDone.coerceAtMost(n)} of $n")
@@ -576,7 +587,7 @@ private fun PickPager() {
         HorizontalPager(pager, contentPadding = PaddingValues(horizontal = if (tall) 72.dp else 46.dp), pageSpacing = 12.dp, modifier = Modifier.fillMaxWidth()) { i ->
             val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction)
             val ad = list[i]
-            Box(Modifier.graphicsLayer {
+            Box(Modifier.then(if (off.absoluteValue < 0.5f) Modifier.glowEdge(radius = 22.dp, width = 2.dp) else Modifier).graphicsLayer {
                 val f = off.absoluteValue.coerceIn(0f, 1f)
                 scaleX = 1f - 0.12f * f; scaleY = 1f - 0.12f * f; alpha = 1f - 0.5f * f
                 rotationY = off.coerceIn(-1f, 1f) * -14f; cameraDistance = 14f * density
@@ -594,12 +605,32 @@ private fun PickPager() {
         val cur = list.getOrNull(pager.currentPage)
         if (cur != null) {
             if (cur.isStory) {
+                // Each scene: what it will show (YOURS = their own, CLIP = a real moving clip, AI = an AI picture). Tap to put your own in.
                 LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
                     items(cur.sceneList.withIndex().toList()) { (k, c) ->
-                        Column(Modifier.width(112.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).padding(10.dp)) {
-                            Text("Scene ${k + 1}", color = V.Lilac, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                            Text(c.words, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+                        val own = Flow.mine.any { it.still == c.bg }
+                        val kind = when { own -> "YOURS"; c.clip.isNotBlank() -> "CLIP"; else -> "AI" }
+                        val bmp = remember(c.bg) { if (c.bg.isNotBlank() && !c.bg.startsWith("res:")) AdRenderer.photo(c.bg, 300) else null }
+                        Column(Modifier.width(100.dp)) {
+                            Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF3B1E6E), Color(0xFF7E22CE))))
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).press {
+                                    Ui.pickMedia { got -> got.firstOrNull()?.let { m ->
+                                        val i = pager.currentPage
+                                        Flow.made.getOrNull(i)?.let { ad ->
+                                            Flow.mine.add(m)
+                                            val sc = ad.sceneList.mapIndexed { j, x -> if (j == k) x.copy(bg = m.still, video = if (m.video) m.path else "", clip = "") else x }
+                                            Flow.made[i] = ad.copy(scenes = Scene.write(sc), bg = if (k == 0) m.still else ad.bg)
+                                        }
+                                    } }
+                                }) {
+                                if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                Text(kind, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(6.dp).clip(RoundedCornerShape(99.dp))
+                                    .background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 6.dp, vertical = 2.dp))
+                                Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.SwapHoriz, "Swap", tint = Color.White, modifier = Modifier.size(13.dp))
+                                }
+                            }
+                            Text(c.words, color = Color(0xFFB9B3CC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
                         }
                     }
                 }
@@ -612,7 +643,7 @@ private fun PickPager() {
                 }
             }
             Text((if (cur.why.isNotBlank()) "✦ " + cur.why else "") + (if (cur.isCarousel) "  ·  ${cur.slideList.size} slides" else "") +
-                (if (cur.isStory) "  ·  ${cur.sceneList.size} scenes, each with its own AI picture" else ""),
+                (if (cur.isStory) "  ·  ${cur.sceneList.size} scenes · tap one to use your own" else ""),
                 color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 10.dp))
             Text("Use my own photo instead", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
@@ -690,7 +721,7 @@ fun MusicScreen(id: String) {
             DkTop({ Ui.back() }, step = 3, steps = 3)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
                 Spacer(Modifier.height(18.dp))
-                DkTitle("Pick the music", "Tap ▶ to listen.")
+                DkTitle("Pick the music", "Tap ▶ to listen.", glow = "music")
                 if (Store.ad(id)?.sceneList?.any { it.clip.isNotBlank() } == true)
                     Text("✦ Real moving clips for your scenes are being added. Videos from Pexels and Pixabay.", color = V.Lilac, fontSize = 12.5.sp,
                         lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp))
@@ -790,43 +821,111 @@ fun MakingScreen(id: String) {
     DkPage {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             DkTop({ Ui.back() }, close = true)
-            Spacer(Modifier.height(16.dp))
-            // A still picture of the ad with a soft glow: nothing heavy moves while the phone works
-            Box(Modifier.width(180.dp).shadow(30.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Pink).clip(RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(22.dp))) {
-                AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, corner = 22.dp, showKind = false)
+            // The video being built: scene cards fly in, a light scans down it, dots circle it, music bars dance
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                VideoMagic(Modifier.fillMaxSize(), scenes = ad.sceneList.size.coerceAtLeast(3))
+                Box(Modifier.width(184.dp).glowEdge(radius = 24.dp, width = 2.dp).clip(RoundedCornerShape(24.dp)).scanLight()) {
+                    AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.3f, corner = 24.dp, showKind = false)
+                }
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Making your video…", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
-            Text(when { waitingPics -> "AI is making your pictures"; left != null -> "About $left seconds left"; drawing && p > 0f -> "${(p * 100).toInt()}% done"; else -> "Getting ready…" },
-                color = V.Lilac, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            MusicBars(Modifier.height(28.dp).width(160.dp))
             Spacer(Modifier.height(14.dp))
-            Column(Modifier.width(240.dp)) {
-                steps.forEachIndexed { i, (_, t) ->
+            GlowTitle("Making your ", "video", "", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
+            Text(when { waitingPics -> "Adding your scenes…"; left != null -> "About $left seconds left"; drawing -> "Putting it together…"; else -> "Getting ready…" },
+                color = Color(0xFFB9B3CC), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+            // the real steps as small chips: done, working (spinning), still to come
+            Row(Modifier.padding(top = 14.dp, start = 16.dp, end = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                steps.filter { it.first != "done" }.forEachIndexed { i, (_, t) ->
                     val state = if (i < ci) 2 else if (i == ci) 1 else 0
-                    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(22.dp).clip(CircleShape).then(
-                            when (state) { 2 -> Modifier.background(Color.White); 1 -> Modifier.border(2.dp, V.Lilac, CircleShape); else -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape) }),
-                            contentAlignment = Alignment.Center) {
-                            if (state == 2) Icon(Icons.Rounded.Check, null, tint = V.OnBtn, modifier = Modifier.size(14.dp))
-                            if (state == 1) Box(Modifier.size(8.dp).clip(CircleShape).background(V.Lilac))
+                    Row(Modifier.clip(RoundedCornerShape(99.dp)).background(if (state == 1) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                        .border(1.dp, Color.White.copy(alpha = if (state == 1) 0.25f else 0.08f), RoundedCornerShape(99.dp)).padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        when (state) {
+                            2 -> Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, null, tint = V.OnBtn, modifier = Modifier.size(11.dp)) }
+                            1 -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(13.dp), color = Color(0xFFFF7AC6), strokeWidth = 2.dp)
+                            else -> Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Text(if (state == 1 && i == steps.indexOfFirst { it.first == "draw" } && p > 0f) "$t · ${(p * 100).toInt()}%" else t,
-                            color = if (state > 0) Color.White else Color.White.copy(alpha = 0.35f), fontSize = 15.sp, fontWeight = if (state == 1) FontWeight.Bold else FontWeight.Medium)
+                        Spacer(Modifier.width(6.dp))
+                        Text(chipName(t), color = if (state > 0) Color.White else Color(0xFF8C86A0), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.width(240.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.1f))) {
-                Box(Modifier.fillMaxWidth(if (drawing) p.coerceIn(0.03f, 1f) else 0.03f).height(6.dp).background(AiBrush))
-            }
-            Spacer(Modifier.weight(1f))
-            Text("Your phone makes the video, so it can take a little while.", color = V.Muted, fontSize = 12.5.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 30.dp))
-            Text("Do something else, we'll tell you when it's ready", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.navigationBarsPadding().padding(top = 10.dp, bottom = 24.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.07f))
-                    .press { Ui.stack.clear(); Ui.tab = 0 }.padding(horizontal = 16.dp, vertical = 11.dp))
+            Spacer(Modifier.height(18.dp))
+            Text("Do something else, we'll tell you", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.navigationBarsPadding().padding(start = 22.dp, end = 22.dp, bottom = 22.dp).fillMaxWidth().clip(RoundedCornerShape(99.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.05f))
+                    .press { Ui.stack.clear(); Ui.tab = 0 }.padding(vertical = 16.dp))
+        }
+    }
+}
+
+private fun chipName(step: String) = when {
+    step.contains("scene", true) -> "Scenes"; step.contains("voice", true) -> "Voice"; step.contains("music", true) -> "Music"; else -> "Video"
+}
+
+/** Glowing scene cards flying into the middle, one after another, and coloured dots circling it. Drawn only, no rebuilds. */
+@Composable
+fun VideoMagic(modifier: Modifier, scenes: Int) {
+    if (LocalMotion.current.calm) return
+    val t = fxClock(3000)
+    val orbit = fxClock(9000)
+    val cols = listOf(Color(0xFF7B2FF7), Color(0xFFE0308F), Color(0xFFFFB547), Color(0xFF4FD1FF), Color(0xFF7CF5B0))
+    Canvas(modifier) {
+        val c = center
+        // halo
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFE0308F).copy(alpha = 0.35f), Color.Transparent), c, size.minDimension * 0.55f), size.minDimension * 0.55f, c)
+        // orbit ring and dots
+        val R = size.minDimension * 0.47f
+        drawCircle(Color(0x30C9B8FF), R, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 10f))))
+        for (i in 0 until 5) {
+            val ang = (orbit() + i / 5f) * 2f * Math.PI.toFloat()
+            val p = Offset(c.x + R * kotlin.math.cos(ang), c.y + R * kotlin.math.sin(ang))
+            drawCircle(cols[i].copy(alpha = 0.35f), 9.dp.toPx(), p); drawCircle(cols[i], 3.5.dp.toPx(), p)
+        }
+        // scene cards flying in
+        val starts = listOf(Offset(-150f, -40f), Offset(150f, -80f), Offset(-140f, 160f), Offset(150f, 170f), Offset(0f, -240f))
+        for (i in 0 until scenes.coerceAtMost(5)) {
+            val ph = (t() * 5f / scenes.coerceAtMost(5) - i * 0.2f * 5f / scenes.coerceAtMost(5) + 5f) % 1f
+            if (ph > 0.6f) continue
+            val k = ph / 0.6f
+            val e = 1f - (1f - k) * (1f - k)
+            val st = starts[i]
+            val x = c.x + st.x.dp.toPx() * (1 - e); val y = c.y + st.y.dp.toPx() * (1 - e)
+            val sc = 0.55f + (0.3f - 0.55f) * e
+            val w = 70.dp.toPx() * sc * 1.6f; val h = 120.dp.toPx() * sc * 1.6f
+            val a = (if (k < 0.2f) k / 0.2f else 1f) * (1f - e * 0.9f)
+            drawRoundRect(cols[i].copy(alpha = 0.35f * a), Offset(x - w / 2 - 6f, y - h / 2 - 6f), androidx.compose.ui.geometry.Size(w + 12f, h + 12f), CornerRadius(16.dp.toPx()))
+            drawRoundRect(Brush.linearGradient(listOf(cols[i].copy(alpha = a), Color(0xFF1B1030).copy(alpha = a)), Offset(x, y - h / 2), Offset(x, y + h / 2)),
+                Offset(x - w / 2, y - h / 2), androidx.compose.ui.geometry.Size(w, h), CornerRadius(12.dp.toPx()))
+        }
+    }
+}
+
+/** A bright line scanning down the picture again and again, as if the video is being printed. */
+@Composable
+fun Modifier.scanLight(): Modifier {
+    if (LocalMotion.current.calm) return this
+    val t = fxClock(2200)
+    return this.drawWithContent {
+        drawContent()
+        val y = -size.height * 0.1f + t() * size.height * 1.15f
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent), y - 40.dp.toPx(), y + 4.dp.toPx()),
+            Offset(0f, y - 40.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 44.dp.toPx()))
+        drawRect(Color.White, Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()))
+    }
+}
+
+/** Music bars dancing (pink to purple). */
+@Composable
+fun MusicBars(modifier: Modifier, bars: Int = 22) {
+    val t = fxClock(1000)
+    Canvas(modifier) {
+        val gap = 3.dp.toPx(); val w = (size.width - gap * (bars - 1)) / bars
+        for (i in 0 until bars) {
+            val ph = (t() * (1f + (i % 5) * 0.2f) + i * 0.07f) % 1f
+            val hh = size.height * (0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin(ph * Math.PI.toFloat())))
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFF7AC6), Color(0xFF7B2FF7)), size.height - hh, size.height),
+                Offset(i * (w + gap), size.height - hh), androidx.compose.ui.geometry.Size(w, hh), CornerRadius(w / 2))
         }
     }
 }
@@ -846,10 +945,8 @@ fun ReadyScreen(id: String) {
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(14.dp))
-                DkTitle("Your $word is ready", size = 28)
-                Spacer(Modifier.height(16.dp))
-                val w = if (f.h > f.w * 1.4f) 0.66f else 0.84f
-                Box(Modifier.fillMaxWidth(w).shadow(30.dp, RoundedCornerShape(22.dp), ambientColor = V.Purple, spotColor = V.Pink).clip(RoundedCornerShape(22.dp))) {
+                val w = if (f.h > f.w * 1.4f) 0.6f else 0.8f
+                Box(Modifier.fillMaxWidth(w).glowEdge(radius = 24.dp, width = 2.dp).clip(RoundedCornerShape(24.dp))) {
                     when {
                         video != null && !Ui.demo -> VideoPlayer(video.path, Modifier.fillMaxWidth().aspectRatio(f.w / f.h.toFloat()))
                         ad.isCarousel -> {
@@ -862,13 +959,58 @@ fun ReadyScreen(id: String) {
                         fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 9.dp, vertical = 4.dp))
                 }
                 if (ad.isCarousel) Text("Swipe to see all ${ad.slideList.size} slides", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                Spacer(Modifier.height(18.dp))
+                DkTitle("Your $word is ready", size = 28, glow = "ready", modifier = Modifier.riseIn())
+                // one tap to the places they post most, or save to the phone's gallery ("Vegasa Ads" album)
+                val ctx = LocalContext.current
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp).riseIn(150), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    QuickShare("WhatsApp\nStatus", Color(0xFF128C4A)) { postOne(ctx, ad, "status") }
+                    QuickShare("Instagram", null) { postOne(ctx, ad, if (ad.isVideo) "reel" else "igpost") }
+                    QuickShare("Facebook", Color(0xFF1E4FD8)) { postOne(ctx, ad, "fb") }
+                    QuickShare("Save", Color.White.copy(alpha = 0.08f)) { Ui.save(ctx, ad) }
+                }
                 if (ad.why.isNotBlank()) Text("✦ " + ad.why, color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 30.dp, vertical = 12.dp))
             }
         }
         DkFooter {
             GhostButton("Edit", Modifier.weight(1f), icon = Icons.Rounded.Edit) { Ui.openEditor(ad) }
-            WhiteButton("Post it", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+            WhiteButton("Post now", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+        }
+        Confetti(Modifier.fillMaxWidth().height(260.dp))
+    }
+}
+
+@Composable
+private fun QuickShare(label: String, bg: Color?, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp).press(scaleTo = 0.92f, onClick = onClick)) {
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(bg?.let { SolidColorBrush(it) } ?: Brush.linearGradient(listOf(Color(0xFF7B2FF7), Color(0xFFE0308F), Color(0xFFFFB547))))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+            Icon(when (label) { "Save" -> Icons.Rounded.Download; "Facebook" -> Icons.Rounded.ThumbUp; "Instagram" -> Icons.Rounded.CameraAlt; else -> Icons.Rounded.Chat },
+                label.replace("\n", " "), tint = Color.White, modifier = Modifier.size(24.dp))
+        }
+        Text(label, color = Color(0xFFCFCADB), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 14.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+private fun SolidColorBrush(c: Color): Brush = androidx.compose.ui.graphics.SolidColor(c)
+
+/** A little confetti falling for a few seconds when the ad is ready. */
+@Composable
+fun Confetti(modifier: Modifier) {
+    if (LocalMotion.current.calm) return
+    var p by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) { androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(3200, easing = LinearEasing)) { v, _ -> p = v } }
+    if (p >= 1f) return
+    val cols = listOf(Color(0xFFFF7AC6), Color(0xFFFFB547), Color(0xFFC9B8FF), Color(0xFF4FD1FF), Color(0xFF7CF5B0))
+    Canvas(modifier) {
+        for (i in 0 until 26) {
+            val x = ((i * 37) % 100) / 100f * size.width
+            val y = -20f + (p * (1.1f + (i % 4) * 0.15f) * size.height) + (i % 5) * 12f
+            val a = (1f - p).coerceIn(0f, 1f)
+            rotate((i * 41f) + p * 360f * (if (i % 2 == 0) 1 else -1), Offset(x, y)) {
+                drawRoundRect(cols[i % cols.size].copy(alpha = a), Offset(x - 3.dp.toPx(), y - 5.dp.toPx()), androidx.compose.ui.geometry.Size(6.dp.toPx(), 10.dp.toPx()), CornerRadius(2.dp.toPx()))
+            }
         }
     }
 }
