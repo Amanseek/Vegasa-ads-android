@@ -11,7 +11,9 @@ dump() { adb shell rm -f /sdcard/ui.xml; timeout 25 adb shell uiautomator dump /
 NF=0
 has() { dump | grep -q -i -- "$1"; }
 # tap the middle of the first thing on screen whose words contain $1
-tap() { for try in 1 2 3 4; do tap1 "$1" && return 0; sleep 3; done; return 1; }
+# the virtual phone's own apps sometimes freeze and show "… isn't responding" on top of ours: answer it with Wait
+unfreeze() { if grep -q "isn.t responding" /tmp/ui.xml 2>/dev/null; then echo "closing a frozen-app popup"; tap1 "Wait" || adb shell input keyevent 4; sleep 2; fi; }
+tap() { for try in 1 2 3 4 5; do tap1 "$1" && return 0; unfreeze; sleep 3; done; return 1; }
 tap1() {
   local b=$(dump | python3 -c '
 import sys,re,html
@@ -24,7 +26,7 @@ for m in re.finditer(r"<node [^>]*>", x):
   if [ -z "$b" ]; then echo "NOT FOUND: $1"; NF=$((NF+1)); cp /tmp/ui.xml "$OUT/notfound-$NF.xml" 2>/dev/null; return 1; fi
   adb shell input tap $b; sleep 1.2
 }
-waitfor() { for i in $(seq 1 ${2:-60}); do has "$1" && return 0; sleep 2; done; echo "TIMED OUT waiting for: $1"; return 1; }
+waitfor() { for i in $(seq 1 ${2:-60}); do has "$1" && return 0; unfreeze; sleep 2; done; echo "TIMED OUT waiting for: $1"; return 1; }
 typeit() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; }
 
 adb wait-for-device
