@@ -290,7 +290,7 @@ object Flow {
                 sc0.mapIndexed { k, c ->
                     async {
                         if (c.clip.isBlank() || c.video.isNotBlank()) null
-                        else runCatching { Backend.clipFor(ctx, c.clip, n = k) }.getOrNull()
+                        else runCatching { Backend.clipFor(ctx, c.clip, scene = "${c.words}. ${c.pic}", n = 0) }.getOrNull()
                     }
                 }.map { it.await() }
             }

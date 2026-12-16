@@ -345,9 +345,10 @@ object Backend {
 
     /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */
     /** A real moving clip for a video scene (free stock video). Returns the clip file and a still from it, or null. */
-    fun clipFor(ctx: Context, query: String, n: Int = 0, skip: Set<String> = emptySet()): Pair<String, String>? {
+    fun clipFor(ctx: Context, query: String, scene: String = "", n: Int = 0, skip: Set<String> = emptySet()): Pair<String, String>? {
         if (query.isBlank()) return null
-        val o = JSONObject(String(get("/ads/clips?n=4&q=" + java.net.URLEncoder.encode(query.take(50), "UTF-8"), 30)))
+        // the server's AI checks each clip against the scene ("for"), and sends only ones that fit
+        val o = JSONObject(String(get("/ads/clips?n=4&q=" + java.net.URLEncoder.encode(query.take(50), "UTF-8") + "&for=" + java.net.URLEncoder.encode(scene.take(160), "UTF-8"), 45)))
         val arr = o.optJSONArray("clips") ?: return null
         val list = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optString("url").isNotBlank() && it.optString("url") !in skip }
         if (list.isEmpty()) return null
