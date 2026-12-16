@@ -93,7 +93,11 @@ waitfor "is ready" 150
 echo "Video took $(( $(date +%s) - T2 )) seconds" | tee -a $OUT/timings.txt
 sleep 3; cap ready
 sleep 5; cap ready-playing
-tap "Post it"; sleep 3; cap post
+tap "Post now"; sleep 3; cap post
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 3
 cap home-after
+adb shell input tap $((W/2)) $((H*45/100)); sleep 1
+typeit "Diwali sale 20 percent off"; adb shell input keyevent 111; sleep 2; cap home-typed
+tap "My ads"; sleep 3; cap my-ads
+tap "Business"; sleep 3; cap business
 
