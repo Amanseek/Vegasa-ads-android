@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.automirrored.rounded.Send
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -485,7 +489,7 @@ fun AskScreen() {
             }
         }
         DkFooter {
-            GhostButton("Skip", Modifier.weight(1f)) { Flow.answer(ctx, "") }
+            GhostButton("Skip", Modifier.weight(0.7f)) { Flow.answer(ctx, "") }
             WhiteButton("Make my ads", Modifier.weight(1.6f), enabled = text.isNotBlank()) { Flow.answer(ctx, text) }
         }
     }
@@ -514,8 +518,8 @@ fun PickScreen() {
             }
         }
         if (!Flow.busy && Flow.error == null && Flow.made.isNotEmpty()) DkFooter {
-            GhostButton("Make 3 more", Modifier.weight(1f)) { Flow.make(ctx) }
-            WhiteButton("Use this one", Modifier.weight(1.4f)) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(ctx, it) } }
+            CircleButton(Icons.Rounded.Refresh, "Show me 3 new ones") { Flow.make(ctx) }
+            WhiteButton("I like this one", Modifier.weight(1f), icon = Icons.Rounded.Favorite) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(ctx, it) } }
         }
     }
 }
@@ -765,7 +769,7 @@ fun MusicScreen(id: String) {
             }
         }
         DkFooter {
-            AiGlowButton("Make my video", Modifier.weight(1f)) {
+            WhiteButton("Make my video", Modifier.weight(1f), icon = Icons.Rounded.Movie) {
                 stop()
                 Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice))
                 Ui.go(Route.Making(id))
@@ -977,8 +981,8 @@ fun ReadyScreen(id: String) {
             }
         }
         DkFooter {
-            GhostButton("Edit", Modifier.weight(1f), icon = Icons.Rounded.Edit) { Ui.openEditor(ad) }
-            WhiteButton("Post now", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+            CircleButton(Icons.Rounded.Edit, "Edit") { Ui.openEditor(ad) }
+            WhiteButton("Post now", Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.Send) { Ui.go(Route.Post(ad.id)) }
         }
         Confetti(Modifier.fillMaxWidth().height(260.dp))
     }

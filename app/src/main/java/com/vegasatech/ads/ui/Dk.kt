@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +63,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DkPage(modifier: Modifier = Modifier, glow: Float = 1f, content: @Composable BoxScope.() -> Unit) {
     Box(modifier.fillMaxSize().background(V.Bg)) {
-        AuroraBackground(strength = glow)   // drifting colour glows and sparkles (Fx.kt)
+        AuroraBackground(strength = glow, sparkles = false)   // drifting colour glows, no stars (Fx.kt)
         content()
     }
 }
@@ -158,43 +159,60 @@ fun ChoiceRow(
     }
 }
 
-/** The main button: white with dark words. */
+/** The colours of the main pill: pink to purple to warm orange. */
+val PillBrush get() = Brush.linearGradient(listOf(Color(0xFFFF5F9E), Color(0xFFA855F7), Color(0xFFFF9A5A)))
+
+/** The main button (style E): one slim colour pill with an optional icon. One per page. */
 @Composable
 fun WhiteButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(999.dp)).background(V.Btn).then(if (enabled) Modifier.sheen() else Modifier).press(enabled = enabled, scaleTo = 0.97f, onClick = onClick),
+        modifier.testTag(text).height(52.dp).alpha(if (enabled) 1f else 0.4f)
+            .shadow(if (enabled) 14.dp else 0.dp, RoundedCornerShape(999.dp), ambientColor = V.Pink, spotColor = V.Purple)
+            .clip(RoundedCornerShape(999.dp)).background(PillBrush).then(if (enabled) Modifier.sheen(4200) else Modifier)
+            .press(enabled = enabled, scaleTo = 0.97f, onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) { Icon(icon, null, tint = V.OnBtn, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = V.OnBtn, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        if (icon != null) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text.removePrefix("✦").trim(), color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** The second button: see-through with white words. */
+/** A second button: glass, with its icon in a small coloured square. Anything that deletes is red. */
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Color.White, onClick: () -> Unit) {
+    val red = text.startsWith("Delete")
+    val c = if (red) Color(0xFFFF9BB0) else color
     Row(
-        modifier.testTag(text).height(58.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).press(scaleTo = 0.97f, onClick = onClick),
+        modifier.testTag(text).height(52.dp).clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.07f))
+            .border(1.dp, if (red) Color(0x66FF5F78) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp)).press(scaleTo = 0.97f, onClick = onClick)
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) { Icon(icon, null, tint = color, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (icon != null) {
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(if (red) Color(0x33FF5F78) else Color(0x40C084FC)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = c, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(9.dp))
+        }
+        Text(text, color = c, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** The AI button: the pink-purple gradient with a moving shine. Only for "AI, make it". */
+/** A small round button beside the main pill, for a quick extra (save, delete, edit, new ones). */
 @Composable
-fun AiGlowButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val shine = shineOffset()
-    Box(
-        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.4f)
-            .shadow(if (enabled) 18.dp else 0.dp, RoundedCornerShape(20.dp), ambientColor = V.Pink, spotColor = V.Purple)
-            .clip(RoundedCornerShape(20.dp)).background(AiBrush).drawWithContentShine(shine)
-            .press(enabled = enabled, scaleTo = 0.97f) { Sfx.pop(); onClick() },
-        contentAlignment = Alignment.Center,
-    ) { Text("✦  $text", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+fun CircleButton(icon: ImageVector, label: String, tint: Color = Color.White, red: Boolean = false, bg: Brush? = null, onClick: () -> Unit) {
+    Box(Modifier.testTag(label).size(48.dp).clip(CircleShape)
+        .then(if (bg != null) Modifier.background(bg) else Modifier.background(Color.White.copy(alpha = 0.08f)))
+        .border(1.dp, if (red) Color(0x66FF5F78) else Color.White.copy(alpha = 0.16f), CircleShape).press(scaleTo = 0.9f, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = if (red) Color(0xFFFF9BB0) else tint, modifier = Modifier.size(21.dp))
+    }
 }
+
+/** The AI button: the same colour pill with the sparkle icon. */
+@Composable
+fun AiGlowButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    WhiteButton(text, modifier, icon = androidx.compose.material.icons.Icons.Rounded.AutoAwesome, enabled = enabled) { Sfx.pop(); onClick() }
 
 /** Buttons stuck to the bottom of the page, over a soft fade. */
 @Composable

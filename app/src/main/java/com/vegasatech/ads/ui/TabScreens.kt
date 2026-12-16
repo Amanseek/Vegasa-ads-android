@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.PlayArrow
 
 import androidx.compose.animation.core.animateIntAsState
@@ -308,16 +310,17 @@ fun AdPageScreen(id: String) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PageAction(Icons.Rounded.Download, "Save to phone gallery", "In the “Vegasa Ads” album") { Ui.save(ctx, ad) }
                     PageAction(Icons.Rounded.Collections, "Get every size", "Status, Reel, post, Facebook · free") { Ui.go(Route.Sizes(ad.id)) }
-                    PageAction(Icons.Rounded.Edit, "Edit words or music", null) { Ui.openEditor(ad) }
+                    PageAction(Icons.Rounded.Edit, "Change words or music", null) { Ui.openEditor(ad) }
                     PageAction(Icons.Rounded.AutoAwesome, "Make 3 more like this", null) {
                         Flow.want = ad.title + (if (ad.sub.isNotBlank()) ". " + ad.sub else ""); Flow.fmt = ad.fmt; Flow.begin(ctx)
                     }
+                    PageAction(Icons.Rounded.Delete, "Delete this ad", null, red = true) { askDelete = true }
                 }
             }
         }
         DkFooter {
-            GhostButton("Delete", Modifier.weight(1f)) { askDelete = true }
-            WhiteButton("Post again", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+            CircleButton(Icons.Rounded.Download, "Save to phone") { Ui.save(ctx, ad) }
+            WhiteButton("Post it again", Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.Send) { Ui.go(Route.Post(ad.id)) }
         }
     }
     if (askDelete) AlertDialog(
@@ -330,15 +333,16 @@ fun AdPageScreen(id: String) {
 }
 
 @Composable
-private fun PageAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onClick: () -> Unit) {
+private fun PageAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, red: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.04f)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
         .press(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FC9B8FF)), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.Icon(icon, null, tint = Fx.Lilac, modifier = Modifier.size(19.dp))
+        val tint = if (red) Color(0xFFFF9BB0) else when (icon) { Icons.Rounded.Collections -> Color(0xFF4FD1FF); Icons.Rounded.Edit -> Color(0xFFFFD27A); else -> Fx.Lilac }
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = if (red) Color(0xFFFF9BB0) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             if (sub != null) Text(sub, color = V.Muted, fontSize = 12.sp)
         }
     }

@@ -86,7 +86,7 @@ adb shell input swipe $((W*4/5)) $((H/2)) $((W/5)) $((H/2)) 400; sleep 2; cap pi
 adb shell input swipe $((W*4/5)) $((H/2)) $((W/5)) $((H/2)) 400; sleep 2; cap pick-3
 adb shell input swipe $((W/5)) $((H/2)) $((W*4/5)) $((H/2)) 400; sleep 1
 adb shell input swipe $((W/5)) $((H/2)) $((W*4/5)) $((H/2)) 400; sleep 2
-tap "Use this one"
+tap "I like this one"
 waitfor "Pick the music" 20; cap music
 tap "Make my video"; T2=$(date +%s)
 sleep 8; cap video-making-8s
@@ -104,8 +104,8 @@ cap home-after
 # second ad from the new Home: type (no Esc: on Android it means Back and closes the app)
 tap "ask" || adb shell input tap $((W/2)) $((H*45/100)); sleep 1
 typeit "Diwali sale 20 percent off"; sleep 2; cap home-typed
-tap "Change"; sleep 2; cap home-change
-adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2; cap home-compact
+tap "kind-reel"; sleep 2; cap home-change
 tap "My ads"; sleep 3; cap my-ads
 adb shell input tap $((W/4)) $((H*40/100)); sleep 3; cap ad-page
 tap "Get every size"; sleep 4; cap every-size

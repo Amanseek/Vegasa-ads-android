@@ -1,5 +1,19 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.VideoCall
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -130,107 +144,196 @@ fun HomeScreen() {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Ui.refreshUsage() }
     var text by Flow::homeText   // kept in Flow, so it survives moving around and is cleared once the ad is made
-    var open by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val ready = text.isNotBlank() || Flow.mine.isNotEmpty()
+    // Once they've typed and the keyboard is down, their words shrink to one line so the choices get the room
+    val compact = text.isNotBlank() && Flow.mine.isEmpty() && !focused && !editing
     LaunchedEffect(text, Flow.mine.size) {
         if (!Flow.fmtPicked) Flow.fmt = if (Flow.mine.any { it.video }) "video" else Flow.suggest(text)
     }
+    LaunchedEffect(editing) { if (editing) { kotlinx.coroutines.delay(120); runCatching { focus.requestFocus() } } }
     DkPage {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 130.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF7CF5B0)))
-                Spacer(Modifier.width(9.dp))
                 Text(s.brand.name.ifBlank { "Vegasa Ads" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Avatar(38) { Ui.tab = 3 }
+                RingAvatar(42) { Ui.tab = 3 }
             }
-            Spacer(Modifier.height(if (Flow.mine.isEmpty()) 72.dp else 44.dp))
-            GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 40.sp, lineHeight = 44.sp,
-                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
-            Spacer(Modifier.height(22.dp))
-            // The box: words, their photos and videos, + and the mic
-            Column(Modifier.fillMaxWidth().glowEdge(radius = 26.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xF00E0B16))
-                .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
-                Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 104.dp else 30.dp)) {
-                    if (text.isEmpty()) Text("Tell AI in your own words…  “naya mango shake, ₹60, aaj se”", color = Color.White.copy(alpha = 0.34f), fontSize = 17.sp, lineHeight = 25.sp)
-                    BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink), modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("ask"))
-                }
-                if (Flow.mine.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Flow.mine.forEachIndexed { i, m -> MineTile(m) { Flow.mine.removeAt(i) } }
-                        if (Flow.mine.size < 5) Box(Modifier.size(width = 56.dp, height = 96.dp).clip(RoundedCornerShape(14.dp))
-                            .border(1.5.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp)).press { addMine() }, contentAlignment = Alignment.Center) {
-                            Text("+", color = Color(0xFFB9B3CC), fontSize = 22.sp)
+            if (!compact) {
+                Spacer(Modifier.height(if (Flow.mine.isEmpty() && !ready) 64.dp else 30.dp))
+                GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = if (ready) 32.sp else 40.sp,
+                    lineHeight = if (ready) 36.sp else 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
+                Spacer(Modifier.height(20.dp))
+                // The box: words, their photos and videos, photo and video buttons, and the mic
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, if (focused) Color(0xAAC084FC) else Color(0x59C8A0FF), RoundedCornerShape(24.dp))
+                    .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 96.dp else 30.dp)) {
+                        if (text.isEmpty()) Text("Tell AI in your own words…  “naya mango shake, ₹60, aaj se”", color = Color.White.copy(alpha = 0.34f), fontSize = 17.sp, lineHeight = 25.sp)
+                        BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused; if (!it.isFocused) editing = false }.testTag("ask"))
+                    }
+                    if (Flow.mine.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Flow.mine.forEachIndexed { i, m -> MineTile(m) { Flow.mine.removeAt(i) } }
+                            if (Flow.mine.size < 5) Box(Modifier.size(width = 56.dp, height = 96.dp).clip(RoundedCornerShape(14.dp))
+                                .border(1.5.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp)).press { addMine() }, contentAlignment = Alignment.Center) {
+                                Text("+", color = Color(0xFFB9B3CC), fontSize = 22.sp)
+                            }
                         }
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (Flow.mine.isEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                        .background(Color.White.copy(alpha = 0.05f)).press(scaleTo = 0.9f) { addMine() }.testTag("Add photos"), contentAlignment = Alignment.Center) {
-                        Text("+", color = Color(0xFFD9D3EA), fontSize = 20.sp)
-                    } else {
-                        val n = Flow.mine.size
-                        val left = (Flow.scenesN - n).coerceAtLeast(0)
-                        Text(if (Flow.fmt == "video" || Flow.fmt == "reel") "$n of yours" + (if (left > 0) " · AI adds $left more scenes" else "") else "$n of yours",
-                            color = Fx.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (Flow.mine.isEmpty()) {
+                            ToolSquare(Icons.Rounded.AddPhotoAlternate, "Add photos") { addMine() }
+                            Spacer(Modifier.width(8.dp))
+                            ToolSquare(Icons.Rounded.VideoCall, "Add videos") { addMine() }
+                        } else {
+                            val n = Flow.mine.size
+                            val left = (Flow.scenesN - n).coerceAtLeast(0)
+                            Text(if (Flow.fmt == "video" || Flow.fmt == "reel") "$n of yours" + (if (left > 0) " · AI adds $left more scenes" else "") else "$n of yours",
+                                color = Fx.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.size(48.dp).pulseRings().clip(RoundedCornerShape(16.dp)).background(AiBrush).press(scaleTo = 0.88f) {
+                            Ui.listen { heard -> text = (text.trim() + " " + heard).trim() }
+                        }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp)) }
                     }
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(52.dp).pulseRings().clip(CircleShape).background(AiBrush).press(scaleTo = 0.88f) {
-                        Ui.listen { heard -> text = (text.trim() + " " + heard).trim() }
-                    }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                }
+            } else {
+                // Their words in one small line; the pencil opens the box again
+                Row(Modifier.padding(top = 22.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp)).press { editing = true }.testTag("Your words")
+                    .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(text.trim(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Rounded.Edit, "Change words", tint = Color(0xFFB9B3CC), modifier = Modifier.size(18.dp))
                 }
             }
             if (!ready) {
                 Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 13.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("★  Or turn a customer's review into an ad", color = Fx.Lilac, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 28.dp).press { Ui.go(Route.Reviews) }.padding(8.dp))
-            }
-            else {
-                // One thin line: what we'll make. Tap Change to pick another kind.
-                Row(Modifier.padding(top = 16.dp).fillMaxWidth().riseIn().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp)).press { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    val k = SIZES.firstOrNull { it.key == Flow.fmt }
-                    Text("▶  " + (k?.name ?: "Video ad") + if (Flow.fmt == "video" || Flow.fmt == "reel") " · ${Flow.scenesN} scenes" else "",
-                        color = Color(0xFFEDE8FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(if (open) "Done" else "Change", color = Color(0xFFB9B3CC), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-                if (open) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SIZES.forEach { z ->
-                        val on = Flow.fmt == z.key
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (on) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-                            .border(1.dp, if (on) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
-                            .press { Flow.fmt = z.key; Flow.fmtPicked = true }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(z.name, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                                Text(z.sub, color = V.Muted, fontSize = 12.sp)
-                            }
-                            TickCircle(on)
-                        }
+                // A happy customer's words → an ad
+                Row(Modifier.padding(top = 26.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(listOf(Color(0x1FFFD27A), Color(0x14FF7AB6)))).border(1.dp, Color(0x40FFD27A), RoundedCornerShape(18.dp))
+                    .press { Ui.go(Route.Reviews) }.testTag("Turn a review into an ad").padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x2EFFD27A)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Star, null, tint = Color(0xFFFFD27A), modifier = Modifier.size(20.dp))
                     }
-                    if (Flow.fmt == "video" || Flow.fmt == "reel") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(3 to "3 scenes · quick", 5 to "5 scenes · full story").forEach { (n, t) ->
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Got a happy customer?", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        Text("Turn their review into an ad", color = Color(0xFFCBBFA0), fontSize = 12.sp)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+                }
+            } else {
+                Text("WHAT SHOULD I MAKE?", color = Color(0xFFB9A8D8), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
+                KindTiles()
+                val k = SIZES.firstOrNull { it.key == Flow.fmt }
+                val video = Flow.fmt == "video" || Flow.fmt == "reel"
+                Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.04f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp)).padding(12.dp)) {
+                    if (video) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                        listOf(3 to "Short · 3 scenes", 5 to "Long · 5 scenes").forEach { (n, t) ->
                             val on = Flow.scenesN == n
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if (on) Color.White else Color.Transparent)
-                                .border(1.dp, Color.White.copy(alpha = if (on) 1f else 0.15f), RoundedCornerShape(99.dp)).press { Flow.scenesN = n }.padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center) { Text(t, color = if (on) V.OnBtn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                            Text(t, color = if (on) V.OnBtn else Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color.White else Color.Transparent)
+                                    .border(1.dp, Color.White.copy(alpha = if (on) 1f else 0.2f), RoundedCornerShape(99.dp)).press { Flow.scenesN = n }.testTag("$n scenes")
+                                    .padding(horizontal = 12.dp, vertical = 7.dp))
                         }
                     }
+                    Text(KIND_WORDS[Flow.fmt] ?: (k?.sub ?: ""), color = Color(0xFFCFC4E6), fontSize = 13.sp, lineHeight = 18.sp)
                 }
-                Spacer(Modifier.height(14.dp))
-                WhiteButton(if (Flow.checking) "Reading what you want…" else "✦  Make 3 ads", Modifier.fillMaxWidth().riseIn(100), enabled = !Flow.checking) {
-                    Flow.want = text.trim().ifBlank { "An ad using my own photos and videos" }
-                    Flow.begin(ctx)
+                Text(if (Flow.checking) "AI is reading your idea…" else "You pick the best of 3 · about 30 seconds", color = Color(0xFF9C93B6), fontSize = 12.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircleButton(Icons.Rounded.AddPhotoAlternate, "Add photos or videos") { addMine() }
+                    WhiteButton("Make 3 ads", Modifier.weight(1f), icon = Icons.Rounded.AutoAwesome, enabled = !Flow.checking) {
+                        Flow.want = text.trim().ifBlank { "An ad using my own photos and videos" }
+                        Flow.begin(ctx)
+                    }
+                    CircleButton(Icons.Rounded.Mic, "Speak") { Ui.listen { heard -> text = (text.trim() + " " + heard).trim() } }
                 }
                 if (Flow.mine.isNotEmpty()) Text("Your photos and videos go in first. AI never changes them.", color = Color(0xFF8C86A0), fontSize = 12.5.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
+    }
+}
+
+/** One plain line about each kind, shown under the tiles. */
+private val KIND_WORDS = mapOf(
+    "video" to "A moving video with music and a voice. Best for WhatsApp Status.",
+    "reel" to "A 15-second video for Instagram Reels, with music.",
+    "carousel" to "3 to 5 pictures people swipe through, one idea on each.",
+    "post" to "One picture for Instagram and Facebook.",
+    "story" to "A tall picture for WhatsApp Status and Instagram Story.",
+    "flyer" to "A poster you can print and put up in your shop.",
+)
+
+private data class Kind(val key: String, val name: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val a: Color, val b: Color)
+private val KINDS = listOf(
+    Kind("video", "Video", Icons.Rounded.PlayArrow, Color(0xFFFF9A5A), Color(0xFFD6457A)),
+    Kind("reel", "Reel", Icons.Rounded.Movie, Color(0xFF8B5CF6), Color(0xFF4FD1FF)),
+    Kind("carousel", "Slides", Icons.Rounded.ViewCarousel, Color(0xFFFFD27A), Color(0xFFFF7AB6)),
+    Kind("post", "Post", Icons.Rounded.Image, Color(0xFF3FBF55), Color(0xFF2BB8FF)),
+    Kind("story", "Status", Icons.Rounded.DonutLarge, Color(0xFFC084FC), Color(0xFFFF5F9E)),
+    Kind("flyer", "Poster", Icons.Rounded.Print, Color(0xFFFFB35A), Color(0xFF8B5CF6)),
+)
+
+/** The 6 small colour boxes: 2 rows of 3. The picked one gets a white outline and a little bounce. */
+@Composable
+private fun KindTiles() {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        KINDS.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { k ->
+                    val on = Flow.fmt == k.key
+                    val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.04f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), label = "tile")
+                    Column(Modifier.weight(1f).testTag("kind-" + k.key).press(scaleTo = 0.92f) { Flow.fmt = k.key; Flow.fmtPicked = true },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (on) 1f else 0.6f }
+                            .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(16.dp)).padding(3.dp) else Modifier)
+                            .clip(RoundedCornerShape(if (on) 13.dp else 16.dp)).background(Brush.linearGradient(listOf(k.a, k.b))), contentAlignment = Alignment.Center) {
+                            Icon(k.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        }
+                        Text(k.name, color = if (on) Color.White else Color(0xFFCFC4E6), fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A small square tool button inside the box (photo, video). */
+@Composable
+private fun ToolSquare(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.testTag(label).size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.08f))
+        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(13.dp)).press(scaleTo = 0.9f, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = Color(0xFFE6DEF7), modifier = Modifier.size(20.dp))
+    }
+}
+
+/** The shop's logo (or a shop icon) in a slowly turning colour ring. Opens Business. */
+@Composable
+fun RingAvatar(sizeDp: Int, onClick: () -> Unit) {
+    val s = Store.state
+    val logo = remember(s.brand.logo) { AdRenderer.photo(s.brand.logo, 200) }
+    val spin = fxClock(9000)
+    Box(Modifier.testTag("Your business").size(sizeDp.dp).press(scaleTo = 0.9f, onClick = onClick)
+        .drawBehind {
+            rotate(spin() * 360f) { drawCircle(Brush.sweepGradient(listOf(Color(0xFFFF5FA2), Color(0xFFFFB35A), Color(0xFFA855F7), Color(0xFFFF5FA2)))) }
+        }.padding(2.5.dp).clip(CircleShape).background(Color(0xFF120C1F)).padding(2.dp).clip(CircleShape).background(Color(0xFF1D1430)),
+        contentAlignment = Alignment.Center) {
+        if (logo != null) Image(logo.asImageBitmap(), "Your business", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(Icons.Rounded.Storefront, "Your business", tint = Color(0xFFFFD27A), modifier = Modifier.size((sizeDp * 0.45f).dp))
     }
 }
 

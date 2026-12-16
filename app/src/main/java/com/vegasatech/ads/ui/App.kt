@@ -161,6 +161,7 @@ fun Root() {
         }
         Sheets()
         MakingOverlay()
+        ReadingOverlay()
         StoryViewer()
         RevealOverlay()
         ExportOverlay()

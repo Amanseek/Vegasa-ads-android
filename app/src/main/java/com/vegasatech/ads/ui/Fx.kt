@@ -61,7 +61,7 @@ fun fxClock(ms: Int): () -> Float {
 
 /** The page background: deep black with three soft colour glows that drift, light from the top, and sparkles. */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier, strength: Float = 1f, sparkles: Boolean = true) {
+fun AuroraBackground(modifier: Modifier = Modifier, strength: Float = 1f, sparkles: Boolean = false) {
     val slow = fxClock(16000)
     val tw = fxClock(5200)
     Canvas(modifier.fillMaxSize()) {

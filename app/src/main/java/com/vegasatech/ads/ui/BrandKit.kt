@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -114,7 +116,7 @@ fun BrandKitScreen() {
                 } else Text("Make your first ad to see it here.", color = V.Muted, fontSize = 13.sp)
             }
         }
-        DkFooter { WhiteButton("Done", Modifier.weight(1f)) { Ui.back(); Ui.toast("Brand kit saved ✓") } }
+        DkFooter { WhiteButton("Save my brand", Modifier.weight(1f), icon = Icons.Rounded.Check) { Ui.back(); Ui.toast("Brand kit saved ✓") } }
     }
 }
 
