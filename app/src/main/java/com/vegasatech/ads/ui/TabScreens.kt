@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -288,7 +289,7 @@ fun AdPageScreen(id: String) {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 118.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(132.dp).glowEdge(radius = 20.dp, width = 1.6.dp).clip(RoundedCornerShape(20.dp)).press {
                         if (ad.isVideo && Ui.readyVideo(ad) != null) Ui.openReady(ad.id) else Ui.openEditor(ad)

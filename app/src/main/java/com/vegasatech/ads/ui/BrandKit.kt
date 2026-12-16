@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import android.graphics.Bitmap
@@ -61,7 +62,7 @@ fun BrandKitScreen() {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 118.dp)) {
                 GlowTitle("Your ", "brand kit", "", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
                 Text("Added to every ad, so people know it's you.", color = V.Muted, fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
                 // Logo

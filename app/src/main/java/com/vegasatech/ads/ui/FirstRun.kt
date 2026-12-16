@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -147,7 +148,7 @@ fun FirstAsk(onBack: () -> Unit, onNext: () -> Unit) {
     DkPage(Modifier.imePadding()) {
         Column(Modifier.fillMaxSize()) {
             DkTop(onBack, step = 1, steps = 3)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(20.dp))
                 DkTitle("What do you want\nan ad for?", "Say it the way you'd tell a friend. Hindi, Punjabi or English is fine.")
                 Spacer(Modifier.height(18.dp))
@@ -178,7 +179,7 @@ fun FirstQuestion(i: Int, onBack: () -> Unit, onNext: () -> Unit) {
     DkPage(Modifier.imePadding()) {
         Column(Modifier.fillMaxSize()) {
             DkTop(onBack, step = 2, steps = 3)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 12.sp) }
@@ -210,7 +211,7 @@ fun FirstKind(onBack: () -> Unit) {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop(onBack, step = 3, steps = 3)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 DkTitle("What should\nwe make?", "AI makes 3 for you to pick from.")
                 Spacer(Modifier.height(16.dp))

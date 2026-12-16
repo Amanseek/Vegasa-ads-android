@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +89,7 @@ fun LearnScreen() {
     DkPage {
         Column(Modifier.fillMaxSize().imePadding()) {
             DkTop({ Ui.back() }, step = if (done) 7 else (count + skipped.size + 1).coerceAtMost(7), steps = 7)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 13.sp) }

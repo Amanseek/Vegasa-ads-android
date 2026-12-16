@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +58,7 @@ fun ReviewsScreen() {
     DkPage(Modifier.imePadding()) {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 118.dp)) {
                 GlowTitle("What customers ", "say", "", TextStyle(fontFamily = Jakarta, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
                 Text("Paste a happy message from WhatsApp or a Google review. AI turns it into ads.", color = V.Muted, fontSize = 13.5.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
@@ -109,7 +110,7 @@ fun SizesScreen(id: String) {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 118.dp)) {
                 GlowTitle("One ad, ", "every size", "", TextStyle(fontFamily = Jakarta, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
                 Text("Same words and pictures, ready for each app. Tap to pick.", color = V.Muted, fontSize = 13.5.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
                 ALL_SIZES.chunked(2).forEachIndexed { r, row ->

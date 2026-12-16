@@ -356,7 +356,7 @@ fun CreateScreen() {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, step = 1, steps = steps)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(16.dp))
                 if (editing) {
                     Text("What is it about?", color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 22.dp))
@@ -475,7 +475,7 @@ fun AskScreen() {
     DkPage(Modifier.imePadding()) {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 13.sp) }
@@ -512,7 +512,7 @@ fun PickScreen() {
             // scrolls, and leaves room at the bottom, so the scene cards are never hidden behind the buttons
             // edits made from "Want to change anything?" come back into the 3 choices
             LaunchedEffect(Unit) { Flow.made.indices.forEach { i -> Store.ad(Flow.made[i].id)?.let { if (it != Flow.made[i]) Flow.made[i] = it } } }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 136.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 when {
                     Flow.error != null -> PickError()
                     Flow.busy || Flow.made.isEmpty() -> PickLoading()
@@ -728,7 +728,7 @@ fun MusicScreen(id: String) {
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, step = 3, steps = 3)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 DkTitle("Pick the music", "Tap ▶ to listen.", glow = "music")
                 if (Store.ad(id)?.sceneList?.any { it.clip.isNotBlank() } == true)
@@ -953,7 +953,7 @@ fun ReadyScreen(id: String) {
             DkTop({ Ui.back() }, close = true) {
                 Text("✓ Saved in My ads", color = Color(0xFF4ADE80), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(14.dp))
                 val w = if (f.h > f.w * 1.4f) 0.6f else 0.8f
                 Box(Modifier.fillMaxWidth(w).glowEdge(radius = 24.dp, width = 2.dp).clip(RoundedCornerShape(24.dp))) {
@@ -1068,7 +1068,7 @@ fun PostScreen(id: String) {
     DkPage {
         Column(Modifier.fillMaxSize().imePadding()) {
             DkTop({ Ui.back() })
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 DkTitle("Where will you\npost it?", "Pick all you want. We open each app for you.")
                 Spacer(Modifier.height(18.dp))

@@ -151,12 +151,12 @@ fun EditorScreen(id: String) {
     fun askAi(request: String?) {
         if (Ui.aiBusy.isNotEmpty()) return
         Ui.aiBusy = "write"
-        note = Note("AI is working", if (request == null) "Writing a new idea for you…" else "Changing it: $request", working = true)
+        note = Note("AI is working", if (request == null) "Writing new words for the same ad…" else "Changing it: $request", working = true)
         Ui.scope.launch {
             val st = Store.state
             // A change (or fresh words): the AI edits the words the way they asked, keeps the same product, price and offer,
             // and changes every scene of a video together so the video always matches
-            val ask = request ?: "write fresh new words for this same ad (same product, price and offer)"
+            val ask = request ?: "say the same ad in a new, different way: rewrite every line with different words, keeping the same product, price and offer"
             val r = withContext(Dispatchers.IO) { runCatching { Backend.rewrite(st.brand, ad, ask, st.lang) } }
             Ui.aiBusy = ""
             r.onSuccess { w ->
@@ -726,7 +726,7 @@ private fun WordRow(label: String, value: String, onClick: () -> Unit) {
 /** A panel that slides up from the bottom over a dim backdrop, with a title and a close button. */
 @Composable
 private fun ChangeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.testTag(label).clip(RoundedCornerShape(14.dp)).background(if (on) tint.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+    Column(modifier.testTag("tile-$label").clip(RoundedCornerShape(14.dp)).background(if (on) tint.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
         .border(1.dp, if (on) tint else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp)).press(scaleTo = 0.94f, onClick = onClick).padding(vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(21.dp))
