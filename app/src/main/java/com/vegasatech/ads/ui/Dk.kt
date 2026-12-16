@@ -62,10 +62,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun DkPage(modifier: Modifier = Modifier, glow: Float = 1f, content: @Composable BoxScope.() -> Unit) {
     Box(modifier.fillMaxSize().background(V.Bg)) {
-        Canvas(Modifier.fillMaxWidth().height(520.dp).alpha(glow)) {
-            drawRect(Brush.radialGradient(listOf(V.Purple.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 1.0f, 0f), radius = size.width * 1.05f))
-            drawRect(Brush.radialGradient(listOf(V.Pink.copy(alpha = 0.15f), Color.Transparent), center = Offset(0f, size.height * 0.55f), radius = size.width * 0.9f))
-        }
+        AuroraBackground(strength = glow)   // drifting colour glows and sparkles (Fx.kt)
         content()
     }
 }
@@ -98,9 +95,12 @@ fun StepBars(step: Int, steps: Int, modifier: Modifier = Modifier) {
 
 /** The big question at the top of a page, with an optional small line under it. */
 @Composable
-fun DkTitle(text: String, sub: String? = null, modifier: Modifier = Modifier, size: Int = 30) {
+fun DkTitle(text: String, sub: String? = null, modifier: Modifier = Modifier, size: Int = 30, glow: String? = null) {
     Column(modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
-        Text(text, color = Color.White, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+        val st = androidx.compose.ui.text.TextStyle(fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, fontFamily = Jakarta)
+        val at = if (glow.isNullOrEmpty()) -1 else text.indexOf(glow)
+        if (at >= 0) GlowTitle(text.substring(0, at), glow!!, text.substring(at + glow.length), st)   // one word in rainbow letters
+        else Text(text, color = Color.White, style = st)
         if (sub != null) Text(sub, color = V.Muted, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -162,7 +162,7 @@ fun ChoiceRow(
 @Composable
 fun WhiteButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(20.dp)).background(V.Btn).press(enabled = enabled, scaleTo = 0.97f, onClick = onClick),
+        modifier.testTag(text).height(58.dp).alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(999.dp)).background(V.Btn).then(if (enabled) Modifier.sheen() else Modifier).press(enabled = enabled, scaleTo = 0.97f, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, tint = V.OnBtn, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }

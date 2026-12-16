@@ -144,6 +144,9 @@ object Flow {
     var question by mutableStateOf<Backend.Ask?>(null)
     private var extra = ""                 // their answer to the quick question, added to what they asked
     val drafts = mutableStateListOf<String>()   // the 3 ads' headlines, shown while their pictures are made
+    val mine = mutableStateListOf<Mine>()      // their own photos and videos (Home's +): these go into the ads first
+    var homeText by mutableStateOf("")         // what they typed on Home (kept while they move around)
+    var fmtPicked by mutableStateOf(false)     // they chose the kind themselves: stop guessing it from their words
     var picsDone by mutableStateOf(0)
     var startedAt by mutableStateOf(0L)
     private var run = 0
@@ -213,7 +216,9 @@ object Flow {
             val brandPal = if (st.theme != null) -1 else null
             if (Ui.demo) { delay(400); made.addAll(demoAds()); understood = "An ad for your AI ad app"; busy = false; return@launch }
             val moving = fmt == "video" || fmt == "reel"
-            val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want + extra, fmt, st.lang, if (moving) scenesN else 0) } }
+            val own = mine.toList()
+            val note = if (own.isEmpty()) "" else "\n(They add ${own.count { it.video }} of their own videos and ${own.count { !it.video }} photos of their shop or product; the first scenes show those.)"
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want + extra + note, fmt, st.lang, if (moving) scenesN else 0) } }
             if (n != run) return@launch
             r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); return@launch }
             val res = r.getOrThrow()
@@ -226,6 +231,8 @@ object Flow {
                 res.ads.mapIndexed { i, m ->
                     async {
                         val pic = when {
+                            // Their own photo or video first: no AI picture needed
+                            own.isNotEmpty() -> own[i % own.size].still
                             // Story videos: every cover is an AI picture of scene 1 (the other scenes are made for the one they pick)
                             m.scenes.size > 1 -> runCatching { Backend.aiProduct(ctx, m.scenes[0].pic, "life", m.season, i, tall = true) }.getOrNull()
                                 ?: runCatching { Backend.photoFor(ctx, res.subject, tall = true, n = i) }.getOrNull() ?: ""
@@ -244,7 +251,12 @@ object Flow {
             made.addAll(ads.mapIndexed { i, a ->
                 val bg = pics.getOrElse(i) { "" }
                 val sc = a.sceneList
-                a.copy(bg = bg, scenes = if (sc.size > 1) Scene.write(sc.mapIndexed { k, c -> if (k == 0) c.copy(bg = bg) else c }) else a.scenes)
+                // their own media fills the first scenes (no stock clip there: clip words cleared); the rest stay for clips and AI pictures
+                val withMine = sc.mapIndexed { k, c ->
+                    val m = own.getOrNull(k)
+                    when { m != null -> c.copy(bg = m.still, video = if (m.video) m.path else "", clip = ""); k == 0 -> c.copy(bg = bg); else -> c }
+                }
+                a.copy(bg = bg, scenes = if (sc.size > 1) Scene.write(withMine) else a.scenes)
             })
             busy = false
             Sfx.sparkle()

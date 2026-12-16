@@ -77,6 +77,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -119,96 +123,130 @@ fun todaysAds(): List<Ad> {
 
 @Composable
 fun HomeScreen() {
+    // Dec 2026 Home: calm and premium. Only the question and one big box; the choice of what to make and the
+    // Make button appear once there is something to make. Pressing Make goes straight to the AI (one quick
+    // question if something important is missing), never to another page that asks again.
     val s = Store.state
     val ctx = LocalContext.current
-    LaunchedEffect(Unit) {
-        Ui.refreshUsage()
-        if (s.onboarded && s.aiIdeas.isEmpty() && !Ui.demo) Ui.freshIdeas(ctx)
-        Ui.loadSuggestions(ctx)
+    LaunchedEffect(Unit) { Ui.refreshUsage() }
+    var text by remember { mutableStateOf(Flow.homeText) }
+    var open by remember { mutableStateOf(false) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val ready = text.isNotBlank() || Flow.mine.isNotEmpty()
+    LaunchedEffect(text, Flow.mine.size) {
+        Flow.homeText = text
+        if (!Flow.fmtPicked) Flow.fmt = if (Flow.mine.any { it.video }) "video" else Flow.suggest(text)
     }
-    var text by remember { mutableStateOf("") }
-    val recent = s.ads.sortedByDescending { it.created }.take(10)
     DkPage {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 130.dp)) {
-            Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(greeting(), color = V.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(s.brand.name.ifBlank { "Vegasa Ads" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, letterSpacing = (-0.5).sp)
-                }
-                Avatar(44) { Ui.go(Route.Business) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 130.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF7CF5B0)))
+                Spacer(Modifier.width(9.dp))
+                Text(s.brand.name.ifBlank { "Vegasa Ads" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Avatar(38) { Ui.go(Route.Business) }
             }
-            // The one question
-            GlowCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().enterUp(0)) {
-                Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 18.dp)) {
-                    Text("What shall we\nmake today?", color = Color.White, fontSize = 29.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp)
-                    Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(19.dp)).background(Color(0x8C0A0812))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(19.dp)).padding(start = 16.dp, end = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) {
-                            if (text.isEmpty()) Text("Type what you need…", color = Color.White.copy(alpha = 0.4f), fontSize = 14.5.sp)
-                            BasicTextField(text, { text = it.take(300) }, singleLine = true, cursorBrush = SolidColor(V.Pink),
-                                textStyle = TextStyle(color = Color.White, fontSize = 14.5.sp, fontFamily = Jakarta),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { if (text.isNotBlank()) Flow.start(text) }),
-                                modifier = Modifier.fillMaxWidth())
-                        }
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(AiBrush).press(scaleTo = 0.88f) {
-                            if (text.isNotBlank()) Flow.start(text) else Ui.listen { heard -> Flow.start(heard) }
-                        }, contentAlignment = Alignment.Center) {
-                            Icon(if (text.isNotBlank()) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.Mic, if (text.isNotBlank()) "Go" else "Speak", tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(if (Flow.mine.isEmpty()) 72.dp else 44.dp))
+            GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 40.sp, lineHeight = 44.sp,
+                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
+            Spacer(Modifier.height(22.dp))
+            // The box: words, their photos and videos, + and the mic
+            Column(Modifier.fillMaxWidth().glowEdge(radius = 26.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xF00E0B16))
+                .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
+                Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 104.dp else 30.dp)) {
+                    if (text.isEmpty()) Text("Tell AI in your own words…  “naya mango shake, ₹60, aaj se”", color = Color.White.copy(alpha = 0.34f), fontSize = 17.sp, lineHeight = 25.sp)
+                    BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink), modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("ask"))
+                }
+                if (Flow.mine.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Flow.mine.forEachIndexed { i, m -> MineTile(m) { Flow.mine.removeAt(i) } }
+                        if (Flow.mine.size < 5) Box(Modifier.size(width = 56.dp, height = 96.dp).clip(RoundedCornerShape(14.dp))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp)).press { addMine() }, contentAlignment = Alignment.Center) {
+                            Text("+", color = Color(0xFFB9B3CC), fontSize = 22.sp)
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        homeIdeas().forEach { idea ->
-                            Text(idea, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.10f)).press(scaleTo = 0.94f) { Flow.start(idea) }.padding(horizontal = 11.dp, vertical = 8.dp))
-                        }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (Flow.mine.isEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .background(Color.White.copy(alpha = 0.05f)).press(scaleTo = 0.9f) { addMine() }.testTag("Add photos"), contentAlignment = Alignment.Center) {
+                        Text("+", color = Color(0xFFD9D3EA), fontSize = 20.sp)
+                    } else {
+                        val n = Flow.mine.size
+                        val left = (Flow.scenesN - n).coerceAtLeast(0)
+                        Text(if (Flow.fmt == "video" || Flow.fmt == "reel") "$n of yours" + (if (left > 0) " · AI adds $left more scenes" else "") else "$n of yours",
+                            color = Fx.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    val u = Ui.aiLeft
-                    if (u != null && s.plan == "free" && u.second < 999) Text("✦ ${(u.second - u.first).coerceAtLeast(0)} of ${u.second} free AI ads left today", color = V.Lilac,
-                        fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp).press { Ui.go(Route.Plans) })
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(52.dp).pulseRings().clip(CircleShape).background(AiBrush).press(scaleTo = 0.88f) {
+                        Ui.listen { heard -> text = (text.trim() + " " + heard).trim() }
+                    }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 }
             }
-            // Two quick starts
-            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).enterUp(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickTile("video", "Video ad", "Moves, with music", Color(0x38FFB547), Modifier.weight(1f)) { Flow.start("", "video") }
-                QuickTile("post", "Photo post", "For Instagram", Color(0x384F8CFF), Modifier.weight(1f)) { Flow.start("", "post") }
-            }
-            // Until the AI knows the business well: a gentle nudge to answer a few questions
-            if (s.brand.factList.size < 4) {
-                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, V.Lilac.copy(alpha = 0.25f), RoundedCornerShape(18.dp)).press(scaleTo = 0.98f) { Ui.go(Route.Learn) }.padding(14.dp),
+            if (!ready) Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            else {
+                // One thin line: what we'll make. Tap Change to pick another kind.
+                Row(Modifier.padding(top = 16.dp).fillMaxWidth().riseIn().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp)).press { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 16.sp) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Help AI know your business", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                        Text("A few quick questions for much better ads", color = V.Muted, fontSize = 12.sp)
-                    }
-                    Text("›", color = V.Lilac, fontSize = 22.sp)
+                    val k = SIZES.firstOrNull { it.key == Flow.fmt }
+                    Text("▶  " + (k?.name ?: "Video ad") + if (Flow.fmt == "video" || Flow.fmt == "reel") " · ${Flow.scenesN} scenes" else "",
+                        color = Color(0xFFEDE8FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(if (open) "Done" else "Change", color = Color(0xFFB9B3CC), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-            }
-            // Their ads (or the AI's ideas until they make one)
-            val ideas = recent.isEmpty()
-            Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (ideas) "Ideas for you" else "Your recent ads", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                if (!ideas) Text("See all", color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { Ui.tab = 1 }.padding(4.dp))
-            }
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
-                items(if (ideas) todaysAds().take(6) else recent) { ad ->
-                    Box(Modifier.width(92.dp).clip(RoundedCornerShape(16.dp)).press(scaleTo = 0.95f) { Ui.openEditor(if (ideas) ad.copy(id = Ad().id) else ad) }) {
-                        AdPreview(ad.copy(fmt = if (ad.fmt == "carousel" || ad.fmt == "post" || ad.fmt == "square") ad.fmt else "story").let { if (it.isCarousel) it.slide(0) else it },
-                            Modifier.fillMaxWidth(), scale = 0.12f, corner = 16.dp, showKind = ad.isVideo)
+                if (open) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SIZES.forEach { z ->
+                        val on = Flow.fmt == z.key
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (on) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                            .border(1.dp, if (on) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                            .press { Flow.fmt = z.key; Flow.fmtPicked = true }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(z.name, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                                Text(z.sub, color = V.Muted, fontSize = 12.sp)
+                            }
+                            TickCircle(on)
+                        }
+                    }
+                    if (Flow.fmt == "video" || Flow.fmt == "reel") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(3 to "3 scenes · quick", 5 to "5 scenes · full story").forEach { (n, t) ->
+                            val on = Flow.scenesN == n
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if (on) Color.White else Color.Transparent)
+                                .border(1.dp, Color.White.copy(alpha = if (on) 1f else 0.15f), RoundedCornerShape(99.dp)).press { Flow.scenesN = n }.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center) { Text(t, color = if (on) V.OnBtn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                        }
                     }
                 }
+                Spacer(Modifier.height(14.dp))
+                WhiteButton(if (Flow.checking) "Reading what you want…" else "✦  Make 3 ads", Modifier.fillMaxWidth().riseIn(100), enabled = !Flow.checking) {
+                    Flow.want = text.trim().ifBlank { "An ad using my own photos and videos" }
+                    Flow.begin(ctx)
+                }
+                if (Flow.mine.isNotEmpty()) Text("Your photos and videos go in first. AI never changes them.", color = Color(0xFF8C86A0), fontSize = 12.5.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
 }
 
-/** Ideas to tap on Home, without spending AI: the next festival, what they sell, a sale. */
+private fun addMine() = Ui.pickMedia { got -> got.forEach { if (Flow.mine.size < 5) Flow.mine.add(it) } }
+
+/** One of their photos or videos inside the box, with ✕ to take it out. */
+@Composable
+private fun MineTile(m: Mine, onRemove: () -> Unit) {
+    val bmp = remember(m.still) { AdRenderer.photo(m.still, 300) }
+    Box(Modifier.size(width = 76.dp, height = 96.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1824)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))) {
+        if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (m.video) Text("▶ Video", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(99.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 2.dp))
+        Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).press(onClick = onRemove), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Close, "Remove", tint = Color.White, modifier = Modifier.size(13.dp))
+        }
+    }
+}
+
 private fun homeIdeas(): List<String> {
     if (Ui.suggestions.isNotEmpty()) return Ui.suggestions.take(4)
     val s = Store.state

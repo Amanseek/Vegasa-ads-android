@@ -91,6 +91,8 @@ object Ui {
     // Hooks set by MainActivity (they need the Activity to open other apps).
     var listen: (onText: (String) -> Unit) -> Unit = {}
     var pickPhoto: (onPath: (String) -> Unit) -> Unit = {}
+    /** Pick up to 5 of their own photos and videos at once; each comes back as a [Mine]. */
+    var pickMedia: (onList: (List<Mine>) -> Unit) -> Unit = {}
     var takePhoto: (onPath: (String) -> Unit) -> Unit = {}
     var askNotify: (onResult: (Boolean) -> Unit) -> Unit = { it(true) }
     var askStorage: (onResult: (Boolean) -> Unit) -> Unit = { it(true) }
@@ -413,3 +415,6 @@ object Ui {
         }
     }
 }
+
+/** One of their own photos or videos, picked to go into an ad: [path] is the file, [still] a picture of it. */
+data class Mine(val path: String, val video: Boolean, val still: String)

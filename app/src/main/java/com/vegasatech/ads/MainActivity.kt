@@ -24,6 +24,7 @@ import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.render.Media
 import com.vegasatech.ads.ui.Root
 import com.vegasatech.ads.ui.Ui
+import com.vegasatech.ads.ui.Mine
 import com.vegasatech.ads.ui.VegasaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Connects the screens to the phone: microphone, camera, gallery, permissions. */
+private var manyBack: ((List<Uri>) -> Unit)? = null
+
 @Composable
 private fun Hooks() {
     val ctx = LocalContext.current
@@ -68,6 +71,9 @@ private fun Hooks() {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         holder[1]?.invoke(uri)
+    }
+    val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris: List<Uri> ->
+        manyBack?.invoke(uris)
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         holder[2]?.invoke(ok)
@@ -96,6 +102,21 @@ private fun Hooks() {
                 }
             }
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Ui.pickMedia = { onList ->
+            manyBack = { uris ->
+                if (uris.isNotEmpty()) Ui.scope.launch {
+                    val got = withContext(Dispatchers.IO) {
+                        uris.mapNotNull { uri ->
+                            val type = ctx.contentResolver.getType(uri) ?: ""
+                            if (type.startsWith("video")) Media.importVideo(ctx, uri)?.let { (v, still) -> Mine(v, true, still) }
+                            else Media.importPhoto(ctx, uri)?.let { Mine(it, false, it) }
+                        }
+                    }
+                    if (got.isEmpty()) Ui.toast("Couldn't open those. Try other photos or videos.") else onList(got)
+                }
+            }
+            many.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         }
         Ui.takePhoto = { onPath ->
             val uri = Media.newCameraUri(ctx)

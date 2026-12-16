@@ -42,6 +42,19 @@ object Media {
         keepBitmap(ctx, bmp, name)
     }.getOrNull()
 
+    /** Keeps a private copy of a picked video (up to about 150 MB) and a still from it. Returns (video, still). */
+    fun importVideo(ctx: Context, uri: Uri): Pair<String, String>? = runCatching {
+        val id = UUID.randomUUID().toString().take(10)
+        val f = File(Store.mediaDir(ctx), "vid_$id.mp4")
+        ctx.contentResolver.openInputStream(uri)!!.use { i -> FileOutputStream(f).use { o ->
+            val buf = ByteArray(64 * 1024); var total = 0L
+            while (true) { val n = i.read(buf); if (n < 0) break; total += n; if (total > 150L * 1024 * 1024) break; o.write(buf, 0, n) }
+        } }
+        val r = android.media.MediaMetadataRetriever()
+        val still = try { r.setDataSource(f.absolutePath); r.getFrameAtTime(500_000L)?.let { keepBitmap(ctx, AdRenderer.fit(it, 1280)) } ?: "" } finally { r.release() }
+        f.absolutePath to still
+    }.getOrNull()
+
     fun keepBitmap(ctx: Context, bmp: Bitmap, name: String? = null): String {
         val isLogo = name != null
         val f = File(Store.mediaDir(ctx), (name ?: UUID.randomUUID().toString().take(10)) + if (isLogo) ".png" else ".jpg")
