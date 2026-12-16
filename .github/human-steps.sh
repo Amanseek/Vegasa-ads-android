@@ -95,6 +95,16 @@ waitfor "is ready" 150
 echo "Video took $(( $(date +%s) - T2 )) seconds" | tee -a $OUT/timings.txt
 sleep 3; cap ready
 sleep 5; cap ready-playing
+# change the ad from "Want to change anything?"
+adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*30/100)) 400; sleep 2; cap ready-change
+tap "change-style"; sleep 3; cap edit-style
+tap "look-neon"; sleep 3; cap edit-neon
+tap "look-elegant"; sleep 3; cap edit-elegant
+adb shell input keyevent 4; sleep 2
+tap "Words"; sleep 2; cap edit-words
+adb shell input keyevent 4; sleep 2
+tap "New words"; sleep 12; cap edit-new-words
+tap "Save changes"; sleep 3; cap ready-after-edit
 tap "Post now"; sleep 3; cap post
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 # back in the app (opening it again only brings it to the front if Back went too far)
