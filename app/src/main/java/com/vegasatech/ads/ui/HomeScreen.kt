@@ -277,14 +277,14 @@ private val KIND_WORDS = mapOf(
     "flyer" to "A poster you can print and put up in your shop.",
 )
 
-private data class Kind(val key: String, val name: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val a: Color, val b: Color)
+private data class KindTile(val key: String, val name: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val a: Color, val b: Color)
 private val KINDS = listOf(
-    Kind("video", "Video", Icons.Rounded.PlayArrow, Color(0xFFFF9A5A), Color(0xFFD6457A)),
-    Kind("reel", "Reel", Icons.Rounded.Movie, Color(0xFF8B5CF6), Color(0xFF4FD1FF)),
-    Kind("carousel", "Slides", Icons.Rounded.ViewCarousel, Color(0xFFFFD27A), Color(0xFFFF7AB6)),
-    Kind("post", "Post", Icons.Rounded.Image, Color(0xFF3FBF55), Color(0xFF2BB8FF)),
-    Kind("story", "Status", Icons.Rounded.DonutLarge, Color(0xFFC084FC), Color(0xFFFF5F9E)),
-    Kind("flyer", "Poster", Icons.Rounded.Print, Color(0xFFFFB35A), Color(0xFF8B5CF6)),
+    KindTile("video", "Video", Icons.Rounded.PlayArrow, Color(0xFFFF9A5A), Color(0xFFD6457A)),
+    KindTile("reel", "Reel", Icons.Rounded.Movie, Color(0xFF8B5CF6), Color(0xFF4FD1FF)),
+    KindTile("carousel", "Slides", Icons.Rounded.ViewCarousel, Color(0xFFFFD27A), Color(0xFFFF7AB6)),
+    KindTile("post", "Post", Icons.Rounded.Image, Color(0xFF3FBF55), Color(0xFF2BB8FF)),
+    KindTile("story", "Status", Icons.Rounded.DonutLarge, Color(0xFFC084FC), Color(0xFFFF5F9E)),
+    KindTile("flyer", "Poster", Icons.Rounded.Print, Color(0xFFFFB35A), Color(0xFF8B5CF6)),
 )
 
 /** The 6 small colour boxes: 2 rows of 3. The picked one gets a white outline and a little bounce. */
