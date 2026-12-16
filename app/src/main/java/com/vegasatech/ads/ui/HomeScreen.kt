@@ -144,7 +144,7 @@ fun HomeScreen() {
                 Spacer(Modifier.width(9.dp))
                 Text(s.brand.name.ifBlank { "Vegasa Ads" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Avatar(38) { Ui.go(Route.Business) }
+                Avatar(38) { Ui.tab = 3 }
             }
             Spacer(Modifier.height(if (Flow.mine.isEmpty()) 72.dp else 44.dp))
             GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 40.sp, lineHeight = 44.sp,

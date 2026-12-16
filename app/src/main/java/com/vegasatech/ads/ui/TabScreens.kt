@@ -38,6 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.Icons
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -108,8 +113,8 @@ fun MyAdsScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 130.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-                Text("My ads", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
-                Text("${s.ads.size} made · ${s.ads.count { it.status == "shared" }} posted" + (s.ads.count { it.status == "scheduled" }.takeIf { it > 0 }?.let { " · $it planned" } ?: ""),
+                GlowTitle("Your ", "ads", "", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
+                Text("${s.ads.size} made · all saved on your phone" + (s.ads.count { it.status == "scheduled" }.takeIf { it > 0 }?.let { " · $it planned" } ?: ""),
                     color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -131,7 +136,7 @@ fun MyAdsScreen() {
                                 Modifier.shadow(8.dp, RoundedCornerShape(18.dp))
                                     .clip(RoundedCornerShape(18.dp))
                                     .combinedClickable(
-                                        onClick = { Ui.openEditor(ad) },
+                                        onClick = { Ui.go(Route.AdPage(ad.id)) },
                                         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askDelete = ad },
                                     ),
                             ) {
@@ -153,7 +158,7 @@ fun MyAdsScreen() {
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            item { Text("Tip: press and hold an ad to delete it.", style = Type.small, modifier = Modifier.padding(20.dp)) }
+            item { Text("Tap an ad to save it to your gallery, post it again or edit it.", style = Type.small, modifier = Modifier.padding(20.dp)) }
         }
     }
     }
@@ -269,3 +274,70 @@ fun IdeasScreen() {
     }
 }
 
+
+
+/** One saved ad: a big preview, when it was made and where it went, and what you can do with it. */
+@Composable
+fun AdPageScreen(id: String) {
+    val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
+    val ctx = LocalContext.current
+    var askDelete by remember { mutableStateOf(false) }
+    DkPage {
+        Column(Modifier.fillMaxSize()) {
+            DkTop({ Ui.back() })
+            Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 110.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(132.dp).glowEdge(radius = 20.dp, width = 1.6.dp).clip(RoundedCornerShape(20.dp)).press {
+                        if (ad.isVideo && Ui.readyVideo(ad) != null) Ui.openReady(ad.id) else Ui.openEditor(ad)
+                    }) {
+                        AdPreview(if (ad.isCarousel) ad.slide(0) else ad, Modifier.fillMaxWidth(), scale = 0.22f, corner = 20.dp, showKind = ad.isVideo)
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(ad.title.ifBlank { "Your ad" }, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(fmtShort(com.vegasatech.ads.data.Fmt.of(ad.fmt)) + "\nMade " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.created),
+                            color = V.Muted, fontSize = 12.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
+                        if (ad.status == "shared") Text("● Posted", color = Color(0xFF7CF5B0), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(99.dp)).background(Color(0x1A7CF5B0)).border(1.dp, Color(0x407CF5B0), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
+                        if (ad.status == "scheduled" && ad.schedAt > 0) Text("⏰ Planned for " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.schedAt),
+                            color = Fx.Lilac, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PageAction(Icons.Rounded.Download, "Save to phone gallery", "In the “Vegasa Ads” album") { Ui.save(ctx, ad) }
+                    PageAction(Icons.Rounded.Edit, "Edit words or music", null) { Ui.openEditor(ad) }
+                    PageAction(Icons.Rounded.AutoAwesome, "Make 3 more like this", null) {
+                        Flow.want = ad.title + (if (ad.sub.isNotBlank()) ". " + ad.sub else ""); Flow.fmt = ad.fmt; Flow.begin(ctx)
+                    }
+                }
+            }
+        }
+        DkFooter {
+            GhostButton("Delete", Modifier.weight(1f)) { askDelete = true }
+            WhiteButton("Post again", Modifier.weight(1.6f)) { Ui.go(Route.Post(ad.id)) }
+        }
+    }
+    if (askDelete) AlertDialog(
+        onDismissRequest = { askDelete = false },
+        title = { Text("Delete “${ad.title}”?") },
+        text = { Text("It will be removed from this phone. This can't be undone.") },
+        confirmButton = { TextButton({ Reminders.cancelPost(ctx, ad.id); Store.delete(ctx, ad.id); askDelete = false; Ui.back(); Ui.toast("Ad deleted") }) { Text("Delete", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ askDelete = false }) { Text("Keep it", color = V.Ink2) } },
+    )
+}
+
+@Composable
+private fun PageAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.04f)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+        .press(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FC9B8FF)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, tint = Fx.Lilac, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            if (sub != null) Text(sub, color = V.Muted, fontSize = 12.sp)
+        }
+    }
+}

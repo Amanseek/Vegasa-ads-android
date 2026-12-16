@@ -115,7 +115,7 @@ fun Root() {
                         0 -> HomeScreen()
                         1 -> MyAdsScreen()
                         2 -> IdeasScreen()
-                        else -> BrandScreen()
+                        else -> BusinessScreen(asTab = true)
                     }
                 }
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp)
@@ -140,6 +140,7 @@ fun Root() {
                             Route.Terms -> LegalScreen(privacy = false)
                             is Route.Make -> MakeScreen(r.text, r.forAd)
                             is Route.Ready -> ReadyScreen(r.id)
+                            is Route.AdPage -> AdPageScreen(r.id)
                             is Route.Post -> PostScreen(r.id)
                             Route.Create -> CreateScreen()
                             Route.Pick -> PickScreen()
@@ -173,14 +174,13 @@ private fun BottomBar(modifier: Modifier) {
     Box(modifier.navigationBarsPadding().padding(bottom = 14.dp)) {
         Row(
             Modifier.height(66.dp).shadow(24.dp, RoundedCornerShape(33.dp), ambientColor = V.Purple, spotColor = V.Purple)
-                .clip(RoundedCornerShape(33.dp)).background(Color(0xFF1C1826)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(33.dp)).padding(horizontal = 10.dp),
+                .clip(RoundedCornerShape(33.dp)).background(Color(0xE6141019)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(33.dp)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Home makes the ads now, so the bar is just the three places: Home, your ads, your business
             BarItem(Icons.Rounded.Home, "Home", Ui.tab == 0) { Ui.tab = 0 }
-            Spacer(Modifier.width(10.dp))
-            CreatePill()
-            Spacer(Modifier.width(10.dp))
             BarItem(Icons.Rounded.Collections, "My ads", Ui.tab == 1) { Ui.tab = 1 }
+            BarItem(Icons.Rounded.Storefront, "Business", Ui.tab == 3) { Ui.tab = 3 }
         }
     }
 }

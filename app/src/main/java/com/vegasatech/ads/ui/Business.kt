@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -40,14 +42,16 @@ import com.vegasatech.ads.work.Reminders
 
 /** "Your business": the card, the plan, reminders and help. Opened from the initials on Home. */
 @Composable
-fun BusinessScreen() {
+fun BusinessScreen(asTab: Boolean = false) {
     val s = Store.state
     val ctx = LocalContext.current
     val plan = when (s.plan) { "pro" -> "Pro"; "business" -> "Business"; else -> "Free" }
     val left = Ui.aiLeft
     DkPage {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
-            DkTop({ Ui.back() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (asTab) 130.dp else 40.dp)) {
+            if (asTab) Column(Modifier.statusBarsPadding().padding(start = 22.dp, top = 14.dp)) {
+                GlowTitle("Your ", "business", "", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
+            } else DkTop({ Ui.back() })
             // The business card
             GlowCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp).fillMaxWidth().enterUp(0), strong = true) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -63,17 +67,8 @@ fun BusinessScreen() {
                         .background(Color.White.copy(alpha = 0.12f)).press { Ui.go(Route.EditBusiness) }.padding(horizontal = 12.dp, vertical = 8.dp))
                 }
             }
-            // The plan
-            GlassBlock(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(1)) {
-                IconBox(Icons.Rounded.WorkspacePremium, 44.dp, tint = Color(0xFFFFD27A), bg = Color(0x1FFFD27A))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("$plan plan", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(left?.takeIf { it.second < 999 }?.let { "${(it.second - it.first).coerceAtLeast(0)} of ${it.second} AI ads left today" } ?: "AI ads every day", color = V.Muted, fontSize = 12.sp)
-                }
-                if (s.plan != "business") Text(if (s.plan == "free") "Upgrade" else "See plans", color = V.OnBtn, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).press { Ui.go(Route.Plans) }.padding(horizontal = 13.dp, vertical = 9.dp))
-            }
+            // The plan: free, active, ending soon or expired (dates come from Google Play through our server)
+            PlanCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(1))
             // What the AI knows about the business
             ChoiceRow("Help AI know your business", if (s.brand.factList.isEmpty()) "a few quick questions, much better ads" else "AI knows ${s.brand.factList.size} things · add more or change them",
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(2), lead = { IconBox(Icons.Rounded.AutoAwesome, bg = Color(0x33FF3D8B)) }) { Ui.go(Route.Learn) }
@@ -104,4 +99,43 @@ private fun toggleDaily(ctx: android.content.Context, on: Boolean) {
 private fun toggleFest(ctx: android.content.Context, on: Boolean) {
     if (on) Ui.askNotify { ok -> if (ok) { Store.update { it.copy(fest = true) }; Reminders.syncDaily(ctx) } else Ui.toast("Allow notifications to get reminders") }
     else { Store.update { it.copy(fest = false) }; Reminders.syncDaily(ctx) }
+}
+
+
+/** The plan card. It changes by itself: Free, Active (renews on…), Ends in N days (auto-renew off) or Expired. */
+@Composable
+fun PlanCard(modifier: Modifier = Modifier) {
+    val s = Store.state
+    val now = System.currentTimeMillis()
+    val day = 86_400_000L
+    val date = { t: Long -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(t) }
+    val name = { p: String -> if (p == "business") "Business" else "Pro" }
+    val paidName = name(s.plan.takeIf { it != "free" } ?: s.paidPlan)
+    data class Look(val title: String, val badge: String, val badgeBg: Color, val badgeInk: Color, val line: String, val button: String, val tint: Color?, val glow: Boolean)
+    val daysLeft = if (s.paidUntil > now) ((s.paidUntil - now + day - 1) / day).toInt() else 0
+    val look = when {
+        s.plan != "free" && s.paidUntil > now && !s.renews && daysLeft <= 7 ->
+            Look("$paidName plan", "Ends in $daysLeft day" + (if (daysLeft == 1) "" else "s"), Color(0xFFFFB547), Color(0xFF3A2300), "Ends on ${date(s.paidUntil)}. Auto-renew is off.", "Keep $paidName", Color(0xFFFFB547), false)
+        s.plan != "free" -> Look("$paidName plan", "● Active", Color(0xFF7CF5B0), Color(0xFF0B2E1C),
+            when { s.paidUntil <= 0 -> "All features on"; s.renews -> "Renews on ${date(s.paidUntil)}"; else -> "Ends on ${date(s.paidUntil)}" },
+            if (s.plan == "pro") "Go Business" else "Manage", null, true)
+        s.paidPlan.isNotBlank() && s.paidUntil in 1 until now && now - s.paidUntil < 60 * day ->
+            Look("${name(s.paidPlan)} plan", "Expired", Color(0xFFFF8A8A), Color(0xFF3B0B0B), "Ended on ${date(s.paidUntil)}. You're on Free now. Your ads are safe.", "Renew ${name(s.paidPlan)}", Color(0xFFFF6B6B), false)
+        else -> Look("Free plan", "Free", Color.Transparent, Color(0xFFCFCADB), "Pro gives more videos every day and no Vegasa mark.", "See Pro plans", null, false)
+    }
+    val shape = RoundedCornerShape(22.dp)
+    Column(modifier.fillMaxWidth().then(if (look.glow) Modifier.glowEdge(radius = 22.dp) else Modifier).clip(shape)
+        .background(look.tint?.copy(alpha = 0.08f) ?: Color(0xF0100C18))
+        .then(if (look.glow) Modifier else Modifier.border(1.dp, look.tint?.copy(alpha = 0.4f) ?: Color.White.copy(alpha = 0.1f), shape)).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(look.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text(look.badge, color = look.badgeInk, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(look.badgeBg)
+                .then(if (look.badgeBg == Color.Transparent) Modifier.border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(99.dp)) else Modifier).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Text(look.line, color = Color(0xFFCFCADB), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (s.plan != "free") GhostButton("Manage", Modifier.weight(1f).height(44.dp)) { Ui.go(Route.Plans) }
+            WhiteButton(look.button, Modifier.weight(1.3f).height(44.dp)) { Ui.go(Route.Plans) }
+        }
+    }
 }

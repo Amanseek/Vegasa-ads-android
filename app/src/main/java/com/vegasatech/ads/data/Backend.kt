@@ -336,11 +336,12 @@ object Backend {
     }
 
     /** Today's AI on this phone: (used, max) for AI ads and for AI pictures. Null if the server can't be reached. */
-    data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>)
+    data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>, val plan: String = "", val paid: String = "", val until: Long = 0, val renews: Boolean = true)
     fun usage(): Usage? = runCatching {
         val o = JSONObject(String(get("/ads/usage", 15)))
         val i = o.getJSONObject("ideas"); val p = o.getJSONObject("pics")
-        Usage(i.optInt("used") to i.optInt("max", 5), p.optInt("used") to p.optInt("max", 5))
+        Usage(i.optInt("used") to i.optInt("max", 5), p.optInt("used") to p.optInt("max", 5),
+            o.optString("plan"), o.optString("paid"), o.optLong("until"), o.optBoolean("renews", true))
     }.getOrNull()
 
     /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */

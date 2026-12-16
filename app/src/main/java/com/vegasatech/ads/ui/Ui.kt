@@ -47,6 +47,7 @@ sealed interface Route {
     data class Music(val id: String) : Route
     /** Making the video. */
     data class Making(val id: String) : Route
+    data class AdPage(val id: String) : Route   // one saved ad: save, post again, edit, make more like it
     /** The AI gets to know the business: one question at a time, with suggested answers. */
     data object Learn : Route
     /** Your business: card, plan, reminders, help. */
@@ -299,6 +300,9 @@ object Ui {
         scope.launch {
             val u = withContext(Dispatchers.IO) { Backend.usage() } ?: return@launch
             aiLeft = u.ideas; picsLeft = u.pics
+            // the plan card: keep the last paid plan and its end date, so "Ends on" and "Expired" can be shown
+            if (u.paid.isNotBlank() && (u.paid != Store.state.paidPlan || u.until != Store.state.paidUntil || u.renews != Store.state.renews))
+                Store.update { it.copy(paidPlan = u.paid, paidUntil = u.until, renews = u.renews) }
         }
     }
 
