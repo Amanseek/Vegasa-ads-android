@@ -67,7 +67,7 @@ fun BrandKitScreen() {
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color.White), contentAlignment = Alignment.Center) {
                         if (logo != null) Image(logo.asImageBitmap(), "Your logo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Text(initials(s.brand.name), color = a, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        else Text(logoLetters(s.brand.name), color = a, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -118,7 +118,7 @@ fun BrandKitScreen() {
     }
 }
 
-fun initials(name: String): String =
+fun logoLetters(name: String): String =
     name.split(" ").filter { it.isNotBlank() && it[0].isLetterOrDigit() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "V" }
 
 private fun pickLogo(ctx: android.content.Context) = Ui.pickPhoto { path ->
@@ -144,7 +144,7 @@ private fun makeLogo(ctx: android.content.Context) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.toArgb() }
             c.drawRoundRect(0f, 0f, n.toFloat(), n.toFloat(), 120f, 120f, p)
             p.color = android.graphics.Color.WHITE; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            val t = initials(s.brand.name); p.textSize = if (t.length > 1) 230f else 280f
+            val t = logoLetters(s.brand.name); p.textSize = if (t.length > 1) 230f else 280f
             c.drawText(t, n / 2f, n / 2f - (p.descent() + p.ascent()) / 2, p)
             Media.keepBitmap(ctx, bmp, "logo")
         }
