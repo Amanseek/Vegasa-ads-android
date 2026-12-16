@@ -30,7 +30,6 @@ typeit() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; }
 adb wait-for-device
 for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 3; done
 sleep 15
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 # The screen reader used by the test waits for the screen to be still; endless animations never let it, so animations are turned off
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
