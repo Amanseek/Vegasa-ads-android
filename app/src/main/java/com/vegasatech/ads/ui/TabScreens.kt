@@ -310,7 +310,7 @@ fun AdPageScreen(id: String) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PageAction(Icons.Rounded.Download, "Save to phone gallery", "In the “Vegasa Ads” album") { Ui.save(ctx, ad) }
                     PageAction(Icons.Rounded.Collections, "Get every size", "Status, Reel, post, Facebook · free") { Ui.go(Route.Sizes(ad.id)) }
-                    PageAction(Icons.Rounded.Edit, "Change words or music", null) { Ui.openEditor(ad) }
+                    ChangeCard(ad)
                     PageAction(Icons.Rounded.AutoAwesome, "Make 3 more like this", null) {
                         Flow.want = ad.title + (if (ad.sub.isNotBlank()) ". " + ad.sub else ""); Flow.fmt = ad.fmt; Flow.begin(ctx)
                     }

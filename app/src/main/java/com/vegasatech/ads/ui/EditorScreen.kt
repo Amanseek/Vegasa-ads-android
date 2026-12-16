@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FormatColorText
+import androidx.compose.ui.platform.testTag
+import com.vegasatech.ads.data.Scene
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -135,7 +139,7 @@ fun EditorScreen(id: String) {
     var edit by remember { mutableStateOf<String?>(null) } // "title" | "badge" | "sub"
     var confirmDelete by remember { mutableStateOf(false) }
     var words by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf(Ui.demoPanel) }   // "" | design | photo | text | stickers | sound | more | size
+    var panel by remember { mutableStateOf(Ui.demoPanel.ifBlank { Ui.nextPanel.also { Ui.nextPanel = "" } }) }   // "" | design | photo | text | stickers | sound | more | size
     var holding by remember { mutableStateOf(false) }
 
     fun change(next: Ad, reply: String? = null) {
@@ -150,24 +154,19 @@ fun EditorScreen(id: String) {
         note = Note("AI is working", if (request == null) "Writing a new idea for you…" else "Changing it: $request", working = true)
         Ui.scope.launch {
             val st = Store.state
-            if (request != null) {
-                // A change: the AI edits these words the way they asked (keeps everything else)
-                val r = withContext(Dispatchers.IO) { runCatching { Backend.rewrite(st.brand, ad, request, st.lang) } }
-                Ui.aiBusy = ""
-                r.onSuccess { w ->
-                    change(ad.copy(title = w.big, sub = w.small, badge = w.badge.uppercase().take(14), cta = w.cta.ifBlank { ad.cta }, caption = w.caption.ifBlank { ad.caption }, script = ""),
-                        "Changed it the way you asked.")
-                }.onFailure { note = Note("The AI couldn't change it", it.message ?: "Please try again in a moment.") }
-                return@launch
-            }
-            val r = withContext(Dispatchers.IO) { runCatching { Backend.ideas(st.brand, st.lang, null, more = true) } }
+            // A change (or fresh words): the AI edits the words the way they asked, keeps the same product, price and offer,
+            // and changes every scene of a video together so the video always matches
+            val ask = request ?: "write fresh new words for this same ad (same product, price and offer)"
+            val r = withContext(Dispatchers.IO) { runCatching { Backend.rewrite(st.brand, ad, ask, st.lang) } }
             Ui.aiBusy = ""
-            r.onSuccess { ideas ->
-                val fresh = Backend.toAd(ideas.first(), ad.fmt, ad.pal, st.brand.phone)
-                change(ad.copy(title = fresh.title, sub = fresh.sub, badge = fresh.badge.ifBlank { ad.badge }, caption = fresh.caption,
-                    cta = fresh.cta, mood = fresh.mood, season = fresh.season, script = "", why = fresh.why.ifBlank { ad.why }),
-                    "Here's a new idea." + (if (fresh.why.isNotBlank()) " ${fresh.why}" else ""))
-            }.onFailure { note = Note("The AI couldn't make a new idea", it.message ?: "Please try again in a moment.") }
+            r.onSuccess { w ->
+                val sc = ad.sceneList
+                val scenes = if (sc.size > 1 && w.scenes.size == sc.size) Scene.write(sc.mapIndexed { i, c -> c.copy(words = w.scenes[i].first.ifBlank { c.words }, sub = w.scenes[i].second) })
+                    else if (sc.size > 1) Scene.write(sc.mapIndexed { i, c -> if (i == 0) c.copy(words = w.big, sub = w.small) else c }) else ad.scenes
+                change(ad.copy(title = w.big, sub = w.small, badge = w.badge.uppercase().take(14), cta = w.cta.ifBlank { ad.cta }, caption = w.caption.ifBlank { ad.caption },
+                    hl = w.hl, scenes = scenes, script = ""),
+                    w.said.ifBlank { if (request == null) "New words, same ad." else "Changed it the way you asked." })
+            }.onFailure { note = Note("The AI couldn't change it", it.message ?: "Please try again in a moment.") }
         }
     }
     fun say(t: String) {
@@ -218,18 +217,10 @@ fun EditorScreen(id: String) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 SquareIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.back() }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(tr("yourAd"), color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Change your ad", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     Text("✓ Saved", color = Color(0xFF4ADE80), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                SquareIcon(Icons.AutoMirrored.Rounded.Undo, "Undo") { undo() }
-                Spacer(Modifier.width(6.dp))
                 SquareIcon(Icons.Rounded.MoreHoriz, "More") { tool("more") }
-                Spacer(Modifier.width(8.dp))
-                Row(Modifier.height(40.dp).clip(RoundedCornerShape(14.dp)).background(V.Btn)
-                    .press { Ui.go(Route.Post(ad.id)) }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Next", color = V.OnBtn, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold); Spacer(Modifier.width(5.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = V.OnBtn, modifier = Modifier.size(16.dp))
-                }
             }
             // The ad: swipe for other designs, tap to change words, hold to compare with before
             val pager = rememberPagerState(initialPage = designs.indexOf(ad.tpl).coerceAtLeast(0)) { designs.size }
@@ -307,22 +298,27 @@ fun EditorScreen(id: String) {
                 }
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                items(listOf("New idea", "In Hindi", "In Punjabi", "Bigger text", "Add an offer")) { c ->
+                items(listOf("New words", "Catchier", "Shorter", "In Hindi", "In Punjabi", "Add a sticker")) { c ->
                     Text(c, color = Color(0xFFDCD8E6), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(V.Card).border(1.dp, Color(0xFF2A2633), RoundedCornerShape(12.dp))
-                            .press { when (c) { "New idea" -> askAi(null); "In Hindi" -> askAi("write all the words in simple Hindi"); "In Punjabi" -> askAi("write it in Punjabi"); "Bigger text" -> say("make text bigger"); else -> askAi("add a short offer sticker that fits this business, without inventing prices") } }
+                            .press { when (c) { "New words" -> askAi(null); "Catchier" -> askAi("make the words catchier"); "Shorter" -> askAi("make the words shorter")
+                                "In Hindi" -> askAi("write all the words in simple Hindi"); "In Punjabi" -> askAi("write it in Punjabi")
+                                else -> askAi("add a short sticker (max 3 words) for this ad, like NAYA, FRESH or AAJ SE; never a price or discount that isn't already in the ad") } }
                             .padding(horizontal = 11.dp, vertical = 7.dp))
                 }
             }
-            // Tools
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).height(74.dp)
-                .shadow(16.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(V.Card).border(1.dp, Color(0xFF2A2633), RoundedCornerShape(24.dp)),
-                horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-                ToolButton(Icons.Rounded.GridView, "Design", panel == "design") { tool("design") }
-                ToolButton(Icons.Rounded.Image, "Photo", panel == "photo") { tool("photo") }
-                ToolButton(Icons.Rounded.TextFields, "Text", panel == "text") { tool("text") }
-                ToolButton(Icons.Rounded.Sell, "Stickers", panel == "stickers") { tool("stickers") }
-                ToolButton(Icons.Rounded.MusicNote, "Music", panel == "sound") { tool("sound") }
+            // What to change: big tiles, then undo and Save
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChangeTile(Icons.Rounded.TextFields, "Words", Color(0xFFFFD27A), panel == "text", Modifier.weight(1f)) { tool("text") }
+                ChangeTile(Icons.Rounded.Image, "Pictures", Color(0xFF82DCB4), panel == "photo", Modifier.weight(1f)) { tool("photo") }
+                ChangeTile(Icons.Rounded.FormatColorText, "Text style", Color(0xFFC084FC), panel == "style", Modifier.weight(1f)) { tool("style") }
+                ChangeTile(Icons.Rounded.Sell, "Sticker", Color(0xFF4FD1FF), panel == "stickers", Modifier.weight(1f)) { tool("stickers") }
+                ChangeTile(Icons.Rounded.MusicNote, if (ad.isVideo) "Music" else "Sound", Color(0xFFFF7AB6), panel == "sound", Modifier.weight(1f)) { tool("sound") }
+            }
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircleButton(Icons.AutoMirrored.Rounded.Undo, "Undo") { undo() }
+                WhiteButton("Save changes", Modifier.weight(1f), icon = Icons.Rounded.Check) { Ui.back(); Ui.toast("Saved ✓") }
             }
         }
 
@@ -339,6 +335,24 @@ fun EditorScreen(id: String) {
                             AdPreview(ad.copy(tpl = k, fmt = "post"), Modifier.fillMaxWidth(), scale = 0.16f, corner = 10.dp, showKind = false)
                         }
                         Text(Designs.name(k), color = V.Ink, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+                    }
+                }
+            }
+        }
+        Panel(panel == "style", "Text style", onClose = { panel = "" }) {
+            Text("How your words look. AI picked one for this ad; tap to try another.", color = Color(0xFFB4AFC4), fontSize = 12.5.sp)
+            Spacer(Modifier.height(12.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(listOf("") + com.vegasatech.ads.render.TextLooks.ALL.map { it.key }) { k ->
+                    val on = k == ad.look
+                    Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().then(if (on) Modifier.border(2.5.dp, V.Ink, RoundedCornerShape(14.dp)).padding(4.dp) else Modifier)
+                            .clip(RoundedCornerShape(11.dp)).testTag("look-" + k.ifBlank { "classic" })
+                            .press { if (!on) change(ad.copy(look = k, tpl = "big"), "Text style: ${com.vegasatech.ads.render.TextLooks.name(k)}.") }) {
+                            AdPreview(ad.copy(look = k, tpl = "big", fmt = "post"), Modifier.fillMaxWidth(), scale = 0.16f, corner = 10.dp, showKind = false)
+                        }
+                        Text(com.vegasatech.ads.render.TextLooks.name(k), color = V.Ink, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            maxLines = 1, modifier = Modifier.padding(top = 5.dp))
                     }
                 }
             }
@@ -372,8 +386,18 @@ fun EditorScreen(id: String) {
             }
         }
         Panel(panel == "text", "Text", onClose = { panel = "" }) {
-            WordRow("Big line", ad.title) { edit = "title" }
-            WordRow("Small line", ad.sub) { edit = "sub" }
+            val scs = ad.sceneList
+            if (scs.size > 1) {
+                Text("Words in each scene. AI changes them all together, so the video always matches.", color = Color(0xFF82DCB4), fontSize = 12.sp,
+                    modifier = Modifier.padding(bottom = 8.dp))
+                scs.forEachIndexed { i, c ->
+                    WordRow("Scene ${i + 1}", c.words) { edit = "s${i}w" }
+                    if (c.sub.isNotBlank()) WordRow("Scene ${i + 1} · small line", c.sub) { edit = "s${i}s" }
+                }
+            } else {
+                WordRow("Big line", ad.title) { edit = "title" }
+                WordRow("Small line", ad.sub) { edit = "sub" }
+            }
             Spacer(Modifier.height(10.dp))
             SectionLabel("✦ AI REWRITE", V.Purple)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,10 +504,14 @@ fun EditorScreen(id: String) {
     if (words) WordsDialog(ad, onClose = { words = false }) { n -> change(n, "Updated the words the voice says.") }
 
     edit?.let { field ->
-        var v by remember(field) { mutableStateOf(when (field) { "badge" -> ad.badge; "sub" -> ad.sub; else -> ad.title }) }
+        val si = if (field.startsWith("s")) field.drop(1).dropLast(1).toIntOrNull() else null
+        val sc = ad.sceneList
+        var v by remember(field) { mutableStateOf(when {
+            si != null -> sc.getOrNull(si)?.let { if (field.endsWith("w")) it.words else it.sub } ?: ""
+            field == "badge" -> ad.badge; field == "sub" -> ad.sub; else -> ad.title }) }
         AlertDialog(
             onDismissRequest = { edit = null },
-            title = { Text(when (field) { "badge" -> "Sticker text"; "sub" -> "Small line"; else -> "Big line" }) },
+            title = { Text(when { si != null -> "Scene ${si + 1} · " + (if (field.endsWith("w")) "big words" else "small line"); field == "badge" -> "Sticker text"; field == "sub" -> "Small line"; else -> "Big line" }) },
             text = {
                 Column {
                     OutlinedTextField(v, { v = it.take(if (field == "badge") 14 else 60) }, singleLine = field == "badge",
@@ -493,7 +521,18 @@ fun EditorScreen(id: String) {
             },
             confirmButton = {
                 TextButton({
-                    val next = when (field) { "badge" -> ad.copy(badge = v.trim()); "sub" -> ad.copy(sub = v.trim()); else -> ad.copy(title = v.trim().ifEmpty { ad.title }) }
+                    val t = v.trim()
+                    fun scene0(a: Ad, words: String? = null, sub: String? = null) = if (sc.size > 1) a.copy(scenes = Scene.write(sc.mapIndexed { i, c -> if (i == 0) c.copy(words = words ?: c.words, sub = sub ?: c.sub) else c })) else a
+                    val next = when {
+                        si != null -> {
+                            val l = sc.mapIndexed { i, c -> if (i != si) c else if (field.endsWith("w")) c.copy(words = t.ifEmpty { c.words }) else c.copy(sub = t) }
+                            val a = ad.copy(scenes = Scene.write(l), script = "")
+                            if (si == 0) a.copy(title = l[0].words, sub = l[0].sub) else a
+                        }
+                        field == "badge" -> ad.copy(badge = t)
+                        field == "sub" -> scene0(ad.copy(sub = t, script = ""), sub = t)
+                        else -> t.ifEmpty { ad.title }.let { nt -> scene0(ad.copy(title = nt, script = ""), words = nt) }
+                    }
                     change(next, if (field == "badge" && v.isBlank()) "Removed the sticker." else "Changed the words.")
                     edit = null
                 }) { Text("Done", color = V.Purple, fontWeight = FontWeight.Bold) }
@@ -685,6 +724,16 @@ private fun WordRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 /** A panel that slides up from the bottom over a dim backdrop, with a title and a close button. */
+@Composable
+private fun ChangeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.testTag(label).clip(RoundedCornerShape(14.dp)).background(if (on) tint.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+        .border(1.dp, if (on) tint else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp)).press(scaleTo = 0.94f, onClick = onClick).padding(vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(21.dp))
+        Text(label, color = V.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
 @Composable
 private fun Panel(open: Boolean, title: String?, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     androidx.compose.animation.AnimatedVisibility(open, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {

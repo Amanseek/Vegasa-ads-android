@@ -238,7 +238,8 @@ object Flow {
             understood = res.understood; step = 1
             drafts.addAll(res.ads.map { m -> (m.scenes.firstOrNull()?.words ?: m.big).ifBlank { m.big } })
             val base = (0 until Catalog.PAL.size).shuffled()
-            val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone, st.brand) }
+            val asked = (want + extra).trim().take(400)
+            val ads = res.ads.mapIndexed { i, m -> Backend.toAd(m, fmt, brandPal ?: base[i % base.size], st.brand.phone, st.brand).copy(want = asked) }
             step = 2
             val pics = withContext(Dispatchers.IO) {
                 res.ads.mapIndexed { i, m ->
@@ -509,7 +510,9 @@ fun PickScreen() {
                 (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
             Spacer(Modifier.height(18.dp))
             // scrolls, and leaves room at the bottom, so the scene cards are never hidden behind the buttons
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 104.dp)) {
+            // edits made from "Want to change anything?" come back into the 3 choices
+            LaunchedEffect(Unit) { Flow.made.indices.forEach { i -> Store.ad(Flow.made[i].id)?.let { if (it != Flow.made[i]) Flow.made[i] = it } } }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 136.dp)) {
                 when {
                     Flow.error != null -> PickError()
                     Flow.busy || Flow.made.isEmpty() -> PickLoading()
@@ -653,8 +656,7 @@ private fun PickPager() {
                 (if (cur.isStory) "  ·  ${cur.sceneList.size} scenes · tap one to use your own" else ""),
                 color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 10.dp))
-            Text("Use my own photo instead", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().press { Ui.pickPhoto { p -> val k = pager.currentPage; Flow.made.getOrNull(k)?.let { Flow.made[k] = it.copy(bg = p) } } }.padding(6.dp))
+            ChangeCard(cur, Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
         }
     }
 }
@@ -945,6 +947,7 @@ fun ReadyScreen(id: String) {
     val f = Fmt.of(ad.fmt)
     val word = when { ad.isVideo -> if (ad.fmt == "reel") "reel" else "video"; ad.isCarousel -> "carousel"; f == Fmt.FLYER -> "poster"; f == Fmt.STORY -> "status"; else -> "post" }
     val video = Ui.readyVideo(ad)
+    val ctxR = LocalContext.current
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, close = true) {
@@ -976,12 +979,13 @@ fun ReadyScreen(id: String) {
                     QuickShare("Facebook", Color(0xFF1E4FD8)) { postOne(ctx, ad, "fb") }
                     QuickShare("Save", Color.White.copy(alpha = 0.08f)) { Ui.save(ctx, ad) }
                 }
+                ChangeCard(ad, Modifier.padding(horizontal = 18.dp).riseIn(250))
                 if (ad.why.isNotBlank()) Text("✦ " + ad.why, color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 30.dp, vertical = 12.dp))
             }
         }
         DkFooter {
-            CircleButton(Icons.Rounded.Edit, "Edit") { Ui.openEditor(ad) }
+            CircleButton(Icons.Rounded.Download, "Save to phone") { Ui.save(ctxR, ad) }
             WhiteButton("Post now", Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.Send) { Ui.go(Route.Post(ad.id)) }
         }
         Confetti(Modifier.fillMaxWidth().height(260.dp))

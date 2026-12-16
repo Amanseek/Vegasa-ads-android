@@ -153,7 +153,8 @@ object Backend {
     data class Made(val understood: String, val subject: String, val ads: List<MadeAd>)
     data class MadeAd(val look: String, val picture: String, val big: String, val small: String, val cta: String, val badge: String,
                       val why: String, val slides: List<String>, val music: String, val season: String, val caption: String, val hashtags: List<String>,
-                      val scenes: List<Scene> = emptyList(), val wa: Boolean = true, val contact: String = "")
+                      val scenes: List<Scene> = emptyList(), val wa: Boolean = true, val contact: String = "",
+                      val textStyle: String = "", val hl: String = "", val pos: String = "")
     fun make3(brand: Brand, want: String, fmt: String, lang: String, scenes: Int = 5): Made {
         val body = JSONObject().put("want", want.take(600)).put("fmt", fmt).put("lang", lang).put("scenes", scenes).put("about", about(brand, "Name: ${brand.name}"))
         val o = JSONObject(String(postJson("/ads/make3", body, 60)))
@@ -163,7 +164,8 @@ object Backend {
                 x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
                 x.optString("caption"), x.optJSONArray("hashtags").strings(),
                 x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "", c.optString("clip")) } } ?: emptyList(),
-                x.optBoolean("wa", true), x.optString("contact"))
+                x.optBoolean("wa", true), x.optString("contact"),
+                x.optJSONObject("text")?.optString("style").orEmpty(), x.optJSONObject("text")?.optString("hl").orEmpty(), x.optJSONObject("text")?.optString("pos").orEmpty())
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }
         return Made(o.optString("understood", "Your ad"), o.optString("subject"), ads)
     }
@@ -176,6 +178,7 @@ object Backend {
         tpl = "big", tpls = if (m.look == "bold") "big|minimal|split" else "big|split|newarrival",
         why = m.why.take(140), slides = m.slides.take(5).joinToString("|") { it.replace("|", "/") }, voiceOn = false,
         scenes = if (m.scenes.size > 1) Scene.write(m.scenes) else "", wa = m.wa, contact = m.contact,
+        look = m.textStyle, hl = m.hl, pos = m.pos,
     )
 
     /** Where and how to reach them, for the caption (people can tap the number and the map link). */
@@ -191,13 +194,19 @@ object Backend {
     }
 
     /** The AI changes the ad's words the way they asked ("shorter", "in Hindi", "add 20% off"). */
-    data class Words(val big: String, val small: String, val badge: String, val cta: String, val caption: String)
+    data class Words(val big: String, val small: String, val badge: String, val cta: String, val caption: String, val hl: String = "",
+                     val scenes: List<Pair<String, String>> = emptyList(), val said: String = "")
     fun rewrite(brand: Brand, ad: Ad, ask: String, lang: String): Words {
+        val sc = ad.sceneList
         val body = JSONObject().put("ask", ask.take(200)).put("lang", lang).put("about", about(brand, "Name: ${brand.name}"))
+            .put("want", ad.want.ifBlank { listOf(ad.title, ad.sub).filter { it.isNotBlank() }.joinToString(". ") }.take(400))
             .put("big", ad.title).put("small", ad.sub).put("badge", ad.badge).put("cta", ad.cta).put("caption", ad.caption.take(600))
+            .put("scenes", JSONArray().apply { if (sc.size > 1) sc.forEach { put(JSONObject().put("words", it.words).put("sub", it.sub)) } })
         val o = JSONObject(String(postJson("/ads/rewrite", body, 40)))
         if (o.has("error")) throw Problem(o.optString("error"))
-        return Words(o.optString("big").ifBlank { ad.title }, o.optString("small"), o.optString("badge"), o.optString("cta"), o.optString("caption"))
+        val outScenes = o.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { it.optString("words") to it.optString("sub") } } ?: emptyList()
+        return Words(o.optString("big").ifBlank { ad.title }, o.optString("small"), o.optString("badge"), o.optString("cta"), o.optString("caption"),
+            o.optString("hl"), outScenes, o.optString("said"))
     }
 
     /** Short things to make today, written by the AI from the business and the date (refreshed once a day). */

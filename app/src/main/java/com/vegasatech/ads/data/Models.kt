@@ -71,6 +71,10 @@ data class Ad(
     val scenes: String = "",        // story video: JSON list of scenes {role, words, sub, pic, bg} (empty = one picture)
     val wa: Boolean = true,         // show the WhatsApp button (else the ad's own action words, like "Visit us today")
     val btn: Boolean = true,        // draw the action button at all (off on the middle scenes of a story video; not saved)
+    val look: String = "",          // how the words are designed: bold | elegant | festive | fun | clean | neon | stamp | hand ("" = the classic look)
+    val hl: String = "",            // one word of the big line shown in colour
+    val pos: String = "",           // where the words sit: top | bottom ("" = bottom)
+    val want: String = "",          // what the owner first asked this ad to be about (keeps AI changes on the same ad)
     val contact: String = "",       // how people reach them for this ad: visit | whatsapp | call | online | none ("" = WhatsApp button as before)
 ) {
     /**
@@ -123,6 +127,7 @@ data class Ad(
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
         .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa).put("contact", contact)
+        .put("look", look).put("hl", hl).put("pos", pos).put("want", want)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -137,6 +142,7 @@ data class Ad(
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
             quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true), contact = o.optString("contact"),
+            look = o.optString("look"), hl = o.optString("hl"), pos = o.optString("pos"), want = o.optString("want"),
         )
     }
 }

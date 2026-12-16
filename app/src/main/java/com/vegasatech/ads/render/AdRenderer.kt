@@ -74,7 +74,7 @@ object AdRenderer {
         return listOf(first, ellipsize(rest, tp, w))
     }
 
-    private fun face(weight: Int): Typeface =
+    internal fun face(weight: Int): Typeface =
         if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
         else Typeface.create(Typeface.DEFAULT, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
 
@@ -161,62 +161,68 @@ object AdRenderer {
         val left = 70 * k
         val ctaH = 104 * k
         val ctaCy = H - 190 * k
-        tp.typeface = face(600); tp.textSize = 46 * k
-        val subBase = ctaCy - ctaH / 2 - 52 * k
-        tp.typeface = face(900)
-        val maxW = (W - 140 * k).toInt()
-        var fs = 120 * k * ad.size
-        val maxLines = if (H < W * 1.1f) 2 else 3
-        var layout: StaticLayout
-        while (true) {
-            tp.textSize = fs
-            layout = staticLayout(ad.title.ifBlank { " " }, tp, maxW)
-            if (layout.lineCount <= maxLines || fs < 50 * k) break
-            fs *= 0.9f
-        }
-        tp.typeface = face(600); tp.textSize = 46 * k
-        val subExtra = (twoLines(withCity(ad.sub, s.brand.city), tp, W - 140 * k).size - 1).coerceAtLeast(0) * 56 * k
-        tp.typeface = face(900); tp.textSize = fs
-        val titleBottom = subBase - 46 * k - 26 * k - subExtra
-        val top = titleBottom - layout.height
-
-        // Sticker: pink tag above the big line
-        if (ad.badge.isNotBlank()) {
-            val pop = if (anim) springIn(((t - 0.12f) / 0.18f).coerceIn(0f, 1f)) else 1f
-            if (pop > 0f) {
-                tp.typeface = face(900); tp.textSize = 46 * k
-                val bw = tp.measureText(ad.badge) + 44 * k; val bh = 76 * k
-                val cy = top - 30 * k - bh / 2
-                c.save()
-                c.translate(left + bw / 2, cy); c.scale(pop, pop)
-                p.color = Color.rgb(0xFF, 0x3D, 0x8B)
-                c.drawRoundRect(RectF(-bw / 2, -bh / 2, bw / 2, bh / 2), 16 * k, 16 * k, p)
-                tp.color = Color.WHITE; tp.textAlign = Paint.Align.CENTER
-                c.drawText(ad.badge, 0f, 16 * k, tp)
-                tp.textAlign = Paint.Align.LEFT
-                c.restore()
+        if (ad.look.isNotBlank()) {
+            // The AI's text design (render/TextLooks)
+            TextLooks.draw(c, W, H, ad, s, t, if (s.brand.badge) 180 * k else 70 * k, ctaCy - ctaH / 2 - 40 * k)
+        } else {
+            tp.typeface = face(600); tp.textSize = 46 * k
+            val subBase = ctaCy - ctaH / 2 - 52 * k
+            tp.typeface = face(900)
+            val maxW = (W - 140 * k).toInt()
+            var fs = 120 * k * ad.size
+            val maxLines = if (H < W * 1.1f) 2 else 3
+            var layout: StaticLayout
+            while (true) {
+                tp.textSize = fs
+                layout = staticLayout(ad.title.ifBlank { " " }, tp, maxW)
+                if (layout.lineCount <= maxLines || fs < 50 * k) break
+                fs *= 0.9f
             }
+            tp.typeface = face(600); tp.textSize = 46 * k
+            val subExtra = (twoLines(withCity(ad.sub, s.brand.city), tp, W - 140 * k).size - 1).coerceAtLeast(0) * 56 * k
+            tp.typeface = face(900); tp.textSize = fs
+            val titleBottom = subBase - 46 * k - 26 * k - subExtra
+            val top = titleBottom - layout.height
+
+            // Sticker: pink tag above the big line
+            if (ad.badge.isNotBlank()) {
+                val pop = if (anim) springIn(((t - 0.12f) / 0.18f).coerceIn(0f, 1f)) else 1f
+                if (pop > 0f) {
+                    tp.typeface = face(900); tp.textSize = 46 * k
+                    val bw = tp.measureText(ad.badge) + 44 * k; val bh = 76 * k
+                    val cy = top - 30 * k - bh / 2
+                    c.save()
+                    c.translate(left + bw / 2, cy); c.scale(pop, pop)
+                    p.color = Color.rgb(0xFF, 0x3D, 0x8B)
+                    c.drawRoundRect(RectF(-bw / 2, -bh / 2, bw / 2, bh / 2), 16 * k, 16 * k, p)
+                    tp.color = Color.WHITE; tp.textAlign = Paint.Align.CENTER
+                    c.drawText(ad.badge, 0f, 16 * k, tp)
+                    tp.textAlign = Paint.Align.LEFT
+                    c.restore()
+                }
+            }
+
+            // Big line
+            val titleIn = if (anim) ease(((t - 0.02f) / 0.2f).coerceIn(0f, 1f)) else 1f
+            tp.color = Color.WHITE; tp.typeface = face(900); tp.textSize = fs
+            c.save()
+            c.translate(left + (1 - titleIn) * -80 * k, top + (1 - titleIn) * 40 * k)
+            tp.alpha = (255 * titleIn).toInt()
+            tp.setShadowLayer(20 * k, 0f, 6 * k, Color.argb(70, 0, 0, 0))
+            layout.draw(c)
+            tp.clearShadowLayer()
+            c.restore()
+            tp.alpha = 255
+
+            // Small line + city
+            val subIn = if (anim) ease(((t - 0.18f) / 0.2f).coerceIn(0f, 1f)) else 1f
+            tp.typeface = face(600); tp.textSize = 46 * k
+            tp.color = Color.argb((240 * subIn).toInt(), 255, 255, 255)
+            val sub = withCity(ad.sub, s.brand.city)
+            val subLines = twoLines(sub, tp, W - 140 * k)
+            subLines.forEachIndexed { i, l -> c.drawText(l, left, subBase - (subLines.size - 1 - i) * 56 * k + (1 - subIn) * 30 * k, tp) }
+
         }
-
-        // Big line
-        val titleIn = if (anim) ease(((t - 0.02f) / 0.2f).coerceIn(0f, 1f)) else 1f
-        tp.color = Color.WHITE; tp.typeface = face(900); tp.textSize = fs
-        c.save()
-        c.translate(left + (1 - titleIn) * -80 * k, top + (1 - titleIn) * 40 * k)
-        tp.alpha = (255 * titleIn).toInt()
-        tp.setShadowLayer(20 * k, 0f, 6 * k, Color.argb(70, 0, 0, 0))
-        layout.draw(c)
-        tp.clearShadowLayer()
-        c.restore()
-        tp.alpha = 255
-
-        // Small line + city
-        val subIn = if (anim) ease(((t - 0.18f) / 0.2f).coerceIn(0f, 1f)) else 1f
-        tp.typeface = face(600); tp.textSize = 46 * k
-        tp.color = Color.argb((240 * subIn).toInt(), 255, 255, 255)
-        val sub = withCity(ad.sub, s.brand.city)
-        val subLines = twoLines(sub, tp, W - 140 * k)
-        subLines.forEachIndexed { i, l -> c.drawText(l, left, subBase - (subLines.size - 1 - i) * 56 * k + (1 - subIn) * 30 * k, tp) }
 
         // WhatsApp button: white pill with a green dot (gentle pulse in video)
         val pulse = if (anim) 1f + 0.03f * kotlin.math.sin(z * 6.283f * 5).toFloat() * (if (t > 0.6f) 1f else 0f) else 1f
@@ -261,15 +267,15 @@ object AdRenderer {
             .setLineSpacing(0f, 0.95f).setIncludePad(false).build()
         else StaticLayout(text, tp, width, Layout.Alignment.ALIGN_NORMAL, 0.95f, 0f, false)
 
-    private fun ellipsize(s: String, p: Paint, w: Float): String {
+    internal fun ellipsize(s: String, p: Paint, w: Float): String {
         if (p.measureText(s) <= w) return s
         var e = s
         while (e.isNotEmpty() && p.measureText("$e…") > w) e = e.dropLast(1)
         return "$e…"
     }
 
-    private fun ease(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
-    private fun springIn(x: Float): Float {
+    internal fun ease(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+    internal fun springIn(x: Float): Float {
         if (x <= 0f) return 0f
         val c = 1.70158f * 1.4f
         val y = x - 1f

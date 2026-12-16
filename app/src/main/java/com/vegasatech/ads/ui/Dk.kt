@@ -1,5 +1,10 @@
 package com.vegasatech.ads.ui
 
+import com.vegasatech.ads.data.Store
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.FormatColorText
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
@@ -282,6 +287,31 @@ fun SoundBars(modifier: Modifier = Modifier, playing: Boolean = true) {
             val h = size.height * (0.25f + 0.75f * ((kotlin.math.sin(t + i * 0.9f) + 1f) / 2f))
             drawRoundRect(Brush.verticalGradient(listOf(V.Pink, V.Purple)), topLeft = Offset(i * w * 2, (size.height - h) / 2),
                 size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2))
+        }
+    }
+}
+
+/** "Want to change anything?": four big choices that open the editor at that part. Shown wherever an ad is finished. */
+@Composable
+fun ChangeCard(ad: com.vegasatech.ads.data.Ad, modifier: Modifier = Modifier, onOpen: (String) -> Unit = { p -> Ui.openEditor(Store.ad(ad.id) ?: ad, p) }) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.05f))
+        .border(1.dp, Color(0x4DC8A0FF), RoundedCornerShape(20.dp)).padding(12.dp)) {
+        Text("Want to change anything?", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val items = listOf(
+                Triple(androidx.compose.material.icons.Icons.Rounded.TextFields, "Words", Color(0xFFFFD27A)) to "text",
+                Triple(androidx.compose.material.icons.Icons.Rounded.Image, "Pictures", Color(0xFF82DCB4)) to "photo",
+                Triple(androidx.compose.material.icons.Icons.Rounded.FormatColorText, "Text style", Color(0xFFC084FC)) to "style",
+                Triple(androidx.compose.material.icons.Icons.Rounded.MusicNote, if (ad.isVideo) "Music" else "Sound", Color(0xFFFF7AB6)) to "sound",
+            )
+            items.forEach { (t, panel) ->
+                Column(Modifier.weight(1f).testTag("change-$panel").clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp)).press(scaleTo = 0.94f) { onOpen(panel) }.padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(t.first, null, tint = t.third, modifier = Modifier.size(22.dp))
+                    Text(t.second, color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
         }
     }
 }

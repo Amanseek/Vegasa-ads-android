@@ -118,7 +118,9 @@ object Ui {
         scope.launch { delay(2300); if (toastN == n) toast = null }
     }
 
-    fun openEditor(ad: Ad) {
+    var nextPanel = ""   // the editor opens with this part open ("text", "photo", "style", "sound")
+    fun openEditor(ad: Ad, panel: String = "") {
+        nextPanel = panel
         Store.keep(ad)
         sheet = Sheet.None
         revealId = null
