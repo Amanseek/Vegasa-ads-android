@@ -185,8 +185,12 @@ fun HomeScreen() {
                     }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 }
             }
-            if (!ready) Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (!ready) {
+                Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 13.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("★  Or turn a customer's review into an ad", color = Fx.Lilac, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 28.dp).press { Ui.go(Route.Reviews) }.padding(8.dp))
+            }
             else {
                 // One thin line: what we'll make. Tap Change to pick another kind.
                 Row(Modifier.padding(top = 16.dp).fillMaxWidth().riseIn().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f))

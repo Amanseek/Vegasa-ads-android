@@ -160,13 +160,14 @@ data class Brand(
     val landmark: String = "",      // where to find them, short: "Near Bus Stand, Dalhousie Road"
     val hours: String = "",         // opening hours: "9 am to 10 pm"
     val maps: String = "",          // Google Maps link (for captions)
+    val badge: Boolean = true,      // brand kit: shop name (and logo) on every ad
 ) {
     val factList: List<Pair<String, String>> get() = facts.lines().mapNotNull { l -> l.split("|", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0] to it[1] } }
     val sellList: List<String> get() = sells.split("|").map { it.trim() }.filter { it.isNotEmpty() }
     fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("phone", phone)
         .put("city", city).put("logo", logo).put("cat", cat)
         .put("kind", kind).put("sells", sells).put("about", about).put("area", area).put("insta", insta)
-        .put("rating", rating).put("reviews", reviews).put("facts", facts).put("landmark", landmark).put("hours", hours).put("maps", maps)
+        .put("rating", rating).put("reviews", reviews).put("facts", facts).put("landmark", landmark).put("hours", hours).put("maps", maps).put("badge", badge)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) Brand() else Brand(
@@ -174,7 +175,7 @@ data class Brand(
             o.optString("city"), o.optString("logo"), o.optString("cat", "shop"),
             kind = o.optString("kind", "business"), sells = o.optString("sells"), about = o.optString("about"),
             area = o.optString("area"), insta = o.optString("insta"), rating = o.optString("rating"), reviews = o.optInt("reviews"), facts = o.optString("facts"),
-            landmark = o.optString("landmark"), hours = o.optString("hours"), maps = o.optString("maps"),
+            landmark = o.optString("landmark"), hours = o.optString("hours"), maps = o.optString("maps"), badge = o.optBoolean("badge", true),
         )
     }
 }

@@ -47,7 +47,10 @@ sealed interface Route {
     data class Music(val id: String) : Route
     /** Making the video. */
     data class Making(val id: String) : Route
-    data class AdPage(val id: String) : Route   // one saved ad: save, post again, edit, make more like it
+    data class AdPage(val id: String) : Route
+    data object BrandKit : Route
+    data object Reviews : Route
+    data class Sizes(val id: String) : Route   // one saved ad: save, post again, edit, make more like it
     /** The AI gets to know the business: one question at a time, with suggested answers. */
     data object Learn : Route
     /** Your business: card, plan, reminders, help. */

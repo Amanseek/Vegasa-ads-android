@@ -98,8 +98,17 @@ sleep 5; cap ready-playing
 tap "Post now"; sleep 3; cap post
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 3
 cap home-after
-adb shell input tap $((W/2)) $((H*45/100)); sleep 1
-typeit "Diwali sale 20 percent off"; adb shell input keyevent 111; sleep 2; cap home-typed
+# second ad from the new Home: type (no Esc: on Android it means Back and closes the app)
+tap "ask" || adb shell input tap $((W/2)) $((H*45/100)); sleep 1
+typeit "Diwali sale 20 percent off"; sleep 2; cap home-typed
+tap "Change"; sleep 2; cap home-change
+adb shell input keyevent 4; sleep 2
 tap "My ads"; sleep 3; cap my-ads
+adb shell input tap $((W/4)) $((H*40/100)); sleep 3; cap ad-page
+tap "Get every size"; sleep 4; cap every-size
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 tap "Business"; sleep 3; cap business
+tap "Brand kit"; sleep 3; cap brand-kit
+adb shell input keyevent 4; sleep 2
+tap "What customers say"; sleep 3; cap reviews
 

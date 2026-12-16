@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -69,6 +71,10 @@ fun BusinessScreen(asTab: Boolean = false) {
             }
             // The plan: free, active, ending soon or expired (dates come from Google Play through our server)
             PlanCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(1))
+            ChoiceRow("Brand kit", "your logo, colours and name on every ad", modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(2),
+                lead = { IconBox(Icons.Rounded.Palette, bg = Color(0x33C9B8FF)) }) { Ui.go(Route.BrandKit) }
+            ChoiceRow("What customers say", "turn a happy message or review into an ad", modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).enterUp(2),
+                lead = { IconBox(Icons.Rounded.Star, bg = Color(0x33FFB547)) }) { Ui.go(Route.Reviews) }
             // What the AI knows about the business
             ChoiceRow("Help AI know your business", if (s.brand.factList.isEmpty()) "a few quick questions, much better ads" else "AI knows ${s.brand.factList.size} things · add more or change them",
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).enterUp(2), lead = { IconBox(Icons.Rounded.AutoAwesome, bg = Color(0x33FF3D8B)) }) { Ui.go(Route.Learn) }

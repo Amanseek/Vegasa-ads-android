@@ -584,7 +584,8 @@ private fun PickPager() {
     LaunchedEffect(pager.currentPage) { Ui.pickIndex = pager.currentPage }
     val tall = Fmt.of(Flow.fmt).let { it.h > it.w * 1.4f }
     Column(Modifier.fillMaxWidth()) {
-        HorizontalPager(pager, contentPadding = PaddingValues(horizontal = if (tall) 72.dp else 46.dp), pageSpacing = 12.dp, modifier = Modifier.fillMaxWidth()) { i ->
+        val story = list.firstOrNull()?.isStory == true
+        HorizontalPager(pager, contentPadding = PaddingValues(horizontal = if (story) 100.dp else if (tall) 72.dp else 46.dp), pageSpacing = 12.dp, modifier = Modifier.fillMaxWidth()) { i ->
             val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction)
             val ad = list[i]
             Box(Modifier.then(if (off.absoluteValue < 0.5f) Modifier.glowEdge(radius = 22.dp, width = 2.dp) else Modifier).graphicsLayer {

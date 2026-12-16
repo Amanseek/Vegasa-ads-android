@@ -138,8 +138,8 @@ object AdRenderer {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
         val ink = Color.rgb(0x15, 0x13, 0x1C)
 
-        // Business name in a white pill, top left (with the logo if there is one)
-        run {
+        // Business name in a white pill, top left (with the logo if there is one). Brand kit can turn it off.
+        if (s.brand.badge) run {
             val name = s.brand.name.ifBlank { "Your Business" }.take(30)
             tp.typeface = face(800); tp.textSize = 38 * k; tp.color = ink
             val logo = photo(s.brand.logo, 400)
