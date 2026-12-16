@@ -69,7 +69,7 @@ fun BusinessScreen() {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text("$plan plan", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(left?.let { "${(it.second - it.first).coerceAtLeast(0)} of ${it.second} AI ads left today" } ?: "AI ads every day", color = V.Muted, fontSize = 12.sp)
+                    Text(left?.takeIf { it.second < 999 }?.let { "${(it.second - it.first).coerceAtLeast(0)} of ${it.second} AI ads left today" } ?: "AI ads every day", color = V.Muted, fontSize = 12.sp)
                 }
                 if (s.plan != "business") Text(if (s.plan == "free") "Upgrade" else "See plans", color = V.OnBtn, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).press { Ui.go(Route.Plans) }.padding(horizontal = 13.dp, vertical = 9.dp))

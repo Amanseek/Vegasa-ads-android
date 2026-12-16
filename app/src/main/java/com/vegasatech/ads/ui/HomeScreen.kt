@@ -167,7 +167,7 @@ fun HomeScreen() {
                         }
                     }
                     val u = Ui.aiLeft
-                    if (u != null && s.plan == "free") Text("✦ ${(u.second - u.first).coerceAtLeast(0)} of ${u.second} free AI ads left today", color = V.Lilac,
+                    if (u != null && s.plan == "free" && u.second < 999) Text("✦ ${(u.second - u.first).coerceAtLeast(0)} of ${u.second} free AI ads left today", color = V.Lilac,
                         fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp).press { Ui.go(Route.Plans) })
                 }
             }

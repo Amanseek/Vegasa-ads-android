@@ -194,7 +194,7 @@ fun MakeScreen(text: String, forAd: String? = null) {
                         SoftPill(Icons.Rounded.PhotoCamera, "Camera", Modifier.weight(1f)) { Ui.takePhoto { p -> use(p) } }
                         SoftPill(Icons.Rounded.PhotoLibrary, "Gallery", Modifier.weight(1f)) { Ui.pickPhoto { p -> use(p) } }
                     }
-                    Text(when { left == null -> "Uses 3 of today's AI pictures"; left <= 0 -> "Use your own photo, or more AI pictures come tomorrow"; else -> "Uses ${minOf(3, left)} of the $left AI pictures you have left today" },
+                    Text(when { left == null || left >= 900 -> "AI makes 3 pictures for you"; left <= 0 -> "Use your own photo, or more AI pictures come tomorrow"; else -> "Uses ${minOf(3, left)} of the $left AI pictures you have left today" },
                         color = Color(0xFF6E6A7E), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
                 }
             } else {
