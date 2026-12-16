@@ -82,7 +82,7 @@ object FirstRun {
                 // 1) who they are, from their own words (no Google search here, so it's quick)
                 val b = withContext(Dispatchers.IO) { withTimeoutOrNull(20_000) { runCatching { Backend.biz(words, if (party) "party" else "business", st.lang, quick = true) }.getOrNull() } }
                 // "Mere juice corner" is how they talk about it, not the shop's name: then we ask for the name
-                val realName = b?.name?.trim()?.takeUnless { Regex("^(mer[ai]|my|hamar[ai]|our|apn[ai]|meri|mera)\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) } ?: ""
+                val realName = b?.name?.trim()?.takeUnless { Regex("^(mer[aei]|my|hamar[aei]|our|apn[aei]|humar[aei])\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) } ?: ""
                 if (b != null) Store.brand { o ->
                     o.copy(
                         name = o.name.ifBlank { realName }, type = o.type.ifBlank { b.type }, cat = b.cat.ifBlank { o.cat },

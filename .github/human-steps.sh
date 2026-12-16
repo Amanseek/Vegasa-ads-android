@@ -96,7 +96,10 @@ echo "Video took $(( $(date +%s) - T2 )) seconds" | tee -a $OUT/timings.txt
 sleep 3; cap ready
 sleep 5; cap ready-playing
 tap "Post now"; sleep 3; cap post
-adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 3
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+# back in the app (opening it again only brings it to the front if Back went too far)
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3
+tap "Home"; sleep 2
 cap home-after
 # second ad from the new Home: type (no Esc: on Android it means Back and closes the app)
 tap "ask" || adb shell input tap $((W/2)) $((H*45/100)); sleep 1
@@ -107,6 +110,7 @@ tap "My ads"; sleep 3; cap my-ads
 adb shell input tap $((W/4)) $((H*40/100)); sleep 3; cap ad-page
 tap "Get every size"; sleep 4; cap every-size
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3
 tap "Business"; sleep 3; cap business
 tap "Brand kit"; sleep 3; cap brand-kit
 adb shell input keyevent 4; sleep 2
