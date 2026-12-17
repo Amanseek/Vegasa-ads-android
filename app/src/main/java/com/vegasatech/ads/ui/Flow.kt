@@ -1,5 +1,9 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Movie
@@ -948,6 +952,8 @@ fun ReadyScreen(id: String) {
     val word = when { ad.isVideo -> if (ad.fmt == "reel") "reel" else "video"; ad.isCarousel -> "carousel"; f == Fmt.FLYER -> "poster"; f == Fmt.STORY -> "status"; else -> "post" }
     val video = Ui.readyVideo(ad)
     val ctxR = LocalContext.current
+    // What you hear is what gets saved and posted: if the video isn't made yet (or was changed), make it now
+    LaunchedEffect(Ui.videoKey(ad)) { if (ad.isVideo && video == null && !Ui.demo) Ui.videoFor(ctxR, ad) }
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }, close = true) {
@@ -965,9 +971,10 @@ fun ReadyScreen(id: String) {
                         }
                         else -> AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = ad.isVideo)
                     }
-                    if (ad.isVideo && ad.music.isNotBlank()) Text("♪ " + (TRACKS.firstOrNull { it.id == ad.music }?.name ?: "Music"), color = Color.White, fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 9.dp, vertical = 4.dp))
+                    if (ad.isVideo && video == null && !Ui.demo) Text("Adding the music…", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = 5.dp))
                 }
+                if (ad.isVideo) MusicChip(ad, Modifier.padding(top = 12.dp))
                 if (ad.isCarousel) Text("Swipe to see all ${ad.slideList.size} slides", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 Spacer(Modifier.height(18.dp))
                 DkTitle("Your $word is ready", size = 28, glow = "ready", modifier = Modifier.riseIn())
@@ -1029,12 +1036,34 @@ fun Confetti(modifier: Modifier) {
 /** Plays the finished video on a loop, with sound. */
 @Composable
 fun VideoPlayer(path: String, modifier: Modifier = Modifier) {
-    AndroidView(factory = { c ->
-        android.widget.VideoView(c).apply {
-            setVideoPath(path)
-            setOnPreparedListener { mp -> mp.isLooping = true; start() }
+    var muted by remember { mutableStateOf(false) }
+    var mpRef by remember { mutableStateOf<MediaPlayer?>(null) }
+    Box(modifier) {
+        AndroidView(factory = { c ->
+            android.widget.VideoView(c).apply {
+                setVideoPath(path)
+                setOnPreparedListener { mp -> mp.isLooping = true; mpRef = mp; if (muted) mp.setVolume(0f, 0f); start() }
+            }
+        }, modifier = Modifier.matchParentSize(), onRelease = { it.stopPlayback() })
+        Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))
+            .press { muted = !muted; runCatching { mpRef?.setVolume(if (muted) 0f else 1f, if (muted) 0f else 1f) } }, contentAlignment = Alignment.Center) {
+            Icon(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, if (muted) "Sound on" else "Mute", tint = Color.White, modifier = Modifier.size(19.dp))
         }
-    }, modifier = modifier, onRelease = { it.stopPlayback() })
+    }
+}
+
+/** Shows which music the video has; tap to change it (or pick no music). */
+@Composable
+fun MusicChip(ad: Ad, modifier: Modifier = Modifier) {
+    val name = if (ad.music.isBlank()) "No music" else TRACKS.firstOrNull { it.id == ad.music }?.name ?: "Music"
+    Row(modifier.testTag("Music chip").clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.07f))
+        .border(1.dp, Color(0x66FF7AB6), RoundedCornerShape(99.dp)).press { Ui.openEditor(Store.ad(ad.id) ?: ad, "sound") }
+        .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.MusicNote, null, tint = V.Pink, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("  ·  Change", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 // ---------------- Page: Where will you post it? ----------------

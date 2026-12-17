@@ -292,7 +292,7 @@ fun AdPageScreen(id: String) {
             Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 118.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(132.dp).glowEdge(radius = 20.dp, width = 1.6.dp).clip(RoundedCornerShape(20.dp)).press {
-                        if (ad.isVideo && Ui.readyVideo(ad) != null) Ui.openReady(ad.id) else Ui.openEditor(ad)
+                        if (ad.isVideo) Ui.openReady(ad.id) else Ui.openEditor(ad)
                     }) {
                         AdPreview(if (ad.isCarousel) ad.slide(0) else ad, Modifier.fillMaxWidth(), scale = 0.22f, corner = 20.dp, showKind = ad.isVideo)
                     }
@@ -303,6 +303,7 @@ fun AdPageScreen(id: String) {
                             color = V.Muted, fontSize = 12.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
                         if (ad.status == "shared") Text("● Posted", color = Color(0xFF7CF5B0), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(99.dp)).background(Color(0x1A7CF5B0)).border(1.dp, Color(0x407CF5B0), RoundedCornerShape(99.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
+                        if (ad.isVideo) MusicChip(ad, Modifier.padding(top = 10.dp))
                         if (ad.status == "scheduled" && ad.schedAt > 0) Text("⏰ Planned for " + SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH).format(ad.schedAt),
                             color = Fx.Lilac, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     }
