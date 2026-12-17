@@ -13,17 +13,22 @@ import androidx.compose.ui.unit.sp
 
 private val PRIVACY = listOf(
     "In short" to "Your ads, photos and logo are saved on your phone. When you ask the AI for help, only what it needs is sent to Vegasa Tech. We don't sell your data and we don't show you ads.",
-    "What the app keeps" to "Your business name, type, phone number and city, your logo, the photos you add, and the ads you make. All of it is saved inside the app on this phone only.",
-    "When you use the AI" to "To write your ad, record the voice, add music or make a picture, the app sends your business name, type, city, phone number and the ad's words to Vegasa Tech's server. It uses Google's Gemini AI to make the result. If you tap \"Better photo\", that photo is sent too. Voices and pictures are kept on our server for up to 30 days so you can use them again, then deleted.",
-    "Phone id" to "The app makes a random number for your phone. It is used only to count your AI uses each day. It doesn't show who you are.",
-    "Payments" to "Payments are handled by Google Play. We never see your card, UPI or bank details. When you buy a plan, the app sends Google's purchase receipt to Vegasa Tech so we can check with Google that it is paid and give your phone the bigger daily AI limits.",
-    "Shop board photos" to "When you snap your shop board, the words are read on your phone (using Google's on-phone text reader). The photo is not uploaded.",
-    "Speaking to the app" to "When you tap the mic, your phone's voice typing (usually Google) turns your words into text. Vegasa Tech doesn't receive or keep your voice.",
-    "Sharing" to "Your ad only leaves the phone when you tap Share or Save. Then it goes to the app you choose, like WhatsApp, or to your gallery.",
-    "Reminders" to "Reminders are set up on your phone. You can turn them off any time in Brand, or in your phone's settings.",
-    "Deleting your data" to "Brand → Clear my data removes everything from this phone. Uninstalling the app also removes it.",
-    "Children" to "The app is made for business owners and is not meant for children.",
-    "Contact" to "Questions? Write to ai@vegasatech.in. Vegasa Tech, Pathankot, Punjab, India.",
+    "What the app keeps" to "Your business name, type, phone number and city, your logo and colours, the photos and videos you add, and the ads you make. All of it is saved inside the app on this phone.",
+    "When you use the AI" to "To make your ads, the app sends the words you type or speak, and your business name, type, city and phone number, to Vegasa Tech's server. Our server uses AI services to write the words, choose a design and make pictures: OpenAI, with Google Gemini as a backup. The ad's voice is made with Sarvam AI or OpenAI. These services receive only what is needed to make your ad and do not get your phone's contacts or other files.",
+    "Your own photos and videos" to "Photos and videos you pick are used inside the app on your phone to make your ad. They are not uploaded, unless you use a feature that clearly says it improves your photo with AI.",
+    "Customer reviews" to "If you turn a customer's review into an ad, the words you paste and the first name you give are sent to our server so the AI can write the ad. Only use reviews your customer is happy for you to share.",
+    "Stock pictures and clips" to "Some ads use free stock photos and video clips from Pexels and Pixabay. Our server searches them using a few words about your ad (for example \"mango shake\"), never your name or phone number.",
+    "How long we keep things" to "Voices and pictures made by the AI are kept on our server for up to 30 days so you can use them again, then deleted. We keep simple counts of AI use to keep the service fair and running.",
+    "Phone id" to "The app makes a random number for your phone. It is used only to count your AI uses. It doesn't show who you are.",
+    "Payments" to "Payments are handled by Google Play. We never see your card, UPI or bank details. When you buy a plan, the app sends Google's purchase receipt to Vegasa Tech so we can check with Google that it is paid and turn on your plan.",
+    "Shop board photos" to "When you snap your shop board, the words are read on your phone using Google's on-phone text reader. The photo is not uploaded.",
+    "Speaking to the app" to "When you tap the mic, your phone's voice typing (usually Google) turns your words into text. Vegasa Tech receives only the text, not your voice.",
+    "Sharing" to "Your ad only leaves the phone when you tap Post, Share or Save. Then it goes to the app you choose, like WhatsApp, or to your gallery.",
+    "Reminders" to "Reminders are set up on your phone. You can turn them off any time in the app or in your phone's settings.",
+    "Deleting your data" to "Business → Clear my data removes everything from this phone. Uninstalling the app also removes it. To ask us to delete anything kept on our server, write to ai@vegasatech.in.",
+    "Children" to "The app is made for business owners and is not meant for children under 13.",
+    "Changes" to "If this policy changes, we will update this page and show important changes in the app.",
+    "Contact" to "Questions? Write to ai@vegasatech.in. Vegasa Tech (Aman Gupta, proprietor), Pathankot, Punjab, India.",
 )
 
 private val TERMS = listOf(
@@ -41,7 +46,7 @@ private val TERMS = listOf(
 fun LegalScreen(privacy: Boolean) {
     SubPage(if (privacy) "Privacy policy" else "Terms of use") {
         Column(Modifier.padding(16.dp)) {
-            Text("Last updated: December 2026", style = Type.small, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+            Text("Last updated: 17 December 2026", style = Type.small, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
             (if (privacy) PRIVACY else TERMS).forEach { (h, b) ->
                 Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Column {

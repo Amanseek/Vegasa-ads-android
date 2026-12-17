@@ -77,7 +77,7 @@ import com.vegasatech.ads.data.tr
 import com.vegasatech.ads.work.Reminders
 
 object Links {
-    const val PRIVACY = "https://vegasatech.in/privacy"
+    const val PRIVACY = "https://vegasatech.in/vegasa-ads-privacy"
     const val TERMS = "https://vegasatech.in/terms"
     const val SITE = "https://vegasatech.in"
     const val EMAIL = "ai@vegasatech.in"
