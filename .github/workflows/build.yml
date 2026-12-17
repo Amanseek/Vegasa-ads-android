@@ -45,6 +45,24 @@ jobs:
           msg=$(grep -E "^e: |error:|What went wrong|ERROR" -A3 build.log | head -70 | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
           echo "::error title=Build errors::$msg"
 
+      - name: Play Store file (AAB)
+        env:
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$UPLOAD_KEY_PASSWORD" ]; then echo "::notice::No UPLOAD_KEY_PASSWORD secret yet, so no Play Store file this time"; exit 0; fi
+          if [ ! -f keystore/upload.jks ]; then
+            # made once; the file is locked with the owner's password
+            keytool -genkeypair -keystore keystore/upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 -validity 12000 \
+              -storepass:env UPLOAD_KEY_PASSWORD -keypass:env UPLOAD_KEY_PASSWORD -dname "CN=Aman Gupta, O=Vegasa Tech, L=Pathankot, ST=Punjab, C=IN"
+            git config user.name "Vegasa build"; git config user.email "ai@vegasatech.in"
+            git add keystore/upload.jks
+            git commit -m "Play Store upload key, locked with the owner's password [skip ci]"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
+          gradle --no-daemon --stacktrace bundleRelease -Pupload=true 2>&1 | tail -5
+          cp app/build/outputs/bundle/release/app-release.aab "VegasaAds-${{ github.run_number }}.aab"
+
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk "VegasaAds-${{ github.run_number }}.apk"
 
@@ -54,7 +72,9 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Vegasa Ads test build ${{ github.run_number }}
           body: Open this page on your phone and tap the .apk file below to install.
-          files: VegasaAds-${{ github.run_number }}.apk
+          files: |
+            VegasaAds-${{ github.run_number }}.apk
+            VegasaAds-${{ github.run_number }}.aab
           make_latest: true
 
       - name: Send to Appetize

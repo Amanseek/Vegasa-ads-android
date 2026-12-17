@@ -24,6 +24,14 @@ android {
             keyAlias = "vegasa"
             keyPassword = "vegasa123"
         }
+        // The Play Store upload key: made once by GitHub and locked with the owner's own password (GitHub secret
+        // UPLOAD_KEY_PASSWORD, never written anywhere else). Used only for the Play Store file (gradle bundleRelease -Pupload).
+        if (project.hasProperty("upload")) create("upload") {
+            storeFile = rootProject.file("keystore/upload.jks")
+            storePassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            keyAlias = "upload"
+            keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -32,7 +40,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("test")
+            signingConfig = signingConfigs.getByName(if (project.hasProperty("upload")) "upload" else "test")
         }
         debug {
             // Screenshot build: can open any screen with sample data (used by GitHub to take pictures).
