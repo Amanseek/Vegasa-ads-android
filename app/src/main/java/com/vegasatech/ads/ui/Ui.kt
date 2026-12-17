@@ -221,12 +221,12 @@ object Ui {
         val s = Store.state
         exporting = 0f
         var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
-        // "Make it come alive": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
+        // "Premium video": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
         if (ad.alive && ad.sceneList.size > 1) withContext(Dispatchers.IO) {
-            exportMsg = "Bringing your scenes to life…"
+            exportMsg = "Making your Premium video…"
             runCatching { Backend.bringAlive(ctx, ad) { exportMsg = it } }
                 .onSuccess { sc -> val latest = Store.ad(ad.id) ?: ad; ad = latest.copy(scenes = Scene.write(sc)); Store.keep(ad) }
-                .onFailure { android.util.Log.e("VegasaAds", "come alive failed", it); toast(it.message ?: "Couldn't bring the scenes to life this time. Making the video as usual.") }
+                .onFailure { android.util.Log.e("VegasaAds", "come alive failed", it); toast(it.message ?: "Couldn't make the Premium video this time. Making a normal video instead.") }
             refreshUsage()
         }
         withContext(Dispatchers.IO) {
@@ -311,7 +311,7 @@ object Ui {
     }
 
     var picsLeft by mutableStateOf<Pair<Int, Int>?>(null)
-    var aliveLeft by mutableStateOf<Pair<Int, Int>?>(null)    // (used, max) come-alive videos this month     // (used, max) AI pictures today
+    var aliveLeft by mutableStateOf<Pair<Int, Int>?>(null)    // (used, max) Premium videos this month     // (used, max) AI pictures today
     fun refreshUsage() {
         scope.launch {
             val u = withContext(Dispatchers.IO) { Backend.usage() } ?: return@launch

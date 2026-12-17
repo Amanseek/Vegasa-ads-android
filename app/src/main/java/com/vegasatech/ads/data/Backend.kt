@@ -357,7 +357,7 @@ object Backend {
             (a?.optInt("used") ?: 0) to (a?.optInt("max", 1) ?: 1), o.optBoolean("month"))
     }.getOrNull()
 
-    // ---------- "Make it come alive": real AI video clips for each scene ----------
+    // ---------- "Premium video": real AI video clips for each scene ----------
 
     /** Which scene picture is the owner's own (their photo, never shared or reused), and which is an AI or stock picture. */
     private fun ownPicture(path: String): Boolean {
@@ -399,7 +399,7 @@ object Backend {
             sc = sc.mapIndexed { k, c -> val j = noPic.indexOf(k); val pic = pics.getOrNull(j); if (j >= 0 && !pic.isNullOrBlank()) c.copy(bg = pic) else c }
         }
         // 3) ask for the clips
-        say("Bringing your scenes to life…")
+        say("Making your Premium video…")
         val arr = JSONArray()
         val sent = need.filter { sc[it].bg.isNotBlank() && File(sc[it].bg).exists() }
         for (k in sent) {
@@ -426,7 +426,7 @@ object Backend {
         val start = System.currentTimeMillis()
         while (waiting.isNotEmpty() && System.currentTimeMillis() - start < 150_000) {
             Thread.sleep(5000)
-            say("Bringing your scenes to life… ${sc.size - waiting.size} of ${sc.size}")
+            say("Making your Premium video… ${sc.size - waiting.size} of ${sc.size} scenes")
             for ((k, jid) in waiting.toMap()) {
                 val r = runCatching { JSONObject(String(get("/ads/alive/job/$jid", 30))) }.getOrNull() ?: continue
                 when (r.optString("status")) {

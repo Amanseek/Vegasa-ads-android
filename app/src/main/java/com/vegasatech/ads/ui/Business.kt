@@ -127,7 +127,7 @@ fun PlanCard(modifier: Modifier = Modifier) {
             if (s.plan == "pro") "Go Business" else "Manage", null, true)
         s.paidPlan.isNotBlank() && s.paidUntil in 1 until now && now - s.paidUntil < 60 * day ->
             Look("${name(s.paidPlan)} plan", "Expired", Color(0xFFFF8A8A), Color(0xFF3B0B0B), "Ended on ${date(s.paidUntil)}. You're on Free now. Your ads are safe.", "Renew ${name(s.paidPlan)}", Color(0xFFFF6B6B), false)
-        else -> Look("Free plan", "Free", Color.Transparent, Color(0xFFCFCADB), "Pro gives 30 ads and 6 come-alive videos a month, with no Vegasa mark.", "See Pro plans", null, false)
+        else -> Look("Free plan", "Free", Color.Transparent, Color(0xFFCFCADB), "Pro gives 30 ads and 6 Premium videos a month, with no Vegasa mark.", "See Pro plans", null, false)
     }
     val shape = RoundedCornerShape(22.dp)
     Column(modifier.fillMaxWidth().then(if (look.glow) Modifier.glowEdge(radius = 22.dp) else Modifier).clip(shape)

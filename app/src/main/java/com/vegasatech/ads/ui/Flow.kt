@@ -163,6 +163,7 @@ object Flow {
     var error by mutableStateOf<String?>(null)
     var step by mutableStateOf(0)          // 0 reading, 1 writing, 2 pictures (while busy)
     var scenesN by mutableStateOf(5)       // story videos: 3 (quick) or 5 (full story) scenes
+    var premium by mutableStateOf(false)   // "Premium video": every scene of the ad they pick becomes real AI moving video
     var checking by mutableStateOf(false)  // asking the AI if anything important is missing
     var question by mutableStateOf<Backend.Ask?>(null)
     private var extra = ""                 // their answer to the quick question, added to what they asked
@@ -307,7 +308,8 @@ object Flow {
     }
 
     /** They picked one: keep it, then music (videos) or straight to ready. */
-    fun use(ctx: Context, ad: Ad) {
+    fun use(ctx: Context, adIn: Ad) {
+        val ad = if (premium && adIn.isStory) adIn.copy(alive = true) else adIn
         Store.keep(ad)
         homeText = ""; mine.clear(); fmtPicked = false   // Home starts fresh for the next ad
         if (ad.isStory) makeScenePictures(ctx, ad)
@@ -327,7 +329,8 @@ object Flow {
             val clips = withContext(Dispatchers.IO) {
                 sc0.mapIndexed { k, c ->
                     async {
-                        if (c.clip.isBlank() || c.video.isNotBlank()) null
+                        // a scene that already has a picture (the one they saw and picked, or their own) keeps it: no stock clip swap
+                        if (c.clip.isBlank() || c.video.isNotBlank() || c.bg.isNotBlank()) null
                         else runCatching { Backend.clipFor(ctx, c.clip, scene = "${c.words}. ${c.pic}", n = 0) }.getOrNull()
                     }
                 }.map { it.await() }
@@ -714,8 +717,7 @@ fun MusicScreen(id: String) {
     val suggested = remember(id) { moodOf(ad.music) }
     var pick by remember(id) { mutableStateOf(ad.music.ifBlank { "business" }) }
     var voice by remember(id) { mutableStateOf(ad.voiceOn) }
-    var alive by remember(id) { mutableStateOf(ad.alive) }
-    LaunchedEffect(Unit) { Ui.refreshUsage() }
+
     var all by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf<String?>(null) }
@@ -775,26 +777,6 @@ fun MusicScreen(id: String) {
                 if (!all) Text("See all ${tracks.size}", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().press { all = true }.padding(12.dp))
                 Spacer(Modifier.height(6.dp))
-                // "Make it come alive": every scene becomes a real moving video (AI), only for the ad they chose
-                if (ad.sceneList.size > 1) {
-                    val left = Ui.aliveLeft?.let { (u, m) -> (m - u).coerceAtLeast(0) }
-                    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                        .background(if (alive) V.Pink.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f))
-                        .border(1.5.dp, if (alive) V.Pink else Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
-                        .press { if (left == 0 && !alive) Ui.toast("You've used this month's come-alive videos. See Plans for more.") else alive = !alive }.testTag("come-alive").padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("✦", color = Color(0xFFFFD640), fontSize = 20.sp, modifier = Modifier.padding(end = 10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("Make it come alive", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Text("Every scene moves like a real video", color = Color(0xFFD8D2EA), fontSize = 12.sp)
-                            }
-                            DkToggle(alive) { if (left == 0 && it) Ui.toast("You've used this month's come-alive videos. See Plans for more.") else alive = it }
-                        }
-                        Text(when { left == null -> "Takes about a minute"; left >= 900 -> "Takes about a minute"; left == 1 -> "1 left this month · takes about a minute"; else -> "$left left this month · takes about a minute" },
-                            color = Color(0xFFFFD640), fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp, start = 30.dp))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                }
                 GlassBlock(Modifier.padding(horizontal = 16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("Add a voice reading the words", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
@@ -807,7 +789,7 @@ fun MusicScreen(id: String) {
         DkFooter {
             WhiteButton("Make my video", Modifier.weight(1f), icon = Icons.Rounded.Movie) {
                 stop()
-                Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice, alive = alive))
+                Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice))
                 Ui.go(Route.Making(id))
             }
         }
@@ -841,7 +823,7 @@ fun MakingScreen(id: String) {
     val drawing = msg.startsWith("Making")
     val steps = buildList {
         if (ad.isStory) add("pics" to "Making the ${ad.sceneList.size} scene pictures")
-        if (ad.alive && ad.isStory) add("alive" to "Bringing the scenes to life")
+        if (ad.alive && ad.isStory) add("alive" to "Making it a Premium video")
         if (ad.voiceOn) add("voice" to "Recording the voice")
         if (ad.music.isNotBlank()) add("music" to "Getting the music")
         add("draw" to "Making the video")
@@ -851,7 +833,7 @@ fun MakingScreen(id: String) {
         waitingPics -> "pics"
         p >= 0.99f -> "done"
         drawing -> "draw"
-        msg.contains("alive", true) || msg.contains("ready clips", true) || msg.contains("scene pictures", true) && ad.alive -> "alive"
+        msg.contains("Premium", true) || msg.contains("ready clips", true) || msg.contains("scene pictures", true) && ad.alive -> "alive"
         msg.contains("music", true) -> "music"
         msg.contains("voice", true) || msg.contains("words", true) -> "voice"
         else -> steps.first().first
@@ -1018,6 +1000,7 @@ fun ReadyScreen(id: String) {
                     QuickShare("Facebook", Color(0xFF1E4FD8)) { postOne(ctx, ad, "fb") }
                     QuickShare("Save", Color.White.copy(alpha = 0.08f)) { Ui.save(ctx, ad) }
                 }
+                if (ad.isStory && !ad.alive && !Ui.demo) PremiumOffer(ad, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp).riseIn(200))
                 ChangeCard(ad, Modifier.padding(horizontal = 18.dp).riseIn(250))
                 if (ad.why.isNotBlank()) Text("✦ " + ad.why, color = V.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 30.dp, vertical = 12.dp))
@@ -1188,5 +1171,27 @@ private fun postOne(ctx: Context, ad: Ad, key: String) {
         "status" -> Ui.share(ctx, a, whatsApp = true)
         "reel", "igpost", "story" -> Ui.share(ctx, a, whatsApp = false, instagram = true)
         "fb" -> Ui.share(ctx, a, whatsApp = false, facebook = true)
+    }
+}
+
+/** How many Premium videos are left this month (null = not known yet). */
+fun premiumLeft(): Int? = Ui.aliveLeft?.let { (u, m) -> (m - u).coerceAtLeast(0) }
+
+/** "Make it a Premium video": the same ad, but every scene moves like it was shot on a camera. */
+@Composable
+fun PremiumOffer(ad: Ad, modifier: Modifier = Modifier) {
+    LaunchedEffect(Unit) { Ui.refreshUsage() }
+    val left = premiumLeft()
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x1FFFD640)).border(1.5.dp, Color(0xFFFFD640), RoundedCornerShape(18.dp))
+        .testTag("premium-offer").padding(14.dp)) {
+        Text("✨ Make it a Premium video", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("Same ad, but every scene moves like it was shot on a camera", color = Color(0xFFE6E0F2), fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 3.dp, bottom = 10.dp))
+        Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xFFFFD640)).press {
+            if (left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans) }
+            else { Store.keep((Store.ad(ad.id) ?: ad).copy(alive = true)); Ui.go(Route.Making(ad.id)) }
+        }, contentAlignment = Alignment.Center) {
+            Text(when { left == null || left >= 900 -> "Make Premium video"; left == 0 -> "See plans for more"; else -> "Make Premium video · $left left" },
+                color = Color(0xFF3A2A00), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }

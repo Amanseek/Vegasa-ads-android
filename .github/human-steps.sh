@@ -91,7 +91,6 @@ adb shell input swipe $((W/5)) $((H/2)) $((W*4/5)) $((H/2)) 400; sleep 2
 tap "I like this one"
 waitfor "Pick the music" 20; cap music
 adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 400; sleep 2; cap music-scrolled
-tap "Make it come alive"; sleep 2; cap music-come-alive-on
 tap "Make my video"; T2=$(date +%s)
 sleep 8; cap video-making-8s
 sleep 20; cap video-making-28s
@@ -121,6 +120,7 @@ tap "ask" || adb shell input tap $((W/2)) $((H*45/100)); sleep 1
 typeit "Diwali sale 20 percent off"; sleep 2; cap home-typed
 adb shell input keyevent 4; sleep 2; cap home-compact
 tap "kind-reel"; sleep 2; cap home-change
+tap "premium"; sleep 2; cap home-premium; tap "normal"; sleep 1
 tap "My ads"; sleep 3; cap my-ads
 adb shell input tap $((W/4)) $((H*40/100)); sleep 3; cap ad-page
 tap "Get every size"; sleep 4; cap every-size

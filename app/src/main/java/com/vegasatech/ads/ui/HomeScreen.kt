@@ -256,7 +256,25 @@ fun HomeScreen() {
                                     .padding(horizontal = 12.dp, vertical = 7.dp))
                         }
                     }
-                    Text(KIND_WORDS[Flow.fmt] ?: (k?.sub ?: ""), color = Color(0xFFCFC4E6), fontSize = 13.sp, lineHeight = 18.sp)
+                    if (video) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                        LaunchedEffect(Unit) { Ui.refreshUsage() }
+                        val left = premiumLeft()
+                        listOf(false to "Normal video", true to "✨ Premium video").forEach { (p, t) ->
+                            val on = Flow.premium == p
+                            val gold = Color(0xFFFFD640)
+                            Text(t, color = if (on) (if (p) Color(0xFF3A2A00) else V.OnBtn) else (if (p) gold else Color.White), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) (if (p) gold else Color.White) else Color.Transparent)
+                                    .border(1.dp, if (p) gold.copy(alpha = if (on) 1f else 0.6f) else Color.White.copy(alpha = if (on) 1f else 0.2f), RoundedCornerShape(99.dp))
+                                    .press { if (p && left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans) } else Flow.premium = p }
+                                    .testTag(if (p) "premium" else "normal").padding(horizontal = 12.dp, vertical = 7.dp))
+                        }
+                    }
+                    if (video && Flow.premium) {
+                        val left = premiumLeft()
+                        Text("Every scene moves like it was shot on a camera. Takes about a minute.", color = Color(0xFFE6E0F2), fontSize = 13.sp, lineHeight = 18.sp)
+                        if (left != null && left < 900) Text(if (left == 1) "1 Premium video left this month" else "$left Premium videos left this month",
+                            color = Color(0xFFFFD640), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    } else Text(KIND_WORDS[Flow.fmt] ?: (k?.sub ?: ""), color = Color(0xFFCFC4E6), fontSize = 13.sp, lineHeight = 18.sp)
                 }
                 Text(if (Flow.checking) "AI is reading your idea…" else "You pick the best of 3 · about 30 seconds", color = Color(0xFF9C93B6), fontSize = 12.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))

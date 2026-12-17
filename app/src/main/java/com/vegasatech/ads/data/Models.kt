@@ -77,7 +77,7 @@ data class Ad(
     val want: String = "",          // what the owner first asked this ad to be about (keeps AI changes on the same ad)
     val td: String = "",            // the AI's design of the words on this scene (JSON: font, size, pos, align, hl, mark, anim)
     val contact: String = "",       // how people reach them for this ad: visit | whatsapp | call | online | none ("" = WhatsApp button as before)
-    val alive: Boolean = false,     // "Make it come alive": every scene becomes a short real AI video clip when the video is made
+    val alive: Boolean = false,     // "Premium video": every scene becomes a short real AI video clip when the video is made
 ) {
     /**
      * The words on the ad's action button and whether it is a WhatsApp (green) one:
