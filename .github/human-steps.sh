@@ -43,7 +43,9 @@ cap welcome
 tap "Make my first ad"; sleep 2
 cap what-for
 # 2) What they want: the price, the name and the place are left out on purpose, so the AI has to ask
-typeit "Mere juice corner ka naya mango shake"
+# A push with [english] in its message types in English (for store screenshots)
+if git log -1 --pretty=%B | grep -q '\[english\]'; then WANT="New mango shake at my juice corner"; else WANT="Mere juice corner ka naya mango shake"; fi
+typeit "$WANT"
 cap typed
 adb shell input keyevent 111; sleep 1    # hide the keyboard (Esc)
 tap "Next"; T0=$(date +%s)
