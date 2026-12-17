@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.ui.res.painterResource
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -532,9 +533,7 @@ private fun NotifMock(icon: String, title: String, body: String, phase: Int) {
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(18.dp).clip(CircleShape).background(V.ctaBrush()), contentAlignment = Alignment.Center) {
-                Text("V", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            }
+            androidx.compose.foundation.Image(painterResource(com.vegasatech.ads.R.drawable.logo_mark), null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Vegasa Ads", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = V.Ink2)
             Text("  ·  now", fontSize = 12.sp, color = V.Muted)

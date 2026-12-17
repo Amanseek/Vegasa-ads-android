@@ -230,11 +230,9 @@ private fun Welcome(onStart: () -> Unit) {
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(V.Pink, V.Purple))), contentAlignment = Alignment.Center) {
-                    Text("V", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                }
+                androidx.compose.foundation.Image(painterResource(com.vegasatech.ads.R.drawable.logo_mark), "Vegasa Ads", Modifier.size(34.dp))
                 Spacer(Modifier.width(9.dp))
-                Text("Vegasa", color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Vegasa Ads", color = V.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.weight(1f))
                 Text((LANG_NAMES[s.lang] ?: "English") + "  ▾", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC17141F)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
