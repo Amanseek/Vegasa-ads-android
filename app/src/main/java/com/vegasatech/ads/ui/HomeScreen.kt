@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -174,12 +176,17 @@ fun HomeScreen() {
                 GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = if (ready) 32.sp else 40.sp,
                     lineHeight = if (ready) 36.sp else 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp))
                 Spacer(Modifier.height(20.dp))
-                // The box: words, their photos and videos, photo and video buttons, and the mic
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, if (focused) Color(0xAAC084FC) else Color(0x59C8A0FF), RoundedCornerShape(24.dp))
+                // The glowing idea card: a slowly turning colour edge, example ideas that type themselves, photo and video chips, and the mic
+                val calm = LocalMotion.current.calm
+                val spin = fxClock(4000)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).drawBehind {
+                    val c = listOf(Color(0xFF7B2FF7), Color(0xFFE0308F), Color(0xFFFFB547), Color(0xFF4FD1FF), Color(0xFF7B2FF7))
+                    rotate(if (calm) 0f else spin() * 360f) { drawCircle(Brush.sweepGradient(c, center), size.maxDimension, center, alpha = if (focused) 1f else 0.75f) }
+                }.padding(2.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF14101F))
                     .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 96.dp else 30.dp)) {
-                        if (text.isEmpty()) Text("Tell AI in your own words…  “naya mango shake, ₹60, aaj se”", color = Color.White.copy(alpha = 0.34f), fontSize = 17.sp, lineHeight = 25.sp)
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 84.dp else 30.dp)) {
+                        if (text.isEmpty()) TypingHint(calm)
                         BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink),
                             modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.testTag("ask"))
@@ -195,21 +202,38 @@ fun HomeScreen() {
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.Bottom) {
                         if (Flow.mine.isEmpty()) {
-                            ToolSquare(Icons.Rounded.AddPhotoAlternate, "Add photos") { addMine() }
+                            ToolChip(Icons.Rounded.AddPhotoAlternate, "Photo", "Add photos") { addMine() }
                             Spacer(Modifier.width(8.dp))
-                            ToolSquare(Icons.Rounded.VideoCall, "Add videos") { addMine() }
+                            ToolChip(Icons.Rounded.VideoCall, "Video", "Add videos") { addMine() }
                         } else {
                             val n = Flow.mine.size
                             val left = (Flow.scenesN - n).coerceAtLeast(0)
                             Text(if (Flow.fmt == "video" || Flow.fmt == "reel") "$n of yours" + (if (left > 0) " · AI adds $left more scenes" else "") else "$n of yours",
-                                color = Fx.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                color = Fx.Lilac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
                         }
                         Spacer(Modifier.weight(1f))
-                        Box(Modifier.size(48.dp).pulseRings().clip(RoundedCornerShape(16.dp)).background(AiBrush).press(scaleTo = 0.88f) {
-                            Ui.listen { heard -> text = (text.trim() + " " + heard).trim() }
-                        }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(52.dp).pulseRings().clip(RoundedCornerShape(18.dp)).background(AiBrush).press(scaleTo = 0.88f) {
+                                Ui.listen { heard -> text = (text.trim() + " " + heard).trim() }
+                            }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Mic, "Speak", tint = Color.White, modifier = Modifier.size(24.dp)) }
+                            Text("Tap and speak", color = Color(0xFFB9B3CC), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+                }
+                // Idea chips: a starting line in the box, then they finish it in their own words. Nothing is made until they tap Make.
+                if (text.isBlank() && Flow.mine.isEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Icons.Rounded.AutoAwesome to ("New item" to "New item: "), Icons.Rounded.LocalOffer to ("Offer or sale" to "Offer: "),
+                        Icons.Rounded.Celebration to ("Festival wish" to "Festival wish for my customers: "), Icons.Rounded.Event to ("Event or opening" to "Event: ")).forEach { (ic, pair) ->
+                        val (label, start) = pair
+                        Row(Modifier.clip(RoundedCornerShape(99.dp)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(99.dp)).testTag("idea-$label")
+                            .press { text = start; editing = true; runCatching { focus.requestFocus() } }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(ic, null, tint = Color(0xFFFFB547), modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp))
+                            Text(label, color = Color(0xFFE6E0F2), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             } else {
@@ -223,8 +247,8 @@ fun HomeScreen() {
                 }
             }
             if (!ready) {
-                Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 12.5.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 // A happy customer's words → an ad
                 Row(Modifier.padding(top = 26.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(Brush.linearGradient(listOf(Color(0x1FFFD27A), Color(0x14FF7AB6)))).border(1.dp, Color(0x40FFD27A), RoundedCornerShape(18.dp))
@@ -362,6 +386,39 @@ private fun KindIcon(key: String, modifier: Modifier) {
 }
 
 /** A small square tool button inside the box (photo, video). */
+/** Example ideas typing themselves in the empty box, so people see what to write. */
+@Composable
+private fun TypingHint(calm: Boolean) {
+    val ideas = listOf("naya mango shake, ₹60, aaj se", "Diwali sale, sarees par 20% off", "yoga class 6 baje, pehla din free", "new gym open in our town")
+    var shown by remember { mutableStateOf(if (calm) ideas[0] else "") }
+    LaunchedEffect(calm) {
+        if (calm) return@LaunchedEffect
+        var i = 0
+        while (true) {
+            val s = ideas[i % ideas.size]
+            for (k in 1..s.length) { shown = s.take(k); kotlinx.coroutines.delay(65) }
+            kotlinx.coroutines.delay(1500)
+            for (k in s.length downTo 0) { shown = s.take(k); kotlinx.coroutines.delay(22) }
+            kotlinx.coroutines.delay(300); i++
+        }
+    }
+    val blink = fxClock(1000)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (shown.isEmpty()) "Tell AI in your own words" else shown, color = Color.White.copy(alpha = 0.42f), fontSize = 17.sp, lineHeight = 25.sp)
+        Box(Modifier.padding(start = 2.dp).size(2.dp, 20.dp).graphicsLayer { alpha = if (blink() < 0.5f) 1f else 0f }.background(V.Pink))
+    }
+}
+
+@Composable
+private fun ToolChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, onClick: () -> Unit) {
+    Row(Modifier.testTag(tag).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f))
+        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).press(scaleTo = 0.92f, onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Color(0xFFE6DEF7), modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp))
+        Text(label, color = Color(0xFFE6DEF7), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 @Composable
 private fun ToolSquare(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.testTag(label).size(40.dp).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = 0.08f))

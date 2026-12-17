@@ -44,6 +44,12 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -141,6 +147,16 @@ fun EditorScreen(id: String) {
     var words by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(Ui.demoPanel.ifBlank { Ui.nextPanel.also { Ui.nextPanel = "" } }) }   // "" | design | photo | text | stickers | sound | more | size
     var holding by remember { mutableStateOf(false) }
+    // Pictures panel: which scene, and the "New AI picture" steps ("" | ask | making | show). Nothing is made until they tap "Make 1 picture".
+    var picScene by remember(id) { mutableIntStateOf(0) }
+    var aiStep by remember(id) { mutableStateOf("") }
+    var aiText by remember(id) { mutableStateOf("") }
+    var aiWay by remember(id) { mutableStateOf("same") }
+    var aiErr by remember(id) { mutableStateOf("") }
+    var aiPic by remember(id) { mutableStateOf("") }
+    var aiTries by remember(id) { mutableIntStateOf(0) }
+    var musicPick by remember(id) { mutableStateOf<String?>(null) }   // the song they are listening to, not yet in the video
+    var musicLoading by remember { mutableStateOf("") }
 
     fun change(next: Ad, reply: String? = null) {
         history.add(ad); if (history.size > 30) history.removeAt(0)
@@ -191,7 +207,7 @@ fun EditorScreen(id: String) {
         Store.keep(history.removeAt(history.lastIndex)); bump++
         note = Note("Undone", "Back to how it was.")
     }
-    fun tool(p: String) { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); panel = if (panel == p) "" else p }
+    fun tool(p: String) { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); if (panel == "sound") { Player.stop(); musicPick = null }; aiStep = ""; panel = if (panel == p) "" else p }
 
     // effects: light sweep after each change, a soft glow, a slow 3D tilt, rainbow edge while AI works
     val sweep = remember { Animatable(2f) }
@@ -357,32 +373,142 @@ fun EditorScreen(id: String) {
                 }
             }
         }
-        Panel(panel == "photo", "Photo", onClose = { panel = "" }) {
-            SectionLabel("✦ LET AI DO IT", V.Purple)
-            AiAction("New AI pictures", "AI makes 3 new photos to pick from", "3 AI pics", ad.bg) {
-                panel = ""; Ui.go(Route.Make(listOf(ad.title, ad.sub).joinToString(" "), forAd = ad.id))
+        Panel(panel == "photo", "Pictures", onClose = { panel = ""; aiStep = "" }) {
+            val scs = ad.sceneList
+            val story = scs.size > 1
+            val si = picScene.coerceIn(0, (scs.size - 1).coerceAtLeast(0))
+            /** Their picture goes into the scene they picked (or the ad, for a single post). A stock or moving clip there is replaced. */
+            fun put(path: String, said: String) {
+                if (story) change(ad.copy(scenes = Scene.write(scs.mapIndexed { i, c -> if (i == si) c.copy(bg = path, video = "", clip = "") else c }),
+                    bg = if (si == 0) path else ad.bg), said)
+                else change(ad.copy(bg = path), said)
             }
-            val own = ad.bg.isNotBlank() && !Photos.isBuiltIn(ad.bg) && !java.io.File(ad.bg).name.startsWith("web_") && !java.io.File(ad.bg).name.startsWith("ai_")
-            if (own) {
-                Spacer(Modifier.height(8.dp))
-                AiAction("Make my photo look pro", "Better light and colour, nothing else changed", "1 AI pic", ad.bg) { panel = ""; enhance() }
+            fun makeOne() {
+                val what = aiText.trim()
+                if (what.length < 3) { aiErr = "Type what the picture should show"; return }
+                val left = Ui.picsLeft?.let { it.second - it.first }
+                if (left != null && left <= 0) { aiErr = "No AI pictures left today. Use your own photo, or try tomorrow."; return }
+                aiErr = ""; aiStep = "making"; aiTries++
+                val n = aiTries
+                val extra = if (aiWay == "new") listOf(", in a completely different setting and style", ", a fresh different idea, new background and props", ", shown in a different place, different mood")[n % 3]
+                    else listOf("", ", seen from a slightly different angle", ", closer view with soft natural light", ", on a different background")[n % 4]
+                Ui.scope.launch {
+                    val r = withContext(Dispatchers.IO) {
+                        runCatching {
+                            if (story) Backend.story(ctx, listOf((what + extra).take(110)), ad.season).firstOrNull() ?: throw Exception("We couldn't make the picture just now. Please try again.")
+                            else Backend.aiProduct(ctx, (what + extra).take(110), "studio", ad.season, n, tall = ad.fmt == "story" || ad.isVideo)
+                        }
+                    }
+                    Ui.refreshUsage()
+                    if (aiStep != "making") return@launch   // they closed it
+                    r.onSuccess { aiPic = it; aiStep = "show" }.onFailure { aiErr = it.message ?: "Couldn't make the picture. Please try again."; aiStep = "ask" }
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            SectionLabel("YOUR PHOTOS", Color(0xFF9590A8))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PhotoTile(Icons.Rounded.PhotoCamera, "Camera", dark = true) { Ui.takePhoto { p -> change(ad.copy(bg = p), "Your photo is in the ad now.") } }
-                PhotoTile(Icons.Rounded.PhotoLibrary, "Gallery") { Ui.pickPhoto { p -> change(ad.copy(bg = p), "Your photo is in the ad now.") } }
-                if (ad.bg.isNotBlank()) Box(Modifier.size(64.dp).border(2.5.dp, V.Ink, RoundedCornerShape(16.dp)).padding(4.dp).clip(RoundedCornerShape(12.dp))) { PhotoBox(ad.bg, Modifier.fillMaxSize()) }
-                PhotoTile(Icons.Rounded.Refresh, "Free photo") {
-                    if (Ui.aiBusy.isNotEmpty()) return@PhotoTile
-                    Ui.aiBusy = "photo"; note = Note("Finding a photo", "Looking for a free photo that fits…", working = true)
-                    Ui.scope.launch {
-                        val p = withContext(Dispatchers.IO) { Photos.another(ad.bg, Store.state.brand.cat, ad.fmt) }
-                        Ui.aiBusy = ""
-                        if (p != ad.bg) change(ad.copy(bg = p), "Found a free photo that fits. Tap again for another.") else note = Note("No new photo", "Couldn't find another one just now. Try your own photo.")
+            when (aiStep) {
+                "" -> {
+                    if (story) {
+                        Text("Which scene do you want to change?", color = V.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            scs.forEachIndexed { i, c ->
+                                val on = i == si
+                                Box(Modifier.size(54.dp, 92.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1824))
+                                    .border(if (on) 2.5.dp else 1.dp, if (on) V.Pink else Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                                    .testTag("scene-${i + 1}").press { picScene = i }) {
+                                    if (c.bg.isNotBlank()) PhotoBox(c.bg, Modifier.fillMaxSize())
+                                    Text("${i + 1}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomCenter)
+                                        .padding(4.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 1.dp))
+                                }
+                            }
+                        }
+                        val about = scs.getOrNull(si)?.let { it.words.ifBlank { it.pic } } ?: ""
+                        if (about.isNotBlank()) Text("Scene ${si + 1}: “${about.take(60)}”", color = Color(0xFF9590A8), fontSize = 12.sp, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    val where = if (story) "scene ${si + 1}" else "your ad"
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PhotoTile(Icons.Rounded.PhotoCamera, "Take photo", dark = true) { Ui.takePhoto { p -> put(p, "Your photo is in $where now.") } }
+                        PhotoTile(Icons.Rounded.PhotoLibrary, "Gallery") { Ui.pickPhoto { p -> put(p, "Your photo is in $where now.") } }
+                        Column(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF241D3D)).border(1.5.dp, AiBrush, RoundedCornerShape(16.dp))
+                            .testTag("new-ai-picture").press {
+                                aiText = if (story) scs.getOrNull(si)?.pic.orEmpty() else ad.want
+                                aiWay = "same"; aiErr = ""; aiStep = "ask"
+                            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(Icons.Rounded.AutoAwesome, null, tint = V.Purple, modifier = Modifier.size(20.dp))
+                            Text("New AI pic", color = Color(0xFFC9B8FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+                        }
+                        if (!story) {
+                            PhotoTile(Icons.Rounded.Refresh, "Free photo") {
+                                if (Ui.aiBusy.isNotEmpty()) return@PhotoTile
+                                Ui.aiBusy = "photo"; note = Note("Finding a photo", "Looking for a free photo that fits…", working = true)
+                                Ui.scope.launch {
+                                    val p = withContext(Dispatchers.IO) { Photos.another(ad.bg, Store.state.brand.cat, ad.fmt) }
+                                    Ui.aiBusy = ""
+                                    if (p != ad.bg) change(ad.copy(bg = p), "Found a free photo that fits. Tap again for another.") else note = Note("No new photo", "Couldn't find another one just now. Try your own photo.")
+                                }
+                            }
+                            if (ad.bg.isNotBlank()) PhotoTile(Icons.Rounded.HideImage, "No photo") { change(ad.copy(bg = ""), "Removed the photo. The design's colours show now.") }
+                        }
+                    }
+                    val cur = if (story) scs.getOrNull(si)?.bg.orEmpty() else ad.bg
+                    val own = cur.isNotBlank() && !Photos.isBuiltIn(cur) && !java.io.File(cur).name.startsWith("web_") && !java.io.File(cur).name.startsWith("ai_") && !cur.startsWith("res:")
+                    if (own && !story) {
+                        Spacer(Modifier.height(12.dp))
+                        AiAction("Make my photo look pro", "Better light and colour, nothing else changed", "1 AI pic", ad.bg) { panel = ""; enhance() }
+                    }
+                    Text("Nothing is made until you ask. Your photo goes into $where.", color = Color(0xFF6E6A7E), fontSize = 11.5.sp, modifier = Modifier.padding(top = 12.dp))
+                }
+                "ask" -> {
+                    Text(if (story) "What should scene ${si + 1} show?" else "What should the picture show?", color = V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1824))
+                        .border(1.dp, if (aiErr.isNotBlank()) Color(0xFFFF6B6B) else Color(0x59C8A0FF), RoundedCornerShape(14.dp)).padding(12.dp)) {
+                        if (aiText.isEmpty()) Text("Example: mango shake in a tall glass with fresh mango slices", color = Color.White.copy(alpha = 0.35f), fontSize = 14.sp, lineHeight = 20.sp)
+                        BasicTextField(aiText, { aiText = it.take(110); aiErr = "" }, textStyle = TextStyle(color = Color.White, fontSize = 14.sp, lineHeight = 20.sp),
+                            cursorBrush = SolidColor(V.Pink), modifier = Modifier.fillMaxWidth().testTag("ai-pic-words"))
+                    }
+                    Text(if (aiText.isBlank()) "Tell us what to show, in your own words." else "Change the words if you want something else.",
+                        color = Color(0xFF9590A8), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("How should it look?", color = V.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("same" to "Same idea, fresh look", "new" to "Something different").forEach { (k, l) ->
+                            val on = aiWay == k
+                            Text(l, color = if (on) V.OnBtn else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) V.Ink else Color(0xFF1B1824)).press { aiWay = k }.padding(horizontal = 12.dp, vertical = 8.dp))
+                        }
+                    }
+                    if (aiErr.isNotBlank()) Text(aiErr, color = Color(0xFFFF8A8A), fontSize = 12.5.sp, modifier = Modifier.padding(top = 10.dp))
+                    Spacer(Modifier.height(14.dp))
+                    AiButton("Make 1 picture") { makeOne() }
+                    val left = Ui.picsLeft?.let { (it.second - it.first).coerceAtLeast(0) }
+                    Text(if (left == null || left >= 900) "Uses 1 AI picture" else "Uses 1 of the $left AI pictures you have left today", color = Color(0xFF6E6A7E), fontSize = 11.5.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+                    Text("Back", color = Color(0xFFB9B3CC), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).press { aiStep = "" }.padding(8.dp))
+                }
+                "making" -> {
+                    val t = fxClock(1600)
+                    Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(16.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF3A2160), Color(0xFF7B2FF7).copy(alpha = 0.5f + 0.3f * sin(t() * 6.283f)), Color(0xFF1A1230)))),
+                        contentAlignment = Alignment.Center) {
+                        Text("Making your picture…", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("“${aiText.take(80)}”", color = Color(0xFF9590A8), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+                "show" -> {
+                    val show = remember(aiPic) { Animatable(0f) }
+                    LaunchedEffect(aiPic) { show.animateTo(1f, tween(900)) }
+                    Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1824))) {
+                        PhotoBox(aiPic, Modifier.fillMaxSize().graphicsLayer { alpha = show.value; val z = 1.12f - 0.12f * show.value; scaleX = z; scaleY = z })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    WhiteButton(if (story) "Use in scene ${si + 1}" else "Use this picture") { put(aiPic, "New picture is in ${if (story) "scene ${si + 1}" else "your ad"}."); aiStep = "" }
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DarkButton("Try another look", Modifier.weight(1f), arrow = false) { makeOne() }
+                        DarkButton("Keep old one", Modifier.weight(1f), arrow = false) { aiStep = "" }
                     }
                 }
-                if (ad.bg.isNotBlank()) PhotoTile(Icons.Rounded.HideImage, "No photo") { change(ad.copy(bg = ""), "Removed the photo. The design's colours show now.") }
             }
         }
         Panel(panel == "text", "Text", onClose = { panel = "" }) {
@@ -425,20 +551,52 @@ fun EditorScreen(id: String) {
             Spacer(Modifier.height(12.dp))
             AiChip("✦ Suggest one for me") { panel = ""; askAi("suggest a short sticker (max 3 words) that fits this ad, without inventing prices or discounts") }
         }
-        Panel(panel == "sound", "Music", onClose = { panel = "" }) {
+        Panel(panel == "sound", "Music", onClose = { panel = ""; musicPick = null; Player.stop() }) {
             if (!ad.isVideo) {
                 Text("Music is for videos and reels. Make this a video to add it.", color = Color(0xFFB4AFC4), fontSize = 13.5.sp)
                 Spacer(Modifier.height(12.dp))
                 DarkButton("Make it a video") { change(ad.copy(fmt = "video"), "It's a video now. Pick the music below."); }
             } else {
                 SectionLabel("BACKGROUND MUSIC", Color(0xFF9590A8))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tap a song to listen. It's added only when you tap the button.", color = Color(0xFFB4AFC4), fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                val pick = musicPick ?: moodOf(ad.music)
+                Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                     (TRACKS.map { it.id to it.name } + ("" to "No music")).forEach { (k, l) ->
-                        val on = moodOf(ad.music) == k
-                        Text(l, color = if (on) V.OnBtn else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
-                                .press { if (!on) change(ad.copy(music = k), if (k.isBlank()) "No music." else "Music: $l.") }.padding(horizontal = 12.dp, vertical = 8.dp))
+                        val on = pick == k
+                        val playing = k.isNotBlank() && Player.now == k
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0xFF2A2140) else Color(0xFF1B1824))
+                            .border(if (on) 1.5.dp else 0.dp, if (on) V.Pink else Color.Transparent, RoundedCornerShape(14.dp))
+                            .testTag("music-$k").press {
+                                musicPick = k
+                                if (k.isBlank()) Player.stop() else if (playing) Player.stop() else {
+                                    musicLoading = k
+                                    Ui.scope.launch {
+                                        val f = withContext(Dispatchers.IO) { runCatching { Backend.music(ctx, k) }.getOrNull() }
+                                        musicLoading = ""
+                                        if (f != null && musicPick == k) Player.play(f, k) else if (f == null) Ui.toast("Couldn't load that music. Check your internet.")
+                                    }
+                                }
+                            }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(if (playing) V.Pink else Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                                when {
+                                    k.isBlank() -> Icon(Icons.Rounded.Close, null, tint = V.Ink, modifier = Modifier.size(14.dp))
+                                    musicLoading == k -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+                                    playing -> Icon(Icons.Rounded.Pause, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                    else -> Icon(Icons.Rounded.PlayArrow, null, tint = V.Ink, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(l, color = V.Ink, fontSize = 14.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            if (moodOf(ad.music) == k) Text("In your video", color = Color(0xFF7CF5B0), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            else if (playing) Text("Playing", color = V.Pink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
+                }
+                val changed = pick != moodOf(ad.music)
+                Spacer(Modifier.height(10.dp))
+                if (changed) WhiteButton(if (pick.isBlank()) "Use no music" else "Use this music") {
+                    Player.stop(); val name = TRACKS.firstOrNull { it.id == pick }?.name
+                    change(ad.copy(music = pick), if (pick.isBlank()) "No music." else "Music: $name."); musicPick = null
                 }
                 Spacer(Modifier.height(14.dp))
                 GlassBlock {
@@ -746,7 +904,7 @@ private fun ChangeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 @Composable
 private fun Panel(open: Boolean, title: String?, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     androidx.compose.animation.AnimatedVisibility(open, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF0F0C19).copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { onClose() } })
+        Box(Modifier.fillMaxSize().background(Color(0xFF0F0C19).copy(alpha = 0.78f)).pointerInput(Unit) { detectTapGestures { onClose() } })
     }
     androidx.compose.animation.AnimatedVisibility(open,
         enter = androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.82f, stiffness = 420f)) { it },

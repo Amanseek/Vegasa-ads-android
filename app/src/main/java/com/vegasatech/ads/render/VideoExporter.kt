@@ -22,8 +22,9 @@ object VideoExporter {
     private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 
     /** [seconds] long; [audio] = ready sound track (voice + music) or null for a silent video. */
-    fun export(ad: Ad, s: AppState, out: File, seconds: Float = 6f, audio: Sound.Encoded? = null, onProgress: (Float) -> Unit) {
+    fun export(ad: Ad, s: AppState, out: File, seconds: Float = 6f, audio: Sound.Encoded? = null, onPreview: ((Bitmap, Int) -> Unit)? = null, onProgress: (Float) -> Unit) {
         val frames = (FPS * seconds).toInt()
+        var lastPreview = 0L   // a small copy of the frame for the making screen, about twice a second
         val format = MediaFormat.createVideoFormat(MIME, W, H).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
             setInteger(MediaFormat.KEY_BIT_RATE, 3_500_000)
@@ -117,6 +118,10 @@ object VideoExporter {
                                 } else AdRenderer.draw(canvas, W, H, ad, s, (sec / 4f).coerceAtMost(1f), sec / seconds)
                                 bmp.getPixels(argb, 0, W, 0, 0, W, H)
                                 toPlanes(argb, yP, uP, vP)
+                                if (onPreview != null && System.currentTimeMillis() - lastPreview > 500) {
+                                    lastPreview = System.currentTimeMillis()
+                                    runCatching { onPreview(Bitmap.createScaledBitmap(bmp, W / 4, H / 4, true), k) }
+                                }
                             }
                             val image = codec.getInputImage(idx)
                             val size: Int

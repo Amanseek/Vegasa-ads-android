@@ -87,6 +87,9 @@ object Ui {
 
     /** 0..1 while a video is being made, null otherwise. */
     var exporting by mutableStateOf<Float?>(null)
+    /** The frame being made right now (small) and its scene, for the making screen. */
+    var exportFrame by mutableStateOf<android.graphics.Bitmap?>(null)
+    var exportScene by mutableStateOf(0)
     var exportMsg by mutableStateOf("")
     /** Name of the AI job running in the editor ("" = none). */
     var aiBusy by mutableStateOf("")
@@ -219,7 +222,7 @@ object Ui {
     private suspend fun makeVideo(ctx: Context, adIn: Ad): java.io.File? {
         var ad = adIn
         val s = Store.state
-        exporting = 0f
+        exporting = 0f; exportFrame = null; exportScene = 0
         var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
         // "Premium video": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
         if (ad.alive && ad.sceneList.size > 1) withContext(Dispatchers.IO) {
@@ -260,10 +263,10 @@ object Ui {
             runCatching {
                 val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, seconds)) }
                     .onFailure { android.util.Log.e("VegasaAds", "sound mix failed", it) }.getOrNull() else null
-                VideoExporter.export(ad, s, out, seconds, audio) { p -> scope.launch { exporting = p } }
+                VideoExporter.export(ad, s, out, seconds, audio, onPreview = { b, k -> scope.launch { exportFrame = b; exportScene = k } }) { p -> scope.launch { exporting = p } }
             }.onFailure { android.util.Log.e("VegasaAds", "video failed", it) }.isSuccess
         }
-        exporting = null; exportMsg = ""
+        exporting = null; exportMsg = ""; exportFrame = null; exportScene = 0
         return if (ok && out.length() > 0) out else null
     }
 
