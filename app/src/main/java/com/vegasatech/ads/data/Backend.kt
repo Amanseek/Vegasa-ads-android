@@ -357,6 +357,9 @@ object Backend {
             (a?.optInt("used") ?: 0) to (a?.optInt("max", 1) ?: 1), o.optBoolean("month"))
     }.getOrNull()
 
+    /** Sends the last crash's error text to Vegasa (no personal details), so problems on real phones can be fixed. */
+    fun sendCrash(text: String) { postJson("/ads/crash", JSONObject().put("text", text.take(7000)), 20) }
+
     // ---------- "Premium video": real AI video clips for each scene ----------
 
     /** Which scene picture is the owner's own (their photo, never shared or reused), and which is an AI or stock picture. */
