@@ -295,27 +295,50 @@ private val KINDS = listOf(
     KindTile("flyer", "Poster", Icons.Rounded.Print, Color(0xFFFFB35A), Color(0xFF8B5CF6)),
 )
 
-/** The 6 small colour boxes: 2 rows of 3. The picked one gets a white outline and a little bounce. */
+/** The 6 kinds as drawn icons only (no boxes). The picked one is bright with a soft glow, its name in white and a pink dot. */
 @Composable
 private fun KindTiles() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         KINDS.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row {
                 row.forEach { k ->
                     val on = Flow.fmt == k.key
-                    val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.04f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), label = "tile")
-                    Column(Modifier.weight(1f).testTag("kind-" + k.key).press(scaleTo = 0.92f) { Flow.fmt = k.key; Flow.fmtPicked = true },
+                    val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), label = "kind")
+                    Column(Modifier.weight(1f).testTag("kind-" + k.key).press(scaleTo = 0.9f) { Flow.fmt = k.key; Flow.fmtPicked = true },
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (on) 1f else 0.6f }
-                            .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(16.dp)).padding(3.dp) else Modifier)
-                            .clip(RoundedCornerShape(if (on) 13.dp else 16.dp)).background(Brush.linearGradient(listOf(k.a, k.b))), contentAlignment = Alignment.Center) {
-                            Icon(k.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                        }
-                        Text(k.name, color = if (on) Color.White else Color(0xFFCFC4E6), fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        KindIcon(k.key, Modifier.size(50.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (on) 1f else 0.5f }
+                            .then(if (on) Modifier.shadow(16.dp, CircleShape, ambientColor = V.Pink, spotColor = V.Pink) else Modifier))
+                        Text(k.name, color = if (on) Color.White else Color(0xFFA9A0C4), fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
                             modifier = Modifier.padding(top = 6.dp))
+                        Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape).background(if (on) V.Pink else Color.Transparent))
                     }
                 }
             }
+        }
+    }
+}
+
+/** The little drawings: a phone playing, a reel with film holes, stacked slides, a photo, the Status ring, a pinned poster. */
+@Composable
+private fun KindIcon(key: String, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = size.minDimension / 48f
+        fun r(x: Float, y: Float, w: Float, h: Float, rad: Float, c: Color, a: Float = 1f) =
+            drawRoundRect(c.copy(alpha = a), androidx.compose.ui.geometry.Offset(x * u, y * u), androidx.compose.ui.geometry.Size(w * u, h * u), androidx.compose.ui.geometry.CornerRadius(rad * u))
+        fun tri(x: Float, y: Float, s: Float) = drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(x * u, y * u); lineTo((x + s) * u, (y + s * 0.67f) * u); lineTo(x * u, (y + s * 1.33f) * u); close() }, Color.White)
+        when (key) {
+            "video" -> { r(12f, 2f, 24f, 44f, 5f, Color(0xFFFF7AB6)); tri(21f, 18f, 9f); r(15f, 38f, 18f, 2f, 1f, Color.White, 0.6f); r(15f, 38f, 9f, 2f, 1f, Color.White) }
+            "reel" -> { r(12f, 2f, 24f, 44f, 5f, Color(0xFFA855F7)); listOf(6f, 12f, 33f, 39f).forEach { y -> r(14f, y, 3f, 3f, 1f, Color.White) }; tri(22f, 19f, 9f) }
+            "carousel" -> { r(18f, 4f, 26f, 34f, 4f, Color(0xFFFFD27A), 0.45f); r(14f, 7f, 26f, 34f, 4f, Color(0xFFFFD27A), 0.7f); r(10f, 10f, 26f, 32f, 4f, Color(0xFFFFD27A))
+                listOf(20f to 1f, 24f to 0.4f, 28f to 0.4f).forEach { (x, a) -> drawCircle(Color(0xFF3A2205).copy(alpha = a), 1.6f * u, androidx.compose.ui.geometry.Offset(x * u, 38f * u)) } }
+            "post" -> { r(7f, 7f, 34f, 34f, 6f, Color(0xFF4FD1A5)); drawCircle(Color.White, 4f * u, androidx.compose.ui.geometry.Offset(17f * u, 17f * u))
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(10f * u, 36f * u); lineTo(20f * u, 24f * u); lineTo(27f * u, 31f * u); lineTo(32f * u, 26f * u); lineTo(39f * u, 36f * u); close() }, Color.White.copy(alpha = 0.9f)) }
+            "story" -> { drawCircle(Color(0xFF4FD1FF), 19f * u, center, style = androidx.compose.ui.graphics.drawscope.Stroke(3f * u, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(26f * u, 4f * u))))
+                drawCircle(Color(0xFF25D366), 12f * u, center)
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(18f * u, 24f * u); lineTo(22f * u, 28f * u); lineTo(30f * u, 20f * u) }, Color.White,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(3f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+            else -> { r(10f, 6f, 28f, 38f, 3f, Color(0xFFFF9A5A)); drawCircle(Color(0xFFFF5F9E), 4f * u, androidx.compose.ui.geometry.Offset(24f * u, 6f * u))
+                r(15f, 14f, 18f, 4f, 2f, Color.White); r(15f, 22f, 12f, 3f, 1.5f, Color.White, 0.8f); r(15f, 33f, 18f, 6f, 3f, Color.White) }
         }
     }
 }

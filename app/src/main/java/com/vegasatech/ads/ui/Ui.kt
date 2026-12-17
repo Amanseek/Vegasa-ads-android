@@ -195,7 +195,7 @@ object Ui {
 
     /** Videos already made, by ad: kept while the ad hasn't changed, so posting to 3 places makes it once. */
     private val videos = mutableMapOf<String, Pair<String, java.io.File>>()
-    private fun videoKey(ad: Ad) = ad.copy(status = "", taps = 0, schedAt = 0L, schedWhere = "", caption = "").toJson().toString()
+    fun videoKey(ad: Ad) = ad.copy(status = "", taps = 0, schedAt = 0L, schedWhere = "", caption = "").toJson().toString()
     fun readyVideo(ad: Ad): java.io.File? = videos[ad.id]?.takeIf { it.first == videoKey(ad) && it.second.length() > 0 }?.second
 
     /** The MP4 for this ad: the one already made, else made now (with voice and music). */

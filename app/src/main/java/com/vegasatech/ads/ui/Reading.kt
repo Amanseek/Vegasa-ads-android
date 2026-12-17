@@ -1,5 +1,11 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,6 +69,8 @@ private enum class Part(val color: Color, val icon: ImageVector) {
     PRICE(Color(0xFFFFD27A), Icons.Rounded.Sell),
     OFFER(Color(0xFFFF7AB6), Icons.Rounded.LocalOffer),
     WHEN(Color(0xFF82DCB4), Icons.Rounded.Event),
+    PLACE(Color(0xFF4FD1FF), Icons.Rounded.Place),
+    SHOP(Color(0xFF82DCB4), Icons.Rounded.Storefront),
 }
 
 private data class Piece(val start: Int, val end: Int, val part: Part, val line: String)
@@ -91,6 +99,13 @@ private fun pieces(words: String): List<Piece> {
         val start = m.range.first + (m.value.length - m.value.trimStart().length)
         out += Piece(start, start + t.length, Part.THING, t.replaceFirstChar { it.uppercase() })
     }
+    // Anything else the phone's word finder spots (place, shop name, day, time, the thing)
+    Words.find(w).forEach { h ->
+        if (out.any { h.start < it.end && it.start < h.end }) return@forEach
+        val label = h.label.substringAfter(" ").trim()
+        val part = when (h.label.substringBefore(" ")) { "📍" -> Part.PLACE; "🏪" -> Part.SHOP; "📅", "🕗", "✨" -> Part.WHEN; "💰" -> Part.PRICE; "🔥" -> Part.OFFER; "🏷" -> Part.THING; else -> Part.THING }
+        out += Piece(h.start, h.end, part, label.replaceFirstChar { it.uppercase() })
+    }
     return out.sortedBy { it.start }
 }
 
@@ -112,41 +127,82 @@ fun ReadingOverlay() {
     AnimatedVisibility(words != null, enter = fadeIn(), exit = fadeOut()) {
         val text = remember(words) { (words ?: "").trim().take(220) }
         val ps = remember(text) { pieces(text) }
-        var lit by remember(text) { mutableIntStateOf(0) }
-        LaunchedEffect(text) { delay(500); while (lit < ps.size + 1) { lit++; delay(650) } }
+        val view = androidx.compose.ui.platform.LocalView.current
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        var lit by remember(text) { mutableIntStateOf(0) }        // parts lit up in the words
+        var landed by remember(text) { mutableIntStateOf(0) }     // parts that have flown into the card
+        var layout by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+        var textPos by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        var cardPos by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        var rootPos by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val fly = remember { androidx.compose.animation.core.Animatable(0f) }
+        // One part at a time: it lights up in the words, then flies down into "Your ad will show" and pops in
+        LaunchedEffect(text) {
+            delay(450)
+            for (i in ps.indices) {
+                lit = i + 1
+                delay(260)
+                fly.snapTo(0f)
+                fly.animateTo(1f, androidx.compose.animation.core.tween(560, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                landed = i + 1
+                Sfx.pop(i + 1); view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                delay(160)
+            }
+            delay(300); landed = ps.size + 1
+        }
         DkPage {
-            Column(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().padding(horizontal = 26.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(70.dp))
-                Text("AI IS READING YOUR IDEA", color = Color(0xFFB9A8D8), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                Spacer(Modifier.height(22.dp))
-                // Their words, each part lighting up in its colour
-                val shown = ps.take(lit)
-                Text(buildAnnotatedString {
-                    var i = 0
-                    shown.sortedBy { it.start }.forEach { p ->
-                        if (p.start > i) append(text.substring(i, p.start))
-                        withStyle(SpanStyle(background = p.part.color.copy(alpha = 0.28f), color = Color.White, fontWeight = FontWeight.Bold)) { append(text.substring(p.start, p.end)) }
-                        i = p.end
+            Box(Modifier.fillMaxSize().onGloballyPositioned { rootPos = it.positionInRoot() }) {
+                Column(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().padding(horizontal = 26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(70.dp))
+                    Text("AI IS READING YOUR IDEA", color = Color(0xFFB9A8D8), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.height(22.dp))
+                    // Their words, each part lighting up in its colour
+                    val shown = ps.take(lit)
+                    Text(buildAnnotatedString {
+                        var i = 0
+                        shown.sortedBy { it.start }.forEach { p ->
+                            if (p.start < i) return@forEach
+                            if (p.start > i) append(text.substring(i, p.start))
+                            withStyle(SpanStyle(background = p.part.color.copy(alpha = 0.28f), color = Color.White, fontWeight = FontWeight.Bold)) { append(text.substring(p.start, p.end)) }
+                            i = p.end
+                        }
+                        if (i < text.length) append(text.substring(i))
+                    }, color = Color(0xFFEDE8FA), fontSize = 19.sp, lineHeight = 30.sp, fontFamily = Jakarta, onTextLayout = { layout = it },
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(18.dp)
+                            .onGloballyPositioned { textPos = it.positionInRoot() })
+                    Icon(Icons.Rounded.ArrowDownward, null, tint = V.Pink, modifier = Modifier.padding(vertical = 14.dp).size(22.dp))
+                    // What the ad will show, one line at a time as each part lands
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                        .background(Brush.linearGradient(listOf(Color(0x38A855F7), Color(0x1FFF5F9E))))
+                        .border(1.dp, Color(0x66FF7AB6), RoundedCornerShape(22.dp)).onGloballyPositioned { cardPos = it.positionInRoot() }
+                        .padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Your ad will show", color = Color(0xFFE8D8FF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        ps.take(landed).sortedBy { it.part.ordinal }.forEach { p -> Line(p.part.icon, p.part.color, p.line) }
+                        val shop = Store.state.brand.name
+                        if (landed > ps.size && shop.isNotBlank() && ps.none { it.part == Part.SHOP }) Line(Icons.Rounded.Storefront, Color(0xFF82DCB4), shop)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(16.dp), color = Color(0xFF9C93B6), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(if (landed > ps.size) "Finding the right look…" else "Understanding your words…", color = Color(0xFF9C93B6), fontSize = 14.sp)
+                        }
                     }
-                    if (i < text.length) append(text.substring(i))
-                }, color = Color(0xFFEDE8FA), fontSize = 19.sp, lineHeight = 30.sp, fontFamily = Jakarta,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.06f))
-                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(18.dp))
-                Icon(Icons.Rounded.ArrowDownward, null, tint = V.Pink, modifier = Modifier.padding(vertical = 14.dp).size(22.dp))
-                // What the ad will show, one line at a time
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(Color(0x38A855F7), Color(0x1FFF5F9E))))
-                    .border(1.dp, Color(0x66FF7AB6), RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Your ad will show", color = Color(0xFFE8D8FF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    shown.sortedBy { it.part.ordinal }.forEach { p -> Line(p.part.icon, p.part.color, p.line) }
-                    val shop = Store.state.brand.name
-                    if (lit > ps.size && shop.isNotBlank()) Line(Icons.Rounded.Storefront, Color(0xFF82DCB4), shop)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(16.dp), color = Color(0xFF9C93B6), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Text(if (lit > ps.size) "Finding the right look…" else "Understanding your words…", color = Color(0xFF9C93B6), fontSize = 14.sp)
-                    }
+                }
+                // The part that is flying from the words into the card, in a little arc
+                val p = ps.getOrNull(lit - 1)
+                if (p != null && landed < lit) {
+                    val bx = layout?.takeIf { p.start < it.layoutInput.text.length }?.getBoundingBox(p.start)
+                    val pad = with(density) { 18.dp.toPx() }
+                    val from = textPos + androidx.compose.ui.geometry.Offset((bx?.left ?: 0f) + pad, (bx?.top ?: 0f) + pad) - rootPos
+                    val to = cardPos + androidx.compose.ui.geometry.Offset(pad, with(density) { 44.dp.toPx() }) - rootPos
+                    Chip(p.line, ai = true, Modifier.offset {
+                        val k = fly.value
+                        val x = from.x + (to.x - from.x) * k
+                        val y = from.y + (to.y - from.y) * k - kotlin.math.sin(k * Math.PI).toFloat() * with(density) { 50.dp.toPx() }
+                        androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
+                    }.graphicsLayer { val s2 = 0.85f + 0.3f * kotlin.math.sin(fly.value * Math.PI).toFloat(); scaleX = s2; scaleY = s2 }
+                        .shadow(12.dp, RoundedCornerShape(20.dp), ambientColor = V.Purple, spotColor = V.Pink), onRemove = null)
                 }
             }
         }
