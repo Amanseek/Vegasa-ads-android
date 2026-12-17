@@ -247,7 +247,7 @@ fun PlansScreen() {
     LaunchedEffect(Unit) { Billing.refresh() }
     SubPage(tr("planH")) {
         Column(Modifier.padding(16.dp)) {
-            val onPlan = when (s.plan) { "pro" -> "You're on Pro."; "business" -> "You're on Business."; else -> "You're on Free: 5 AI ads a day." }
+            val onPlan = when (s.plan) { "pro" -> "You're on Pro."; "business" -> "You're on Business."; else -> "You're on Free: 5 AI ads and 1 Premium video a month." }
             Text(onPlan, color = Color(0xFFB4AFC4), fontSize = 13.5.sp, modifier = Modifier.padding(horizontal = 4.dp))
             Spacer(Modifier.height(14.dp))
             // Monthly / 3 months / Yearly
