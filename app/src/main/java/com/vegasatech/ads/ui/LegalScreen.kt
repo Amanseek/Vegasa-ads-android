@@ -25,7 +25,7 @@ private val PRIVACY = listOf(
     "Speaking to the app" to "When you tap the mic, your phone's voice typing (usually Google) turns your words into text. Vegasa Tech receives only the text, not your voice.",
     "Sharing" to "Your ad only leaves the phone when you tap Post, Share or Save. Then it goes to the app you choose, like WhatsApp, or to your gallery.",
     "Reminders" to "Reminders are set up on your phone. You can turn them off any time in the app or in your phone's settings.",
-    "Deleting your data" to "Business → Clear my data removes everything from this phone. Uninstalling the app also removes it. To ask us to delete anything kept on our server, write to ai@vegasatech.in.",
+    "Deleting your data" to "Business → Edit → Clear my data removes everything from this phone. Uninstalling the app also removes it. To ask us to delete anything kept on our server, write to ai@vegasatech.in.",
     "Children" to "The app is made for business owners and is not meant for children under 13.",
     "Changes" to "If this policy changes, we will update this page and show important changes in the app.",
     "Contact" to "Questions? Write to ai@vegasatech.in. Vegasa Tech (Aman Gupta, proprietor), Pathankot, Punjab, India.",
