@@ -235,8 +235,8 @@ fun AboutScreen() {
 private data class PlanCard(val key: String, val product: String, val name: String, val icon: String, val points: List<String>, val popular: Boolean)
 
 private val PLAN_CARDS = listOf(
-    PlanCard("pro", Billing.PRO, "Pro", "gem", listOf("No “Made with Vegasa Ads” mark", "30 AI ads every day", "Videos with voice and music", "20 AI pictures every day"), popular = true),
-    PlanCard("business", Billing.BIZ, "Business", "rocket", listOf("Everything in Pro", "100 AI ads every day", "40 AI pictures every day", "Your product in new photo settings (coming soon)", "Up to 3 businesses (coming soon)"), popular = false),
+    PlanCard("pro", Billing.PRO, "Pro", "gem", listOf("No “Made with Vegasa Ads” mark", "30 AI ads every month", "6 come-alive videos every month", "Videos with voice and music"), popular = true),
+    PlanCard("business", Billing.BIZ, "Business", "rocket", listOf("Everything in Pro", "80 AI ads every month", "15 come-alive videos every month", "Your product in new photo settings (coming soon)", "Up to 3 businesses (coming soon)"), popular = false),
 )
 
 @Composable

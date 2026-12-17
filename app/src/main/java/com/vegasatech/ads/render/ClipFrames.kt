@@ -30,18 +30,24 @@ class ClipFrames(path: String, private val startSec: Float) : AutoCloseable {
         durSec = d; count = n; fps = if (n > 0 && d > 0f) n / d else 25f; ok = good
     }
 
-    /** The picture at [t] seconds into this scene (the clip loops if the scene is longer than what's left of it). */
+    /**
+     * The picture at [t] seconds into this scene. If the scene is longer than the clip, it plays back and forth
+     * (forward, then backward) instead of jumping to the start: a short 3-second clip fills a 5-second scene smoothly.
+     */
     fun at(t: Float): Bitmap? {
         if (!ok) return last
-        val span = (durSec - startSec).coerceAtLeast(0.5f)
-        val sec = startSec + (t % span)
+        val span = (durSec - startSec - 0.05f).coerceAtLeast(0.5f)
+        val u = t % (2 * span)
+        val sec = startSec + (if (u <= span) u else 2 * span - u)
         if (Build.VERSION.SDK_INT >= 28 && count > 0) {
             val i = (sec * fps).toInt().coerceIn(0, count - 1)
             if (batchStart < 0 || i < batchStart || i >= batchStart + batch.size) {
-                val take = minOf(BATCH, count - i)
+                // going backward: read the frames just before this one, so the next ones are already there
+                val from = if (batchStart >= 0 && i < batchStart) maxOf(0, i - BATCH + 1) else i
+                val take = minOf(BATCH, count - from)
                 val p = MediaMetadataRetriever.BitmapParams().apply { preferredConfig = Bitmap.Config.RGB_565 }
-                val got = runCatching { r.getFramesAtIndex(i, take, p) }.getOrNull()
-                if (!got.isNullOrEmpty()) { batch.forEach { if (it !== last) it.recycle() }; batch = got; batchStart = i }
+                val got = runCatching { r.getFramesAtIndex(from, take, p) }.getOrNull()
+                if (!got.isNullOrEmpty()) { batch.forEach { if (it !== last) it.recycle() }; batch = got; batchStart = from }
             }
             val b = batch.getOrNull(i - batchStart)
             if (b != null) { last = b; return b }

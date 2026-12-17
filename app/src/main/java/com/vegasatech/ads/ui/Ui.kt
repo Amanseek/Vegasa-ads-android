@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import com.vegasatech.ads.data.Scene
+
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -219,6 +221,14 @@ object Ui {
         val s = Store.state
         exporting = 0f
         var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
+        // "Make it come alive": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
+        if (ad.alive && ad.sceneList.size > 1) withContext(Dispatchers.IO) {
+            exportMsg = "Bringing your scenes to life…"
+            runCatching { Backend.bringAlive(ctx, ad) { exportMsg = it } }
+                .onSuccess { sc -> val latest = Store.ad(ad.id) ?: ad; ad = latest.copy(scenes = Scene.write(sc)); Store.keep(ad) }
+                .onFailure { android.util.Log.e("VegasaAds", "come alive failed", it); toast(it.message ?: "Couldn't bring the scenes to life this time. Making the video as usual.") }
+            refreshUsage()
+        }
         withContext(Dispatchers.IO) {
             // Each part gets a time limit: if the internet is slow the video is made without it, never stuck.
             if (ad.voiceOn) runCatching {
@@ -300,11 +310,12 @@ object Ui {
         return com.vegasatech.ads.render.Photos.builtInIfFits(st.brand.cat, n)
     }
 
-    var picsLeft by mutableStateOf<Pair<Int, Int>?>(null)     // (used, max) AI pictures today
+    var picsLeft by mutableStateOf<Pair<Int, Int>?>(null)
+    var aliveLeft by mutableStateOf<Pair<Int, Int>?>(null)    // (used, max) come-alive videos this month     // (used, max) AI pictures today
     fun refreshUsage() {
         scope.launch {
             val u = withContext(Dispatchers.IO) { Backend.usage() } ?: return@launch
-            aiLeft = u.ideas; picsLeft = u.pics
+            aiLeft = u.ideas; picsLeft = u.pics; aliveLeft = u.alive
             // the plan card: keep the last paid plan and its end date, so "Ends on" and "Expired" can be shown
             if (u.paid.isNotBlank() && (u.paid != Store.state.paidPlan || u.until != Store.state.paidUntil || u.renews != Store.state.renews))
                 Store.update { it.copy(paidPlan = u.paid, paidUntil = u.until, renews = u.renews) }

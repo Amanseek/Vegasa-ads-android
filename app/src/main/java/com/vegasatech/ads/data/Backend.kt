@@ -347,13 +347,96 @@ object Backend {
     }
 
     /** Today's AI on this phone: (used, max) for AI ads and for AI pictures. Null if the server can't be reached. */
-    data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>, val plan: String = "", val paid: String = "", val until: Long = 0, val renews: Boolean = true)
+    data class Usage(val ideas: Pair<Int, Int>, val pics: Pair<Int, Int>, val plan: String = "", val paid: String = "", val until: Long = 0, val renews: Boolean = true,
+                     val alive: Pair<Int, Int> = 0 to 1, val monthly: Boolean = false)
     fun usage(): Usage? = runCatching {
         val o = JSONObject(String(get("/ads/usage", 15)))
-        val i = o.getJSONObject("ideas"); val p = o.getJSONObject("pics")
+        val i = o.getJSONObject("ideas"); val p = o.getJSONObject("pics"); val a = o.optJSONObject("alive")
         Usage(i.optInt("used") to i.optInt("max", 5), p.optInt("used") to p.optInt("max", 5),
-            o.optString("plan"), o.optString("paid"), o.optLong("until"), o.optBoolean("renews", true))
+            o.optString("plan"), o.optString("paid"), o.optLong("until"), o.optBoolean("renews", true),
+            (a?.optInt("used") ?: 0) to (a?.optInt("max", 1) ?: 1), o.optBoolean("month"))
     }.getOrNull()
+
+    // ---------- "Make it come alive": real AI video clips for each scene ----------
+
+    /** Which scene picture is the owner's own (their photo, never shared or reused), and which is an AI or stock picture. */
+    private fun ownPicture(path: String): Boolean {
+        val n = File(path).name
+        return path.isNotBlank() && !path.startsWith("res:") && !n.startsWith("ai_") && !n.startsWith("web_") && !n.startsWith("clip_")
+    }
+    private fun isStockClip(path: String) = path.contains("/clips/")
+
+    /**
+     * Turns the scenes of [ad] into short real moving clips (3 seconds each; the phone plays them back and forth to fill the scene).
+     * Clips already in Vegasa's library are free; the rest are made from each scene's picture. Scenes that already show the owner's
+     * own video stay as they are. [say] reports progress. Returns the scenes with their new clips (unchanged ones where it failed).
+     */
+    fun bringAlive(ctx: Context, ad: Ad, say: (String) -> Unit): List<Scene> {
+        var sc = ad.sceneList
+        if (sc.size < 2) return sc
+        val dir = File(ctx.filesDir, "alive").apply { mkdirs() }
+        fun keyOf(c: Scene) = c.clip.ifBlank { c.pic }.ifBlank { c.words }
+        fun fetchClip(url: String): String { val f = File(dir, "alive_" + hash(url) + ".mp4"); if (!f.exists() || f.length() < 20_000) { val tmp = File(f.path + ".part"); tmp.writeBytes(get(url, 60)); tmp.renameTo(f) }; return f.absolutePath }
+        fun alive(c: Scene) = File(c.video).name.startsWith("alive_")
+        fun ownVideo(c: Scene) = c.video.isNotBlank() && !isStockClip(c.video) && !alive(c)
+        val todo = sc.indices.filter { !ownVideo(sc[it]) && !alive(sc[it]) }
+        if (todo.isEmpty()) return sc
+        // 1) the library first (free): scenes that aren't the owner's own picture
+        say("Looking for ready clips…")
+        val libAsk = todo.filter { !ownPicture(sc[it].bg) }
+        if (libAsk.isNotEmpty()) runCatching {
+            val o = JSONObject(String(postJson("/ads/alive/lib", JSONObject().put("keys", JSONArray(libAsk.map { keyOf(sc[it]) })), 20)))
+            val hits = o.optJSONObject("hits")
+            if (hits != null) sc = sc.mapIndexed { k, c -> val u = if (k in libAsk) hits.optString(keyOf(c)) else ""; if (u.isNotBlank()) runCatching { c.copy(video = fetchClip(u)) }.getOrDefault(c) else c }
+        }
+        val need = todo.filter { !alive(sc[it]) }
+        if (need.isEmpty()) return sc
+        // 2) a start picture for each scene: its own picture, or an AI picture where it only had a stock clip
+        val noPic = need.filter { k -> sc[k].bg.isBlank() || File(sc[k].bg).name.startsWith("clip_") }
+        if (noPic.isNotEmpty()) {
+            say("Making the scene pictures…")
+            val pics = runCatching { story(ctx, noPic.map { sc[it].pic.ifBlank { sc[it].words } }, ad.season) }.getOrDefault(emptyList())
+            sc = sc.mapIndexed { k, c -> val j = noPic.indexOf(k); val pic = pics.getOrNull(j); if (j >= 0 && !pic.isNullOrBlank()) c.copy(bg = pic) else c }
+        }
+        // 3) ask for the clips
+        say("Bringing your scenes to life…")
+        val arr = JSONArray()
+        val sent = need.filter { sc[it].bg.isNotBlank() && File(sc[it].bg).exists() }
+        for (k in sent) {
+            val c = sc[k]
+            val b = android.graphics.BitmapFactory.decodeFile(c.bg) ?: continue
+            val sc0 = minOf(1f, 1280f / maxOf(b.width, b.height))
+            val small = if (sc0 < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * sc0).toInt(), (b.height * sc0).toInt(), true) else b
+            val bo = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, bo)
+            arr.put(JSONObject().put("key", if (ownPicture(c.bg)) "" else keyOf(c)).put("own", ownPicture(c.bg)).put("subject", c.pic.ifBlank { c.words })
+                .put("img", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)))
+        }
+        if (arr.length() == 0) return sc
+        val o = JSONObject(String(postJson("/ads/alive", JSONObject().put("scenes", arr), 120)))
+        val jobs = o.optJSONArray("jobs") ?: return sc
+        val waiting = mutableMapOf<Int, String>()   // scene -> job
+        for (i in 0 until minOf(jobs.length(), sent.size)) {
+            val x = jobs.getJSONObject(i); val k = sent[i]
+            when {
+                x.optString("clip").isNotBlank() -> sc = sc.mapIndexed { j, c -> if (j == k) runCatching { c.copy(video = fetchClip(x.optString("clip"))) }.getOrDefault(c) else c }
+                x.optString("job").isNotBlank() -> waiting[k] = x.optString("job")
+            }
+        }
+        // 4) wait for them (about a minute), each checked every few seconds
+        val start = System.currentTimeMillis()
+        while (waiting.isNotEmpty() && System.currentTimeMillis() - start < 150_000) {
+            Thread.sleep(5000)
+            say("Bringing your scenes to life… ${sc.size - waiting.size} of ${sc.size}")
+            for ((k, jid) in waiting.toMap()) {
+                val r = runCatching { JSONObject(String(get("/ads/alive/job/$jid", 30))) }.getOrNull() ?: continue
+                when (r.optString("status")) {
+                    "completed" -> { val u = r.optString("clip"); if (u.isNotBlank()) sc = sc.mapIndexed { j, c -> if (j == k) runCatching { c.copy(video = fetchClip(u)) }.getOrDefault(c) else c }; waiting.remove(k) }
+                    "failed", "cancelled", "expired" -> waiting.remove(k)
+                }
+            }
+        }
+        return sc
+    }
 
     /** A free photo for any words, e.g. "men sunglasses". Saved on the phone; null if none found. */
     /** A real moving clip for a video scene (free stock video). Returns the clip file and a still from it, or null. */

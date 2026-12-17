@@ -77,6 +77,7 @@ data class Ad(
     val want: String = "",          // what the owner first asked this ad to be about (keeps AI changes on the same ad)
     val td: String = "",            // the AI's design of the words on this scene (JSON: font, size, pos, align, hl, mark, anim)
     val contact: String = "",       // how people reach them for this ad: visit | whatsapp | call | online | none ("" = WhatsApp button as before)
+    val alive: Boolean = false,     // "Make it come alive": every scene becomes a short real AI video clip when the video is made
 ) {
     /**
      * The words on the ad's action button and whether it is a WhatsApp (green) one:
@@ -128,7 +129,7 @@ data class Ad(
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
         .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa).put("contact", contact)
-        .put("look", look).put("hl", hl).put("pos", pos).put("want", want).put("td", td)
+        .put("look", look).put("hl", hl).put("pos", pos).put("want", want).put("td", td).put("alive", alive)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -143,7 +144,7 @@ data class Ad(
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
             quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true), contact = o.optString("contact"),
-            look = o.optString("look"), hl = o.optString("hl"), pos = o.optString("pos"), want = o.optString("want"), td = o.optString("td"),
+            look = o.optString("look"), hl = o.optString("hl"), pos = o.optString("pos"), want = o.optString("want"), td = o.optString("td"), alive = o.optBoolean("alive"),
         )
     }
 }

@@ -72,5 +72,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    // Free phone motion: cuts the main thing out of a scene picture so it can move in front of the background
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("com.android.billingclient:billing:8.3.0")
 }

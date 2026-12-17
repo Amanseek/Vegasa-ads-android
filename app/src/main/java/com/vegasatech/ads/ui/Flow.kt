@@ -714,6 +714,8 @@ fun MusicScreen(id: String) {
     val suggested = remember(id) { moodOf(ad.music) }
     var pick by remember(id) { mutableStateOf(ad.music.ifBlank { "business" }) }
     var voice by remember(id) { mutableStateOf(ad.voiceOn) }
+    var alive by remember(id) { mutableStateOf(ad.alive) }
+    LaunchedEffect(Unit) { Ui.refreshUsage() }
     var all by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf<String?>(null) }
@@ -773,6 +775,26 @@ fun MusicScreen(id: String) {
                 if (!all) Text("See all ${tracks.size}", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().press { all = true }.padding(12.dp))
                 Spacer(Modifier.height(6.dp))
+                // "Make it come alive": every scene becomes a real moving video (AI), only for the ad they chose
+                if (ad.sceneList.size > 1) {
+                    val left = Ui.aliveLeft?.let { (u, m) -> (m - u).coerceAtLeast(0) }
+                    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(if (alive) V.Pink.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f))
+                        .border(1.5.dp, if (alive) V.Pink else Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                        .press { if (left == 0 && !alive) Ui.toast("You've used this month's come-alive videos. See Plans for more.") else alive = !alive }.testTag("come-alive").padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("✦", color = Color(0xFFFFD640), fontSize = 20.sp, modifier = Modifier.padding(end = 10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Make it come alive", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text("Every scene moves like a real video", color = Color(0xFFD8D2EA), fontSize = 12.sp)
+                            }
+                            DkToggle(alive) { if (left == 0 && it) Ui.toast("You've used this month's come-alive videos. See Plans for more.") else alive = it }
+                        }
+                        Text(when { left == null -> "Takes about a minute"; left >= 900 -> "Takes about a minute"; left == 1 -> "1 left this month · takes about a minute"; else -> "$left left this month · takes about a minute" },
+                            color = Color(0xFFFFD640), fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp, start = 30.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
                 GlassBlock(Modifier.padding(horizontal = 16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("Add a voice reading the words", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
@@ -785,7 +807,7 @@ fun MusicScreen(id: String) {
         DkFooter {
             WhiteButton("Make my video", Modifier.weight(1f), icon = Icons.Rounded.Movie) {
                 stop()
-                Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice))
+                Store.keep((Store.ad(id) ?: ad).copy(music = pick, voiceOn = voice, alive = alive))
                 Ui.go(Route.Making(id))
             }
         }
@@ -819,6 +841,7 @@ fun MakingScreen(id: String) {
     val drawing = msg.startsWith("Making")
     val steps = buildList {
         if (ad.isStory) add("pics" to "Making the ${ad.sceneList.size} scene pictures")
+        if (ad.alive && ad.isStory) add("alive" to "Bringing the scenes to life")
         if (ad.voiceOn) add("voice" to "Recording the voice")
         if (ad.music.isNotBlank()) add("music" to "Getting the music")
         add("draw" to "Making the video")
@@ -828,6 +851,7 @@ fun MakingScreen(id: String) {
         waitingPics -> "pics"
         p >= 0.99f -> "done"
         drawing -> "draw"
+        msg.contains("alive", true) || msg.contains("ready clips", true) || msg.contains("scene pictures", true) && ad.alive -> "alive"
         msg.contains("music", true) -> "music"
         msg.contains("voice", true) || msg.contains("words", true) -> "voice"
         else -> steps.first().first
