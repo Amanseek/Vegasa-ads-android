@@ -35,8 +35,6 @@ object AdRenderer {
 
     /** While a video is made: the current frame of a moving clip, used in place of the scene's still picture [first]. */
     @Volatile var live: Pair<String, Bitmap>? = null
-    /** Soft light and sparkles over still pictures while a video is being made (VideoExporter turns it on). */
-    @Volatile var glow = false
 
     fun photo(path: String, maxSide: Int = 1600): Bitmap? {
         if (path.isEmpty()) return null
@@ -117,9 +115,7 @@ object AdRenderer {
         // Photo (Ken Burns zoom in video)
         val photo = photo(ad.bg)
         if (photo != null) {
-            // a still picture in a video gets free depth motion (Depth.kt) when the phone could cut out its main thing
-            val still = anim && live?.first != ad.bg
-            if (!(still && Depth.draw(c, W, H, ad.bg, z, 235, p))) {
+            run {
                 val zoom = if (anim) 1f + 0.10f * ease(z) else 1f
                 val sc = max(W / photo.width.toFloat(), H / photo.height.toFloat()) * zoom
                 val iw = photo.width * sc; val ih = photo.height * sc
@@ -128,7 +124,6 @@ object AdRenderer {
                 c.drawBitmap(photo, null, RectF((W - iw) / 2 + dx, (H - ih) / 2, (W + iw) / 2 + dx, (H + ih) / 2), p)
                 p.alpha = 255
             }
-            if (still && glow) Depth.glow(c, W, H, z, ad.bg.hashCode(), p)
             // Darker towards the bottom so the words always read well on any photo
             p.shader = LinearGradient(0f, H * 0.32f, 0f, H.toFloat(), intArrayOf(Color.argb(0, 0, 0, 0), Color.argb(150, 0, 0, 0), Color.argb(215, 0, 0, 0)),
                 floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)

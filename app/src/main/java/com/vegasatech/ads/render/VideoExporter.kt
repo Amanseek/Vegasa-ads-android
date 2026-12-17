@@ -70,12 +70,6 @@ object VideoExporter {
                 val b = c?.at(t)
                 AdRenderer.live = if (b != null) sceneAds[k].bg.ifBlank { "clip:$k" } to b else null
             }
-            // Free depth motion for scenes that are still pictures (no clip): prepared once, before drawing
-            runCatching {
-                val stills = if (story) scenes.indices.filter { sceneList[it].video.isBlank() || !File(sceneList[it].video).exists() }.map { sceneAds[it].bg } else listOf(ad.bg)
-                stills.filter { it.isNotBlank() }.distinct().forEach { b -> AdRenderer.photo(b)?.let { Depth.prepare(b, it) } }
-            }
-            AdRenderer.glow = true
             var frame = 0
             var inputDone = false
             var outputDone = false
@@ -171,8 +165,6 @@ object VideoExporter {
             bmp.recycle(); next?.recycle()
         } finally {
             AdRenderer.live = null
-            AdRenderer.glow = false
-            Depth.clear()
             opened.forEach { runCatching { it.close() } }
             runCatching { codec.stop() }
             runCatching { codec.release() }
