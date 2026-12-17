@@ -281,11 +281,11 @@ private fun MusicSheet() {
     val ad = id?.let { Store.ad(it) } ?: return
     SheetHead("Music", "Plays softly under the voice. Made for Vegasa Ads, so it's safe to post anywhere.")
     var loading by remember { mutableStateOf("") }
-    fun pick(m: String) { Store.keep(ad.copy(music = m)); Player.stop() }
+    fun pick(m: String) { if (com.vegasatech.ads.ui.moodOf(ad.music) != m || m.isEmpty()) Store.keep(ad.copy(music = m)); Player.stop() }
     (listOf("" to "No music") + com.vegasatech.ads.data.Backend.MUSIC).chunked(2).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 5.dp)) {
             row.forEach { (k, n) ->
-                val on = ad.music == k
+                val on = com.vegasatech.ads.ui.moodOf(ad.music) == k
                 val (accent, _) = V.accent()
                 Row(
                     Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(16.dp))

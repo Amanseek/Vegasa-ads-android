@@ -419,7 +419,7 @@ object Ui {
                     else -> listOf(withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) })
                 }
                 val ok = withContext(Dispatchers.IO) { files.all { Media.saveToGallery(ctx, it) } }
-                val tune = if (ad.isVideo) (if (ad.music.isBlank()) " (no music)" else " with music: " + (TRACKS.firstOrNull { it.id == ad.music }?.name ?: "on")) else ""
+                val tune = if (ad.isVideo) (if (ad.music.isBlank()) " (no music)" else " with music: " + (trackOf(ad.music)?.name ?: "on")) else ""
                 toast(if (ok) "Saved to your gallery$tune ✓" else "Couldn't save. Try Share instead.")
             }
         }

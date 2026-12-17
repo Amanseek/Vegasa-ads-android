@@ -434,10 +434,10 @@ fun EditorScreen(id: String) {
                 SectionLabel("BACKGROUND MUSIC", Color(0xFF9590A8))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (TRACKS.map { it.id to it.name } + ("" to "No music")).forEach { (k, l) ->
-                        val on = ad.music == k
+                        val on = moodOf(ad.music) == k
                         Text(l, color = if (on) V.OnBtn else V.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) V.Ink else Color(0xFF1B1824))
-                                .press { change(ad.copy(music = k), if (k.isBlank()) "No music." else "Music: $l.") }.padding(horizontal = 12.dp, vertical = 8.dp))
+                                .press { if (!on) change(ad.copy(music = k), if (k.isBlank()) "No music." else "Music: $l.") }.padding(horizontal = 12.dp, vertical = 8.dp))
                     }
                 }
                 Spacer(Modifier.height(14.dp))

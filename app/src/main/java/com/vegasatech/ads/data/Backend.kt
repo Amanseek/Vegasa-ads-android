@@ -296,6 +296,8 @@ object Backend {
         "upbeat" to "Happy", "festive" to "Festive", "bhangra" to "Bhangra", "bollywood" to "Bollywood",
         "calm" to "Calm", "luxury" to "Luxury", "devotional" to "Peaceful", "hills" to "Nature",
         "business" to "Business", "cinematic" to "Cinematic", "lofi" to "Lo-fi", "playful" to "Playful",
+        "shaadi" to "Shaadi", "garba" to "Garba", "sufi" to "Sufi", "xmas" to "Christmas",
+        "sale" to "Sale hype", "kids" to "Kids", "south" to "South Indian", "gym" to "Gym",
     )
 
     // ---------- pictures ----------

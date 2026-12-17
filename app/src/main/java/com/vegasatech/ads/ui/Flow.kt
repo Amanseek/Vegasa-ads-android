@@ -135,7 +135,7 @@ val SIZES = listOf(
     SizeOption("flyer", "Poster to print", "for your shop or events"),
 )
 
-/** The 12 background tracks (the same as the website), with a few plain words about each. */
+/** The 20 background moods (the same as the website), with a few plain words about each. An ad's music can be a mood or one of its versions ("festive-2"). */
 data class Track(val id: String, val name: String, val sub: String)
 val TRACKS = listOf(
     Track("business", "Clean business", "modern, steady beat"), Track("upbeat", "Happy & upbeat", "claps and guitar"),
@@ -144,7 +144,14 @@ val TRACKS = listOf(
     Track("festive", "Indian festive", "dhol and shehnai"), Track("luxury", "Luxury", "smooth and classy"),
     Track("calm", "Calm", "soft piano"), Track("devotional", "Peaceful", "flute and temple bells"),
     Track("hills", "Hills and nature", "flute and guitar"), Track("playful", "Fun and playful", "ukulele and bells"),
+    Track("shaadi", "Shaadi", "shehnai and baraat dhol"), Track("garba", "Garba & Navratri", "dandiya beat"),
+    Track("sufi", "Sufi", "harmonium and claps"), Track("xmas", "Christmas & New Year", "sleigh bells and piano"),
+    Track("sale", "Sale hype", "fast and exciting"), Track("kids", "Kids & school", "happy and bouncy"),
+    Track("south", "South Indian", "nadaswaram and veena"), Track("gym", "Gym & workout", "heavy drums, high energy"),
 )
+/** The mood of a track id: "festive-2" -> "festive". */
+fun moodOf(id: String) = id.substringBefore("-")
+fun trackOf(id: String) = TRACKS.firstOrNull { it.id == moodOf(id) }
 
 /** The Create flow's state: what they asked for, the size, and the 3 ads the AI made. */
 object Flow {
@@ -704,7 +711,7 @@ fun Modifier.shimmerSweep(): Modifier {
 fun MusicScreen(id: String) {
     val ctx = LocalContext.current
     val ad = Store.ad(id) ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
-    val suggested = remember(id) { ad.music }
+    val suggested = remember(id) { moodOf(ad.music) }
     var pick by remember(id) { mutableStateOf(ad.music.ifBlank { "business" }) }
     var voice by remember(id) { mutableStateOf(ad.voiceOn) }
     var all by remember { mutableStateOf(false) }
@@ -741,28 +748,29 @@ fun MusicScreen(id: String) {
                 Spacer(Modifier.height(16.dp))
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     (if (all) tracks else tracks.take(6)).forEachIndexed { i, t ->
-                        val on = pick == t.id
+                        val on = moodOf(pick) == t.id
+                        val tune = if (on) pick else t.id   // keep the version the AI picked for this ad
                         ChoiceRow(t.name, t.sub, selected = on, suggested = t.id == suggested, modifier = Modifier.enterUp(i), lead = {
-                            Box(Modifier.size(44.dp).clip(CircleShape).background(if (playing == t.id) Color.White else V.Glass).press(scaleTo = 0.88f) { pick = t.id; play(t.id) },
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(if (playing == t.id) Color.White else V.Glass).press(scaleTo = 0.88f) { pick = tune; play(tune) },
                                 contentAlignment = Alignment.Center) {
                                 when {
-                                    loading == t.id -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                                    playing == t.id -> Icon(Icons.Rounded.Pause, "Stop", tint = V.OnBtn, modifier = Modifier.size(20.dp))
+                                    loading == tune -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                                    playing == tune -> Icon(Icons.Rounded.Pause, "Stop", tint = V.OnBtn, modifier = Modifier.size(20.dp))
                                     else -> Icon(Icons.Rounded.PlayArrow, "Play", tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }, trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (playing == t.id) { SoundBars(); Spacer(Modifier.width(10.dp)) }
+                                if (playing == tune) { SoundBars(); Spacer(Modifier.width(10.dp)) }
                                 TickCircle(on)
                             }
                         }) {
-                            pick = t.id; Sfx.pop(i)
+                            pick = tune; Sfx.pop(i)
                         }
                     }
                     ChoiceRow("No music", null, selected = pick == "", lead = { IconBox(Icons.Rounded.Pause) }) { pick = ""; stop() }
                 }
-                if (!all) Text("See all 12", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                if (!all) Text("See all ${tracks.size}", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().press { all = true }.padding(12.dp))
                 Spacer(Modifier.height(6.dp))
                 GlassBlock(Modifier.padding(horizontal = 16.dp)) {
@@ -1055,7 +1063,7 @@ fun VideoPlayer(path: String, modifier: Modifier = Modifier) {
 /** Shows which music the video has; tap to change it (or pick no music). */
 @Composable
 fun MusicChip(ad: Ad, modifier: Modifier = Modifier) {
-    val name = if (ad.music.isBlank()) "No music" else TRACKS.firstOrNull { it.id == ad.music }?.name ?: "Music"
+    val name = if (ad.music.isBlank()) "No music" else trackOf(ad.music)?.name ?: "Music"
     Row(modifier.testTag("Music chip").clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha = 0.07f))
         .border(1.dp, Color(0x66FF7AB6), RoundedCornerShape(99.dp)).press { Ui.openEditor(Store.ad(ad.id) ?: ad, "sound") }
         .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
