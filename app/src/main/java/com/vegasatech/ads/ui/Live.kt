@@ -162,6 +162,13 @@ object Words {
         P.forEach { (ic, rx) -> rx.findAll(text).filter { free(it.range) }.forEach { out += Hit(it.range.first, it.range.last + 1, "$ic " + cap(it.value)) } }
         T.forEach { (lb, rx) -> rx.findAll(text).filter { free(it.range) }.forEach { out += Hit(it.range.first, it.range.last + 1, "🏷 $lb") } }
         E.forEach { (ic, rx) -> rx.findAll(text).filter { free(it.range) }.forEach { out += Hit(it.range.first, it.range.last + 1, "$ic " + cap(it.value)) } }
+        // Prices and offers (so "₹60" and "20% off" light up too)
+        Regex("(₹|rs\\.?\\s?)\\s?\\d[\\d,]*|\\d[\\d,]*\\s?(rs|rupees|rupaye|/-)", RegexOption.IGNORE_CASE).findAll(text).filter { free(it.range) }
+            .forEach { out += Hit(it.range.first, it.range.last + 1, "💰 ₹" + it.value.filter { c -> c.isDigit() || c == ',' }) }
+        Regex("\\d+\\s?(%|percent|pc)(\\s?off)?|buy\\s?\\d+\\s?get\\s?\\d+|\\bsale\\b|\\bdiscount\\b", RegexOption.IGNORE_CASE).findAll(text).filter { free(it.range) }
+            .forEach { out += Hit(it.range.first, it.range.last + 1, "🔥 " + cap(it.value.replace(Regex("\\s?(percent|pc)", RegexOption.IGNORE_CASE), "%"))) }
+        Regex("\\b(naya|nayi|new|aaj se|today|fresh)\\b", RegexOption.IGNORE_CASE).findAll(text).filter { free(it.range) }
+            .forEach { out += Hit(it.range.first, it.range.last + 1, "✨ " + cap(it.value)) }
         DAY.findAll(text).forEach { out += Hit(it.range.first, it.range.last + 1, "📅 " + cap(it.value)) }
         TIME.findAll(text).forEach { out += Hit(it.range.first, it.range.last + 1, "🕗 " + it.value.lowercase()) }
         return out.sortedBy { it.start }.distinctBy { it.label.lowercase() }

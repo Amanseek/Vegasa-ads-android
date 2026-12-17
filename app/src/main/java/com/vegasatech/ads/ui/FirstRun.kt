@@ -152,17 +152,14 @@ fun FirstAsk(onBack: () -> Unit, onNext: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 DkTitle("What do you want\nan ad for?", "Say it the way you'd tell a friend. Hindi, Punjabi or English is fine.")
                 Spacer(Modifier.height(18.dp))
-                AnswerBox(FirstRun.text, { FirstRun.text = it.take(400) }, "Type here…", focus, lines = 3) {
-                    msg = null
-                    Ui.listen { heard -> FirstRun.text = (FirstRun.text.trim() + " " + heard).trim() }
-                }
+                LiveBox(FirstRun.text, { FirstRun.text = it.take(400); msg = null }, "Type here, or tap the mic and speak…", focus, lines = 3, onError = { msg = it })
                 msg?.let { Text(it, color = V.Pink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp)) }
                 Examples(listOf("Mere juice corner ka naya mango shake, ₹60", "Diwali sale at Gupta Cloth House, 20% off", "Riya's 18th birthday party, Saturday 8 pm"))
             }
         }
         DkFooter {
             AiGlowButton(if (FirstRun.busy) "Reading what you want…" else "Next", Modifier.weight(1f), enabled = FirstRun.text.trim().length >= 4 && !FirstRun.busy) {
-                FirstRun.read(onNext)
+                LiveListener.stop(); FirstRun.read(onNext)
             }
         }
     }
@@ -189,15 +186,13 @@ fun FirstQuestion(i: Int, onBack: () -> Unit, onNext: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 DkTitle(q.q, "So your ad says the right thing.", size = 26)
                 Spacer(Modifier.height(18.dp))
-                AnswerBox(text, { text = it.take(120) }, if (q.number) "Your number" else "Your answer", focus, lines = 1, number = q.number) {
-                    Ui.listen { heard -> text = heard }
-                }
+                LiveBox(text, { text = it.take(120) }, if (q.number) "Your number" else "Your answer", focus, lines = 1, number = q.number, chips = false)
                 Examples(q.examples)
             }
         }
         DkFooter {
             GhostButton("Skip", Modifier.weight(1f)) { FirstRun.keep(i, ""); onNext() }
-            WhiteButton("Next", Modifier.weight(1.6f), enabled = text.isNotBlank()) { FirstRun.keep(i, text); onNext() }
+            WhiteButton("Next", Modifier.weight(1.6f), enabled = text.isNotBlank()) { LiveListener.stop(); FirstRun.keep(i, text); onNext() }
         }
     }
 }

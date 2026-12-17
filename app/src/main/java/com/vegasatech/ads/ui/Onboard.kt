@@ -1,5 +1,6 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -298,7 +299,17 @@ private fun TermsLineNew() {
 private fun MiniAd(smp: Sample, h: Dp) {
     val res = smp.fest?.let { f -> Photos.fest(f)?.let { Photos.resIdOf(it) } } ?: Photos.resId(smp.cat, smp.n)
     Box(Modifier.fillMaxWidth().height(h).shadow(8.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))) {
-        Image(painterResource(res), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val thumb = remember(res) {
+            runCatching {
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, res, o)
+                var ss = 1; while (o.outWidth / (ss * 2) >= 360) ss *= 2
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })?.asImageBitmap()
+            }.getOrNull()
+        }
+        if (thumb != null) Image(thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else Image(painterResource(res), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Text(smp.name, color = V.Ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
             modifier = Modifier.padding(6.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.95f)).padding(horizontal = 5.dp, vertical = 2.dp))

@@ -306,7 +306,7 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
 }
 
 /** Lights up the spotted words inside the text box. */
-private class Highlight(val hits: List<Words.Hit>) : VisualTransformation {
+internal class Highlight(val hits: List<Words.Hit>) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val spans = hits.filter { it.end <= text.length }.map {
             AnnotatedString.Range(SpanStyle(color = Color(0xFFC9B8FF), background = Color(0x247B5CFF)), it.start, it.end)
@@ -316,7 +316,7 @@ private class Highlight(val hits: List<Words.Hit>) : VisualTransformation {
 }
 
 @Composable
-private fun Chip(label: String, ai: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)?) {
+internal fun Chip(label: String, ai: Boolean, modifier: Modifier = Modifier, onRemove: (() -> Unit)?) {
     Row(
         modifier.clip(RoundedCornerShape(20.dp))
             .then(if (ai) Modifier.background(AiBrush) else Modifier.background(Color(0xFF241D3D)).border(1.dp, Color(0xFF2E2550), RoundedCornerShape(20.dp)))
