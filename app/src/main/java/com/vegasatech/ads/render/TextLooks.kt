@@ -2,27 +2,32 @@ package com.vegasatech.ads.render
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
-import android.text.SpannableString
-import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.ForegroundColorSpan
 import android.util.LruCache
 import androidx.palette.graphics.Palette
 import com.vegasatech.ads.data.Ad
 import com.vegasatech.ads.data.AppState
+import org.json.JSONObject
 import kotlin.math.max
 
 /*
- * The AI's text designs. For each ad the AI picks a look (bold, elegant, festive, fun, clean, neon, stamp, hand),
- * one word to show in colour, and whether the words sit at the top or the bottom (so they don't cover the product).
- * The colour for that word comes from the photo, so it always matches. Real letters are drawn here (never by an
- * image AI), so Hindi, Punjabi and prices are always spelled right. Designed on a 1080-wide canvas and scaled.
+ * The words on an ad, designed by the AI and drawn here with real fonts.
+ *
+ * For every video scene the AI decides: the font (heavy, modern, friendly, elegant, script), the size, where the words
+ * sit (top, middle or bottom, so they don't cover the product), left or centre, ONE word to make stand out and how
+ * (a colour, a highlighter box, a white price stamp, a glow), and how the words come in (word by word, typed, sliding,
+ * stamping in). The colour comes from the photo. Posts get the same engine from their "look".
+ *
+ * The letters are always drawn by the app (never painted by an image AI), so Hindi, Punjabi and prices are spelled right.
+ * Designed on a 1080-wide canvas and scaled; on tall videos the words stay in the middle area that Status and Reels
+ * don't cover.
  */
 object TextLooks {
     data class Look(val key: String, val name: String)
@@ -31,231 +36,279 @@ object TextLooks {
         Look("clean", "Clean"), Look("neon", "Neon"), Look("stamp", "Stamp"), Look("hand", "Handwritten"),
     )
     fun name(key: String) = ALL.firstOrNull { it.key == key }?.name ?: "Classic"
+    /** The font a look uses (when the owner picks a look, every scene takes its font). */
+    fun fontOf(look: String) = when (look) { "elegant" -> "elegant"; "hand" -> "script"; "clean" -> "modern"; "fun", "festive" -> "friendly"; else -> "heavy" }
+
+    /** One scene's design. */
+    data class D(val font: String, val size: String, val pos: String, val align: String, val hl: String, val mark: String, val anim: String)
 
     private val PRICE = Regex("₹\\s?\\d[\\d,]*(\\s?/-)?")
-    private val accents = LruCache<String, Int>(40)
 
-    /** A bright colour from the photo for the highlighted word (or [fallback] without a photo). */
+    private fun design(ad: Ad): D {
+        val o = runCatching { if (ad.td.isNotBlank()) JSONObject(ad.td) else null }.getOrNull()
+        val look = ad.look
+        // Without the AI's scene design, the look decides (posts, older ads)
+        val price = PRICE.find(ad.title)?.value?.trim()
+        val dflt = when (look) {
+            "elegant" -> D("elegant", "l", "", "center", ad.hl, "color", "type")
+            "festive" -> D("friendly", "l", "", "center", ad.hl, "color", "pop")
+            "fun" -> D("friendly", "xl", "", "left", price ?: ad.hl, if (price != null) "stamp" else "color", "pop")
+            "clean" -> D("modern", "m", "", "left", ad.hl, "color", "type")
+            "neon" -> D("heavy", "l", "", "center", ad.hl, "glow", "pop")
+            "stamp" -> D("heavy", "l", "", "left", ad.hl, "color", "slide")
+            "hand" -> D("script", "l", "", "left", ad.hl, "color", "type")
+            else -> D("heavy", "l", "", "left", price ?: ad.hl, if (price != null) "stamp" else "color", "pop")
+        }
+        if (o == null) return dflt.copy(pos = ad.pos.ifBlank { "bottom" })
+        fun g(k: String, d: String) = o.optString(k).ifBlank { d }
+        // A look the owner picked sets the font for every scene; otherwise the AI's font
+        return D(if (look.isNotBlank() && o.optBoolean("own")) fontOf(look) else g("font", dflt.font), g("size", "l"), g("pos", "middle"),
+            g("align", dflt.align), o.optString("hl"), g("mark", dflt.mark), g("anim", "pop"))
+    }
+
+    // ---- Fonts (in assets/fonts; free Google fonts) ----
+    private val faces = HashMap<String, Typeface>()
+    private fun asset(file: String, wght: Int? = null): Typeface = faces.getOrPut(file + wght) {
+        runCatching {
+            val b = Typeface.Builder(Photos.context().assets, "fonts/$file")
+            if (wght != null) b.setFontVariationSettings("'wght' $wght")
+            b.build()
+        }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    }
+    private val DEVANAGARI = Regex("[\\u0900-\\u097F]")
+    private val GURMUKHI = Regex("[\\u0A00-\\u0A7F]")
+    /** The typeface for [font]; Hindi and Punjabi letters always get a font that has them. */
+    fun typeface(font: String, text: String): Typeface = when {
+        GURMUKHI.containsMatchIn(text) -> asset("BalooPaaji2.ttf", 800)
+        DEVANAGARI.containsMatchIn(text) -> asset("Baloo2.ttf", 800)
+        else -> when (font) {
+            "heavy" -> asset("Anton-Regular.ttf")
+            "modern" -> asset("Poppins-ExtraBold.ttf")
+            "friendly" -> asset("Baloo2.ttf", 800)
+            "elegant" -> asset("PlayfairDisplay-Italic.ttf", 700)
+            "script" -> asset("KaushanScript-Regular.ttf")
+            else -> asset("Poppins-ExtraBold.ttf")
+        }
+    }
+    private fun subFace(text: String): Typeface = when {
+        GURMUKHI.containsMatchIn(text) -> asset("BalooPaaji2.ttf", 600)
+        DEVANAGARI.containsMatchIn(text) -> asset("Baloo2.ttf", 600)
+        else -> asset("Poppins-SemiBold.ttf")
+    }
+
+    // ---- Colour from the photo ----
+    private val accents = LruCache<String, Int>(40)
     private fun accent(path: String, fallback: Int): Int {
         if (path.isBlank()) return fallback
         accents.get(path)?.let { return it }
         val b = AdRenderer.photo(path, 300) ?: return fallback
         val p = Palette.from(b).generate()
         val c = p.lightVibrantSwatch?.rgb ?: p.vibrantSwatch?.rgb ?: fallback
-        val hsv = FloatArray(3); Color.colorToHSV(c, hsv); hsv[1] = max(hsv[1], 0.55f); hsv[2] = max(hsv[2], 0.92f)
+        val hsv = FloatArray(3); Color.colorToHSV(c, hsv); hsv[1] = max(hsv[1], 0.6f); hsv[2] = max(hsv[2], 0.95f)
         val out = Color.HSVToColor(hsv)
         accents.put(path, out); return out
     }
 
-    private fun tf(family: String, style: Int) = Typeface.create(family, style)
-
-    /** The big line with [hl] in [hlColor]. */
-    private fun spanned(text: String, hl: String, hlColor: Int): CharSequence {
-        val sp = SpannableString(text)
-        if (hl.isNotBlank()) {
-            val i = text.lowercase().indexOf(hl.lowercase())
-            if (i >= 0) sp.setSpan(ForegroundColorSpan(hlColor), i, i + hl.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return sp
-    }
-
-    private fun layout(text: CharSequence, tp: TextPaint, w: Int, align: Layout.Alignment, spacing: Float = 0.95f): StaticLayout =
+    private fun layout(text: CharSequence, tp: TextPaint, w: Int, align: Layout.Alignment, spacing: Float): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, tp, w).setAlignment(align).setLineSpacing(0f, spacing).setIncludePad(false).build()
 
-    /** Shrinks the size until the text fits in [maxLines]. */
-    private fun fit(text: CharSequence, tp: TextPaint, w: Int, start: Float, minSize: Float, maxLines: Int, align: Layout.Alignment): StaticLayout {
+    private fun fit(text: String, tp: TextPaint, w: Int, start: Float, minSize: Float, maxLines: Int, align: Layout.Alignment, spacing: Float): StaticLayout {
         var fs = start
         while (true) {
             tp.textSize = fs
-            val l = layout(text, tp, w, align)
-            if (l.lineCount <= maxLines || fs < minSize) return l
-            fs *= 0.9f
+            val l = layout(text, tp, w, align, spacing)
+            // never break a word in the middle
+            val broken = (0 until l.lineCount).any { i -> val e = l.getLineEnd(i); e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit() }
+            if ((l.lineCount <= maxLines && !broken) || fs < minSize) return l
+            fs *= 0.92f
         }
     }
 
+    private fun clamp(x: Float) = x.coerceIn(0f, 1f)
+
     /**
-     * Draws the sticker, big line and small line in the ad's look, between [top] and [bottom]
-     * (bottom = just above the action button). [t] < 0 = still picture; 0..1 animates for video.
+     * Draws the sticker, the big words and the small line between [top] and [bottom0] (just above the button).
+     * [t] < 0 = a still picture (everything shown); 0..1 = the scene's time, for the moving words.
      */
-    fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float, top: Float, bottom: Float) {
+    fun draw(c: Canvas, W: Int, H: Int, ad: Ad, s: AppState, t: Float, top: Float, bottom0: Float) {
         val k = W / 1080f
         val anim = t >= 0f
-        val inT = if (anim) AdRenderer.ease(((t - 0.02f) / 0.22f).coerceIn(0f, 1f)) else 1f
-        val inS = if (anim) AdRenderer.ease(((t - 0.18f) / 0.22f).coerceIn(0f, 1f)) else 1f
-        val pop = if (anim) AdRenderer.springIn(((t - 0.12f) / 0.18f).coerceIn(0f, 1f)) else 1f
+        val tall = H > W * 1.4f
+        val d = design(ad)
         val look = ad.look
-        val atTop = ad.pos == "top"
-        val centred = look == "elegant" || look == "festive"
+        val centred = d.align == "center"
         val align = if (centred) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL
         val left = 70 * k
         val w = (W - 140 * k).toInt()
-        val maxLines = if (H < W * 1.1f) 2 else 3
-        val tall = H > W * 1.4f
-
-        // The price gets its own tag in the bold and fun looks
-        val priceTag = if (look == "bold" || look == "fun") PRICE.find(ad.title)?.value?.trim() else null
-        var title = ad.title.ifBlank { " " }
-        if (priceTag != null) title = title.replace(priceTag, "").trim().trim(',', '-', '·', '|', ':').trim().ifBlank { title }
-        if (look == "bold") title = title.uppercase()
+        // on tall videos keep the words above the bottom fifth (Reels and Status put their buttons there)
+        val bottom = if (tall) minOf(bottom0, H * 0.80f) else bottom0
 
         val gold = Color.rgb(0xFF, 0xE0, 0x8A)
-        val acc = accent(ad.bg, when (look) { "neon" -> Color.rgb(0x4F, 0xF0, 0xFF); "festive", "elegant" -> Color.WHITE; else -> Color.rgb(0xFF, 0xE1, 0x4D) })
-        val hlColor = when (look) { "elegant", "festive" -> Color.WHITE; "neon" -> Color.rgb(0x4F, 0xF0, 0xFF); else -> acc }
-        val ink = when (look) { "elegant" -> Color.rgb(0xFF, 0xE2, 0xA6); "festive" -> gold; else -> Color.WHITE }
+        val warm = look == "elegant" || look == "festive" || d.font == "elegant"
+        val ink = if (warm) Color.rgb(0xFF, 0xE2, 0xA6) else Color.WHITE
+        val acc = accent(ad.bg, if (d.mark == "glow") Color.rgb(0x4F, 0xF0, 0xFF) else Color.rgb(0xFF, 0xE1, 0x4D))
+        val hlColor = if (warm && d.mark == "color") Color.WHITE else acc
 
+        // --- Big words ---
+        val title = ad.title.trim().ifBlank { " " }.let { if (d.font == "heavy") it.uppercase() else it }
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+        tp.typeface = typeface(d.font, title)
         tp.color = ink
-        tp.typeface = when (look) {
-            "elegant" -> tf("serif", Typeface.BOLD_ITALIC)
-            "hand" -> tf("cursive", Typeface.BOLD)
-            "clean" -> AdRenderer.face(600)
-            "neon", "festive" -> AdRenderer.face(800)
-            else -> AdRenderer.face(900)
-        }
-        val big = when (look) { "fun" -> 140f; "hand" -> 135f; "clean" -> 96f; "elegant" -> 112f; "stamp" -> 104f; else -> 120f } * k * ad.size
-        val lay = fit(spanned(title, if (look == "bold") ad.hl.uppercase() else ad.hl, hlColor), tp, if (priceTag != null && look == "fun") w - (230 * k).toInt() else w,
-            big, 50 * k, maxLines, align)
-        val fsTitle = tp.textSize
+        val sizeBase = when (d.size) { "xl" -> if (tall) 210f else 160f; "m" -> if (tall) 128f else 104f; else -> if (tall) 165f else 126f }
+        val fontScale = when (d.font) { "heavy" -> 1.08f; "script" -> 1.05f; "elegant" -> 0.95f; "modern" -> 0.86f; else -> 1f }
+        val spacing = when (d.font) { "friendly" -> 0.9f; "elegant", "modern" -> 0.98f; else -> 1.0f }
+        val maxLines = if (tall) 4 else if (H < W * 1.1f) 2 else 3
+        val lay = fit(title, tp, w, sizeBase * fontScale * k * ad.size, 54 * k, maxLines, align, spacing)
 
-        // Small line
+        // --- Small line ---
+        val subText = AdRenderer.withCity(ad.sub, s.brand.city)
         val sp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-        sp.typeface = when (look) { "elegant" -> AdRenderer.face(600); "hand" -> tf("cursive", Typeface.NORMAL); "clean" -> AdRenderer.face(400); else -> AdRenderer.face(600) }
-        sp.textSize = when (look) { "elegant" -> 34f; "hand" -> 52f; else -> 46f } * k
-        if (look == "elegant") sp.letterSpacing = 0.18f
-        sp.color = if (look == "elegant" || look == "festive") gold else Color.argb(240, 255, 255, 255)
-        val subText = AdRenderer.withCity(ad.sub, s.brand.city).let { if (look == "elegant") it.uppercase() else it }
-        val subLay = if (subText.isBlank()) null else layout(subText, sp, w, align, 1.05f).let { l -> if (l.lineCount > 2) layout(subText.take(60) + "…", sp, w, align, 1.05f) else l }
-        val subBox = look == "festive" && subLay != null
-        val subH = (subLay?.height?.toFloat() ?: 0f) + if (subBox) 44 * k else 0f
+        sp.typeface = subFace(subText); sp.textSize = (if (tall) 50f else 44f) * k
+        sp.color = if (warm) gold else Color.argb(245, 255, 255, 255)
+        if (d.font == "elegant") sp.letterSpacing = 0.12f
+        val subLay = if (subText.isBlank()) null else layout(subText, sp, w, align, 1.08f).let { l -> if (l.lineCount > 2) layout(subText.take(60) + "…", sp, w, align, 1.08f) else l }
 
-        // Sticker
+        // --- Sticker ---
         val badge = when {
-            look == "festive" -> (ad.badge.ifBlank { ad.season.takeIf { it.isNotBlank() && it != "none" }?.uppercase().orEmpty() }).let { if (it.isBlank()) "" else "✦  $it  ✦" }
+            look == "festive" -> ad.badge.ifBlank { ad.season.takeIf { it.isNotBlank() && it != "none" }?.uppercase().orEmpty() }.let { if (it.isBlank()) "" else "✦  $it  ✦" }
             else -> ad.badge
         }
-        val bp = TextPaint(Paint.ANTI_ALIAS_FLAG); bp.typeface = AdRenderer.face(900)
-        bp.textSize = (if (look == "festive" || look == "elegant") 34f else 42f) * k
-        if (look == "festive" || look == "elegant") bp.letterSpacing = 0.15f
-        val badgeH = if (badge.isBlank()) 0f else if (look == "festive" || look == "elegant") 50 * k else 76 * k
+        val bp = TextPaint(Paint.ANTI_ALIAS_FLAG); bp.typeface = asset("Poppins-ExtraBold.ttf"); bp.textSize = (if (tall) 46f else 40f) * k
+        val badgeH = if (badge.isBlank()) 0f else 84 * k
 
-        val gap1 = 26 * k; val gap2 = if (look == "elegant") 18 * k else 26 * k
-        val tagH = if (priceTag != null && look == "bold") 110 * k else 0f
-        val block = badgeH + (if (badgeH > 0) gap1 else 0f) + lay.height + tagH + (if (subH > 0) gap2 else 0f) + subH
-        var y = if (atTop) top + (if (tall) 40 * k else 10 * k) else bottom - block
-        y = max(y, top)
-
-        // A soft shade behind the words when they sit at the top of a photo, so they always read
-        if (atTop && ad.bg.isNotBlank()) {
-            val shade = Paint(Paint.ANTI_ALIAS_FLAG)
-            shade.shader = android.graphics.LinearGradient(0f, 0f, 0f, y + block + 140 * k, intArrayOf(Color.argb(190, 0, 0, 0), Color.argb(120, 0, 0, 0), Color.argb(0, 0, 0, 0)),
-                floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            c.drawRect(0f, 0f, W.toFloat(), y + block + 140 * k, shade)
+        val gap1 = 30 * k; val gap2 = 30 * k
+        val stampExtra = if (d.mark == "stamp" && d.hl.isNotBlank()) 24 * k else 0f
+        val block = badgeH + (if (badgeH > 0) gap1 else 0f) + lay.height + stampExtra + (if (subLay != null) gap2 + subLay.height else 0f)
+        var y = when (d.pos) {
+            "top" -> top + 20 * k
+            "middle" -> (top + bottom) / 2 - block / 2
+            else -> bottom - block
         }
+        y = y.coerceIn(top, max(top, bottom - block))
+
+        // Timing (a scene is about 2.5 s; 0..1)
+        val words = Regex("\\S+").findAll(title).toList()
+        val step = if (d.anim == "type") 0.05f else 0.065f
+        fun wordStart(i: Int) = 0.04f + i * step
+        fun wordP(i: Int) = if (!anim) 1f else clamp((t - wordStart(i)) / 0.12f)
+        val lastWord = wordStart(words.size)
+        val blockP = if (!anim) 1f else clamp((t - 0.03f) / 0.2f)
+        val subP = if (!anim) 1f else clamp((t - lastWord - 0.04f) / 0.15f)
+        val badgeP = if (!anim) 1f else AdRenderer.springIn(clamp(t / 0.16f))
+
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
+        // A soft dark band behind the words so they read on any photo
+        if (ad.bg.isNotBlank() || ad.sceneList.isNotEmpty()) {
+            val y0 = y - 150 * k; val y1 = y + block + 150 * k
+            p.shader = LinearGradient(0f, y0, 0f, y1, intArrayOf(Color.argb(0, 0, 0, 0), Color.argb(150, 0, 0, 0), Color.argb(150, 0, 0, 0), Color.argb(0, 0, 0, 0)),
+                floatArrayOf(0f, 0.28f, 0.72f, 1f), Shader.TileMode.CLAMP)
+            p.alpha = (255 * (if (anim) clamp(t / 0.12f) else 1f)).toInt()
+            c.drawRect(0f, y0, W.toFloat(), y1, p)
+            p.shader = null; p.alpha = 255
+        }
+
         // 1. Sticker
-        if (badge.isNotBlank() && pop > 0f) {
-            val bw = bp.measureText(badge) + 44 * k
+        if (badge.isNotBlank()) {
+            val bw = bp.measureText(badge) + 50 * k
             val cx = if (centred) W / 2f else left + bw / 2
-            val cy = y + badgeH / 2
-            c.save(); c.translate(cx, cy); c.scale(pop, pop)
+            c.save(); c.translate(cx, y + badgeH / 2); c.scale(badgeP, badgeP)
             bp.textAlign = Paint.Align.CENTER
-            when (look) {
-                "festive", "elegant" -> { bp.color = gold; c.drawText(badge, 0f, 12 * k, bp) }
-                "neon" -> {
-                    p.style = Paint.Style.STROKE; p.strokeWidth = 4 * k; p.color = Color.rgb(0xFF, 0x3D, 0x8B)
-                    p.setShadowLayer(18 * k, 0f, 0f, Color.rgb(0xFF, 0x3D, 0x8B))
-                    c.drawRoundRect(RectF(-bw / 2, -badgeH / 2, bw / 2, badgeH / 2), 38 * k, 38 * k, p)
-                    p.clearShadowLayer(); p.style = Paint.Style.FILL
-                    bp.color = Color.WHITE; c.drawText(badge, 0f, 15 * k, bp)
-                }
-                "clean" -> {
-                    p.style = Paint.Style.STROKE; p.strokeWidth = 3 * k; p.color = Color.argb(200, 255, 255, 255)
-                    c.drawRoundRect(RectF(-bw / 2, -badgeH / 2, bw / 2, badgeH / 2), 38 * k, 38 * k, p); p.style = Paint.Style.FILL
-                    bp.color = Color.WHITE; c.drawText(badge, 0f, 15 * k, bp)
-                }
-                else -> {
-                    p.color = if (look == "fun") acc else Color.rgb(0xFF, 0x3D, 0x8B)
-                    if (look == "fun") c.rotate(-4f)
-                    c.drawRoundRect(RectF(-bw / 2, -badgeH / 2, bw / 2, badgeH / 2), 16 * k, 16 * k, p)
-                    bp.color = if (look == "fun") Color.rgb(0x1A, 0x12, 0x08) else Color.WHITE
-                    c.drawText(badge, 0f, 15 * k, bp)
-                }
+            if (look == "festive") { bp.color = gold; c.drawText(badge, 0f, 16 * k, bp) }
+            else {
+                c.rotate(-3f)
+                p.color = Color.rgb(0xFF, 0x3D, 0x8B)
+                c.drawRoundRect(RectF(-bw / 2, -badgeH / 2, bw / 2, badgeH / 2), 18 * k, 18 * k, p)
+                bp.color = Color.WHITE; c.drawText(badge, 0f, 16 * k, bp)
             }
             c.restore()
             y += badgeH + gap1
-        } else if (badge.isNotBlank()) y += badgeH + gap1
+        }
 
-        // 2. Big line
-        tp.textSize = fsTitle
-        val dx = if (anim) (1 - inT) * (if (centred) 0f else -80 * k) else 0f
-        val dy = if (anim) (1 - inT) * 40 * k else 0f
-        tp.alpha = (255 * inT).toInt()
-        c.save(); c.translate(left + dx, y + dy)
-        when (look) {
-            "stamp" -> {
-                // a solid colour block behind each line
-                p.color = Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = (255 * inT).toInt()
-                for (i in 0 until lay.lineCount) {
-                    val l0 = lay.getLineLeft(i); val r0 = lay.getLineRight(i)
-                    c.drawRect(RectF(l0 - 22 * k, lay.getLineTop(i) - 8 * k, r0 + 22 * k, lay.getLineBottom(i) + 10 * k), p)
+        // 2. Big words, drawn word by word so they can come in one at a time
+        val slideX = if (d.anim == "slide") (1 - AdRenderer.ease(blockP)) * (if (centred) 0f else -140 * k) else 0f
+        val stampS = if (d.anim == "stamp" && anim) (1.6f - 0.6f * AdRenderer.springIn(blockP)) else 1f
+        val ox = left + slideX
+        val oy = y
+        c.save()
+        if (stampS != 1f) c.scale(stampS, stampS, W / 2f, oy + lay.height / 2f)
+        // "Stamp" look: a solid colour block behind each line
+        if (look == "stamp") {
+            p.color = Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = (255 * blockP).toInt()
+            for (i in 0 until lay.lineCount) {
+                c.drawRect(RectF(ox + lay.getLineLeft(i) - 24 * k, oy + lay.getLineTop(i) - 6 * k, ox + lay.getLineRight(i) + 24 * k, oy + lay.getLineBottom(i) + 8 * k), p)
+            }
+            p.alpha = 255
+        }
+        val hlAt = if (d.hl.isBlank()) -1 else title.lowercase().indexOf(d.hl.lowercase())
+        val hlEnd = if (hlAt >= 0) hlAt + d.hl.length else -1
+        val glowAll = look == "neon" || d.mark == "glow"
+        words.forEachIndexed { i, m ->
+            val wp = wordP(i)
+            if (wp <= 0f) return@forEachIndexed
+            val line = lay.getLineForOffset(m.range.first)
+            val x = ox + lay.getPrimaryHorizontal(m.range.first)
+            val base = oy + lay.getLineBaseline(line)
+            val ww = tp.measureText(m.value)
+            val isHl = hlAt >= 0 && m.range.first < hlEnd && m.range.last >= hlAt
+            val scale = if (d.anim == "pop") 0.35f + 0.65f * AdRenderer.springIn(wp) else 1f
+            val rise = if (d.anim == "type") (1 - AdRenderer.ease(wp)) * 26 * k else 0f
+            val alpha = if (d.anim == "stamp" || d.anim == "slide") (255 * blockP).toInt() else (255 * clamp(wp * 1.6f)).toInt()
+            val cy = base - tp.textSize * 0.35f
+            c.save()
+            c.translate(0f, rise)
+            if (scale != 1f) c.scale(scale, scale, x + ww / 2, cy)
+            tp.color = ink; tp.alpha = alpha
+            var done = false
+            if (isHl) {
+                val markP = if (!anim) 1f else clamp((t - wordStart(i) - 0.08f) / 0.14f)
+                when (d.mark) {
+                    "marker" -> {
+                        p.color = acc; p.alpha = alpha
+                        val pad = 16 * k
+                        c.drawRoundRect(RectF(x - pad, base - tp.textSize * 0.82f, x - pad + (ww + 2 * pad) * AdRenderer.ease(markP), base + tp.textSize * 0.16f), 14 * k, 14 * k, p)
+                        tp.color = if (markP > 0.4f) Color.rgb(0x1A, 0x12, 0x08) else ink; tp.alpha = alpha
+                    }
+                    "stamp" -> {
+                        val s2 = if (!anim) 1f else AdRenderer.springIn(markP)
+                        c.save(); c.rotate(-4f, x + ww / 2, cy); c.scale(0.6f + 0.4f * s2, 0.6f + 0.4f * s2, x + ww / 2, cy)
+                        val pad = 22 * k
+                        val r = RectF(x - pad, base - tp.textSize * 0.86f, x + ww + pad, base + tp.textSize * 0.2f)
+                        p.color = Color.rgb(0xFF, 0x3D, 0x8B); p.alpha = alpha
+                        c.drawRoundRect(RectF(r.left, r.top + 12 * k, r.right, r.bottom + 12 * k), 18 * k, 18 * k, p)
+                        p.color = Color.WHITE; p.alpha = alpha
+                        c.drawRoundRect(r, 18 * k, 18 * k, p)
+                        tp.color = Color.rgb(0x1A, 0x12, 0x20); tp.alpha = alpha
+                        c.drawText(m.value, x, base, tp)
+                        c.restore()
+                        done = true
+                    }
+                    else -> { tp.color = hlColor; tp.alpha = alpha }
                 }
-                p.alpha = 255
             }
-            "neon" -> tp.setShadowLayer(26 * k, 0f, 0f, Color.rgb(0xFF, 0x3D, 0x8B))
-            "fun" -> tp.setShadowLayer(0.1f, 0f, 9 * k, Color.argb(200, 0x7A, 0x22, 0x08))
-            else -> tp.setShadowLayer(20 * k, 0f, 6 * k, Color.argb(80, 0, 0, 0))
+            if (!done) {
+                when {
+                    glowAll -> tp.setShadowLayer(28 * k, 0f, 0f, if (isHl) acc else Color.rgb(0xFF, 0x3D, 0x8B))
+                    d.font == "heavy" || d.font == "friendly" -> tp.setShadowLayer(0.1f, 0f, 7 * k, Color.argb(150, 0, 0, 0))
+                    else -> tp.setShadowLayer(18 * k, 0f, 5 * k, Color.argb(120, 0, 0, 0))
+                }
+                c.drawText(m.value, x, base, tp)
+                if (glowAll) { tp.setShadowLayer(6 * k, 0f, 0f, Color.WHITE); c.drawText(m.value, x, base, tp) }
+                tp.clearShadowLayer()
+            }
+            c.restore()
         }
-        lay.draw(c)
-        if (look == "neon") { tp.setShadowLayer(8 * k, 0f, 0f, Color.WHITE); lay.draw(c) }
-        tp.clearShadowLayer()
         c.restore()
-        tp.alpha = 255
-        y += lay.height
-
-        // Price tag (bold: a tilted white tag under the big line; fun: a round badge on the right)
-        if (priceTag != null) {
-            val pp = TextPaint(Paint.ANTI_ALIAS_FLAG); pp.typeface = AdRenderer.face(900); pp.textAlign = Paint.Align.CENTER
-            val tagPop = if (anim) AdRenderer.springIn(((t - 0.2f) / 0.2f).coerceIn(0f, 1f)) else 1f
-            if (look == "bold") {
-                pp.textSize = 72 * k
-                val tw = pp.measureText(priceTag) + 60 * k
-                c.save(); c.translate(left + tw / 2, y + 20 * k + 45 * k); c.rotate(-4f); c.scale(tagPop, tagPop)
-                p.color = Color.WHITE; c.drawRoundRect(RectF(-tw / 2, -45 * k, tw / 2, 45 * k), 16 * k, 16 * k, p)
-                pp.color = Color.rgb(0x1A, 0x12, 0x20); c.drawText(priceTag, 0f, 25 * k, pp)
-                c.restore()
-                y += tagH
-            } else {
-                pp.textSize = (if (priceTag.length > 5) 50f else 62f) * k
-                val r = 105 * k
-                val cx = W - 70 * k - r; val cy = y - lay.height / 2f
-                c.save(); c.translate(cx, cy); c.rotate(8f); c.scale(tagPop, tagPop)
-                p.color = Color.rgb(0x16, 0xA3, 0x4A); c.drawCircle(0f, 0f, r, p)
-                p.style = Paint.Style.STROKE; p.strokeWidth = 5 * k; p.color = Color.WHITE; c.drawCircle(0f, 0f, r - 12 * k, p); p.style = Paint.Style.FILL
-                pp.color = Color.WHITE; c.drawText(priceTag, 0f, pp.textSize * 0.35f, pp)
-                c.restore()
-            }
-        }
+        y += lay.height + stampExtra
 
         // 3. Small line
-        if (subLay != null) {
+        if (subLay != null && subP > 0f) {
             y += gap2
-            sp.alpha = (sp.alpha * inS).toInt()
-            c.save(); c.translate(left, y + (1 - inS) * 30 * k)
-            if (subBox) {
-                val lw = (0 until subLay.lineCount).maxOf { subLay.getLineWidth(it) }
-                val x0 = (w - lw) / 2 - 30 * k; val x1 = (w + lw) / 2 + 30 * k
-                p.style = Paint.Style.STROKE; p.strokeWidth = 3 * k; p.color = gold; p.alpha = (255 * inS).toInt()
-                p.pathEffect = DashPathEffect(floatArrayOf(14 * k, 10 * k), 0f)
-                c.drawRoundRect(RectF(x0, 0f, x1, subLay.height + 44 * k), 22 * k, 22 * k, p)
-                p.pathEffect = null; p.style = Paint.Style.FILL; p.alpha = 255
-                c.translate(0f, 22 * k)
-            }
-            if (look == "neon") sp.setShadowLayer(14 * k, 0f, 0f, Color.rgb(0x4F, 0xF0, 0xFF))
-            else sp.setShadowLayer(12 * k, 0f, 4 * k, Color.argb(70, 0, 0, 0))
+            sp.alpha = (sp.alpha * subP).toInt()
+            sp.setShadowLayer(12 * k, 0f, 3 * k, Color.argb(110, 0, 0, 0))
+            c.save(); c.translate(left, y + (1 - AdRenderer.ease(subP)) * 24 * k)
             subLay.draw(c)
             c.restore()
         }
     }
-
 }

@@ -143,7 +143,8 @@ object AdRenderer {
             val name = s.brand.name.ifBlank { "Your Business" }.take(30)
             tp.typeface = face(800); tp.textSize = 38 * k; tp.color = ink
             val logo = photo(s.brand.logo, 400)
-            val pad = 30 * k; val ph = 84 * k; val x0 = 60 * k; val y0 = 60 * k
+            // on a tall video it sits below where Status and Reels put their progress bar and name
+            val pad = 30 * k; val ph = 84 * k; val x0 = 60 * k; val y0 = if (H > W * 1.4f) H * 0.105f else 60 * k
             val logoW = if (logo != null) 64 * k + 14 * k else 0f
             val tw = minOf(tp.measureText(name), W - 2 * x0 - 2 * pad - logoW)
             p.color = Color.argb(240, 255, 255, 255)
@@ -161,9 +162,10 @@ object AdRenderer {
         val left = 70 * k
         val ctaH = 104 * k
         val ctaCy = H - 190 * k
-        if (ad.look.isNotBlank()) {
+        if (ad.look.isNotBlank() || ad.td.isNotBlank()) {
             // The AI's text design (render/TextLooks)
-            TextLooks.draw(c, W, H, ad, s, t, if (s.brand.badge) 180 * k else 70 * k, ctaCy - ctaH / 2 - 40 * k)
+            val top0 = if (H > W * 1.4f) H * 0.105f + 84 * k + 40 * k else if (s.brand.badge) 180 * k else 70 * k
+            TextLooks.draw(c, W, H, ad, s, t, top0, ctaCy - ctaH / 2 - 40 * k)
         } else {
             tp.typeface = face(600); tp.textSize = 46 * k
             val subBase = ctaCy - ctaH / 2 - 52 * k

@@ -163,7 +163,7 @@ object Backend {
             MadeAd(x.optString("look"), x.optString("picture"), x.optString("big"), x.optString("small"), x.optString("cta"), x.optString("badge"),
                 x.optString("why"), x.optJSONArray("slides").strings(), x.optString("music", "upbeat"), x.optString("season", "none"),
                 x.optString("caption"), x.optJSONArray("hashtags").strings(),
-                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "", c.optString("clip")) } } ?: emptyList(),
+                x.optJSONArray("scenes")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { c -> Scene(c.optString("role"), c.optString("words"), c.optString("sub"), c.optString("picture"), "", c.optString("clip"), d = c.optJSONObject("d")?.toString().orEmpty()) } } ?: emptyList(),
                 x.optBoolean("wa", true), x.optString("contact"),
                 x.optJSONObject("text")?.optString("style").orEmpty(), x.optJSONObject("text")?.optString("hl").orEmpty(), x.optJSONObject("text")?.optString("pos").orEmpty())
         }.filter { it.big.isNotBlank() }.ifEmpty { throw Problem("The AI couldn't make ads this time. Please try again.") }

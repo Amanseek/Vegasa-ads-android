@@ -348,8 +348,8 @@ fun EditorScreen(id: String) {
                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth().then(if (on) Modifier.border(2.5.dp, V.Ink, RoundedCornerShape(14.dp)).padding(4.dp) else Modifier)
                             .clip(RoundedCornerShape(11.dp)).testTag("look-" + k.ifBlank { "classic" })
-                            .press { if (!on) change(ad.copy(look = k, tpl = "big"), "Text style: ${com.vegasatech.ads.render.TextLooks.name(k)}.") }) {
-                            AdPreview(ad.copy(look = k, tpl = "big", fmt = "post"), Modifier.fillMaxWidth(), scale = 0.16f, corner = 10.dp, showKind = false)
+                            .press { if (!on) change(withLook(ad, k), "Text style: ${com.vegasatech.ads.render.TextLooks.name(k)}.") }) {
+                            AdPreview(withLook(ad, k).copy(fmt = "post"), Modifier.fillMaxWidth(), scale = 0.16f, corner = 10.dp, showKind = false)
                         }
                         Text(com.vegasatech.ads.render.TextLooks.name(k), color = V.Ink, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
                             maxLines = 1, modifier = Modifier.padding(top = 5.dp))
@@ -724,6 +724,15 @@ private fun WordRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 /** A panel that slides up from the bottom over a dim backdrop, with a title and a close button. */
+/** The owner picked a text look: every scene takes that look's font (the AI's places, highlights and movement stay). */
+private fun withLook(ad: Ad, k: String): Ad {
+    val own = k.isNotBlank()
+    fun mark(d: String) = runCatching { org.json.JSONObject(d.ifBlank { "{}" }).put("own", own).toString() }.getOrDefault(d)
+    val sc = ad.sceneList
+    return ad.copy(look = k, tpl = "big", td = if (ad.td.isBlank()) "" else mark(ad.td),
+        scenes = if (sc.size > 1) Scene.write(sc.map { if (it.d.isBlank()) it else it.copy(d = mark(it.d)) }) else ad.scenes, script = "")
+}
+
 @Composable
 private fun ChangeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.testTag("tile-$label").clip(RoundedCornerShape(14.dp)).background(if (on) tint.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))

@@ -75,6 +75,7 @@ data class Ad(
     val hl: String = "",            // one word of the big line shown in colour
     val pos: String = "",           // where the words sit: top | bottom ("" = bottom)
     val want: String = "",          // what the owner first asked this ad to be about (keeps AI changes on the same ad)
+    val td: String = "",            // the AI's design of the words on this scene (JSON: font, size, pos, align, hl, mark, anim)
     val contact: String = "",       // how people reach them for this ad: visit | whatsapp | call | online | none ("" = WhatsApp button as before)
 ) {
     /**
@@ -102,7 +103,7 @@ data class Ad(
         if (l.size < 2) return this
         val c = l[i.coerceIn(0, l.lastIndex)]
         val last = i >= l.lastIndex
-        return copy(title = c.words.ifBlank { title }, sub = c.sub, bg = c.bg.ifBlank { bg },
+        return copy(title = c.words.ifBlank { title }, sub = c.sub, bg = c.bg.ifBlank { bg }, td = c.d,
             badge = if (c.role == "offer" || i == 0) badge else "", scenes = "",
             // the action button and number only on the last scene, so the story isn't covered by it
             btn = last)
@@ -127,7 +128,7 @@ data class Ad(
         .put("caption", caption).put("cta", cta).put("mood", mood).put("season", season)
         .put("voiceOn", voiceOn).put("voiceWho", voiceWho).put("script", script).put("music", music)
         .put("tpl", tpl).put("tpls", tpls).put("points", points).put("quote", quote).put("accent", accent).put("why", why).put("slides", slides).put("scenes", scenes).put("wa", wa).put("contact", contact)
-        .put("look", look).put("hl", hl).put("pos", pos).put("want", want)
+        .put("look", look).put("hl", hl).put("pos", pos).put("want", want).put("td", td)
 
     companion object {
         fun from(o: JSONObject) = Ad(
@@ -142,7 +143,7 @@ data class Ad(
             script = o.optString("script"), music = o.optString("music", "upbeat"),
             tpl = o.optString("tpl", "big"), tpls = o.optString("tpls"), points = o.optString("points"),
             quote = o.optString("quote"), accent = o.optString("accent"), why = o.optString("why"), slides = o.optString("slides"), scenes = o.optString("scenes"), wa = o.optBoolean("wa", true), contact = o.optString("contact"),
-            look = o.optString("look"), hl = o.optString("hl"), pos = o.optString("pos"), want = o.optString("want"),
+            look = o.optString("look"), hl = o.optString("hl"), pos = o.optString("pos"), want = o.optString("want"), td = o.optString("td"),
         )
     }
 }
@@ -232,12 +233,12 @@ data class AppState(
 
 /** One scene of a story video: its role (hook, product, offer, trust, action), the words, what the picture shows, and the picture file. */
 /** One scene of a story video. [clip] = words to find a real moving clip; [video] = that clip on the phone (played behind the words). */
-data class Scene(val role: String, val words: String, val sub: String, val pic: String, val bg: String, val clip: String = "", val video: String = "") {
-    fun toJson(): org.json.JSONObject = org.json.JSONObject().put("role", role).put("words", words).put("sub", sub).put("pic", pic).put("bg", bg).put("clip", clip).put("video", video)
+data class Scene(val role: String, val words: String, val sub: String, val pic: String, val bg: String, val clip: String = "", val video: String = "", val d: String = "") {
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().put("role", role).put("words", words).put("sub", sub).put("pic", pic).put("bg", bg).put("clip", clip).put("video", video).put("d", d)
     companion object {
         fun parse(s: String): List<Scene> = if (s.isBlank()) emptyList() else runCatching {
             val a = org.json.JSONArray(s)
-            (0 until a.length()).map { a.getJSONObject(it) }.map { Scene(it.optString("role"), it.optString("words"), it.optString("sub"), it.optString("pic"), it.optString("bg"), it.optString("clip"), it.optString("video")) }
+            (0 until a.length()).map { a.getJSONObject(it) }.map { Scene(it.optString("role"), it.optString("words"), it.optString("sub"), it.optString("pic"), it.optString("bg"), it.optString("clip"), it.optString("video"), it.optString("d")) }
         }.getOrDefault(emptyList())
         fun write(l: List<Scene>): String = org.json.JSONArray().apply { l.forEach { put(it.toJson()) } }.toString()
     }
