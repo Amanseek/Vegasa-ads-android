@@ -90,10 +90,13 @@ adb shell input swipe $((W/5)) $((H/2)) $((W*4/5)) $((H/2)) 400; sleep 1
 adb shell input swipe $((W/5)) $((H/2)) $((W*4/5)) $((H/2)) 400; sleep 2
 tap "I like this one"
 waitfor "Pick the music" 20; cap music
+adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 400; sleep 2; cap music-scrolled
+tap "Make it come alive"; sleep 2; cap music-come-alive-on
 tap "Make my video"; T2=$(date +%s)
 sleep 8; cap video-making-8s
 sleep 20; cap video-making-28s
-waitfor "is ready" 150
+sleep 30; cap video-making-58s
+waitfor "is ready" 300
 echo "Video took $(( $(date +%s) - T2 )) seconds" | tee -a $OUT/timings.txt
 sleep 3; cap ready
 sleep 5; cap ready-playing
@@ -128,3 +131,5 @@ tap "Brand kit"; sleep 3; cap brand-kit
 adb shell input keyevent 4; sleep 2
 tap "What customers say"; sleep 3; cap reviews
 
+adb shell input keyevent 4; sleep 2
+tap "See Pro plans" && { sleep 3; cap plans; adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*30/100)) 400; sleep 2; cap plans-more; }
