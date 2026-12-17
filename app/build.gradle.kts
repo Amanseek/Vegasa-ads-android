@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.vegasatech.ads"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.vegasatech.ads"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("BUILD_NUMBER") ?: "1")
         vectorDrawables { useSupportLibrary = true }
