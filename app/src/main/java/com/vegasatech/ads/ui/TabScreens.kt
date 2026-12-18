@@ -310,7 +310,7 @@ fun AdPageScreen(id: String) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PageAction(Icons.Rounded.Download, "Save to phone gallery", "In the “Vegasa Ads” album") { Ui.save(ctx, ad) }
+                    PageAction(Icons.Rounded.Download, "Save to phone gallery", "In the “Jingle” album") { Ui.save(ctx, ad) }
                     PageAction(Icons.Rounded.Collections, "Get every size", "Status, Reel, post, Facebook · free") { Ui.go(Route.Sizes(ad.id)) }
                     ChangeCard(ad)
                     PageAction(Icons.Rounded.AutoAwesome, "Make 3 more like this", null) {

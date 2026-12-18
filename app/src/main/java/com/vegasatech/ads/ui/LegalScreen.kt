@@ -32,7 +32,7 @@ private val PRIVACY = listOf(
 )
 
 private val TERMS = listOf(
-    "Using the app" to "Vegasa Ads helps you make ads for your own business. By using it, you agree to these terms.",
+    "Using the app" to "Jingle helps you make ads for your own business. By using it, you agree to these terms.",
     "Your content" to "The words, photos and logo you add are yours. Only use photos and logos you own or have the right to use.",
     "Be honest in your ads" to "Don't make ads that are false, misleading, hateful or against the law. Offers and prices in your ads are your responsibility.",
     "Ideas and designs" to "Ad ideas and designs are suggestions. Please check every ad before you share it.",

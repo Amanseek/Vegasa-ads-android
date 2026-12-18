@@ -167,7 +167,7 @@ fun HomeScreen() {
     DkPage {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 130.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.brand.name.ifBlank { "Vegasa Ads" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text(s.brand.name.ifBlank { "Jingle" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 RingAvatar(42) { Ui.tab = 3 }
             }

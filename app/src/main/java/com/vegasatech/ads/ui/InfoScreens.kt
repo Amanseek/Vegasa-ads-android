@@ -122,11 +122,11 @@ private val FAQ = listOf(
     "How do I put my shop photo in the ad?" to "When AI shows you 3 ads, tap “Use my own photo instead”. Or open any ad and tap Photo at the bottom, then Camera or Gallery.",
     "How do I send it on WhatsApp?" to "Open the ad and tap Next. Pick WhatsApp Status (and any other places) and tap Post. WhatsApp opens with your ad ready. Video ads are sent as a short moving video.",
     "Which size should I pick?" to "You don't need to. AI makes the right size for each place when you post. To change it yourself, open the ad and tap ⋯ → Size.",
-    "Where are my ads saved?" to "In “My ads” inside the app. Tap Save to also keep a copy in your phone gallery, in the “Vegasa Ads” folder.",
+    "Where are my ads saved?" to "In “My ads” inside the app. Tap Save to also keep a copy in your phone gallery, in the “Jingle” folder.",
     "How do reminders work?" to "Tap your initials on Home and turn them on. We remind you every morning and before festivals. For a planned post, we remind you at the time you picked so you can post it in one tap.",
     "Is my data safe?" to "Your ads and photos are saved on your phone. When you use the AI, only what it needs is sent to Vegasa Tech. We don't sell your data. You can delete everything any time from Home → your initials → Edit → Clear my data.",
     "How do I add music and a voice?" to "When you make a video, AI asks you to pick the music (tap ▶ to listen). You can turn on a voice that reads the words. To change it later, open the ad and tap Music.",
-    "How do I remove “Made with Vegasa Ads”?" to "It goes away on the Pro and Business plans. Tap your initials on Home → Upgrade to see them.",
+    "How do I remove “Made with Jingle”?" to "It goes away on the Pro and Business plans. Tap your initials on Home → Upgrade to see them.",
 )
 
 @Composable
@@ -165,7 +165,7 @@ fun SupportScreen() {
     SubPage("Contact support") {
         Column(Modifier.padding(16.dp)) {
             Section("Talk to us", "We usually reply within one working day.") {
-                LinkRow("send", "Email us", Links.EMAIL) { Links.email(ctx, "Vegasa Ads help", "\n\n— ${Links.deviceInfo()}") }
+                LinkRow("send", "Email us", Links.EMAIL) { Links.email(ctx, "Jingle help", "\n\n— ${Links.deviceInfo()}") }
             }
             Section("Report a problem", "Tell us what went wrong. We add your phone and app version so we can fix it faster.") {
                 OutlinedTextField(
@@ -176,7 +176,7 @@ fun SupportScreen() {
                 Spacer(Modifier.height(10.dp))
                 DarkButton("Send report", arrow = false) {
                     if (report.isBlank()) Ui.toast("Please write what happened")
-                    else { Links.email(ctx, "Vegasa Ads problem report", report + "\n\n— " + Links.deviceInfo()); report = "" }
+                    else { Links.email(ctx, "Jingle problem report", report + "\n\n— " + Links.deviceInfo()); report = "" }
                 }
             }
         }
@@ -188,13 +188,13 @@ fun SupportScreen() {
 @Composable
 fun AboutScreen() {
     val ctx = LocalContext.current
-    SubPage("About Vegasa Ads") {
+    SubPage("About Jingle") {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(96.dp).shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = V.Pink, spotColor = V.Pink).clip(RoundedCornerShape(28.dp)).background(V.ctaBrush()), contentAlignment = Alignment.Center) {
-                Icon3D("video", 64.dp)
+            Box(Modifier.size(96.dp).shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = V.Pink, spotColor = V.Pink).clip(RoundedCornerShape(28.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.vegasatech.ads.R.drawable.logo_mark), "Jingle", Modifier.size(96.dp))
             }
             Spacer(Modifier.height(10.dp))
-            Text("Vegasa Ads", style = Type.h1)
+            Text("Jingle", style = Type.h1)
             Text("Version ${BuildConfig.VERSION_NAME}", style = Type.small)
             Text("Made in Pathankot, Punjab by Vegasa Tech", style = Type.small)
             Spacer(Modifier.height(16.dp))
@@ -235,7 +235,7 @@ fun AboutScreen() {
 private data class PlanCard(val key: String, val product: String, val name: String, val icon: String, val points: List<String>, val popular: Boolean)
 
 private val PLAN_CARDS = listOf(
-    PlanCard("pro", Billing.PRO, "Pro", "gem", listOf("No “Made with Vegasa Ads” mark", "30 AI ads every month", "6 Premium videos every month", "Videos with voice and music"), popular = true),
+    PlanCard("pro", Billing.PRO, "Pro", "gem", listOf("No “Made with Jingle” mark", "30 AI ads every month", "6 Premium videos every month", "Videos with voice and music"), popular = true),
     PlanCard("business", Billing.BIZ, "Business", "rocket", listOf("Everything in Pro", "80 AI ads every month", "15 Premium videos every month", "Your product in new photo settings (coming soon)", "Up to 3 businesses (coming soon)"), popular = false),
 )
 
@@ -401,7 +401,7 @@ fun LegacySetup(onBack: () -> Unit) {
             if (step == 0) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(V.ctaBrush()))
                 Spacer(Modifier.width(9.dp))
-                Text("Vegasa Ads", color = V.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Jingle", color = V.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.weight(1f))
                 Text((LANG_NAMES[s.lang] ?: "English") + "  ▾", color = V.Ink2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, V.Border, RoundedCornerShape(50)).press { langOpen = true }
@@ -535,7 +535,7 @@ private fun NotifMock(icon: String, title: String, body: String, phase: Int) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(painterResource(com.vegasatech.ads.R.drawable.logo_mark), null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Vegasa Ads", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = V.Ink2)
+            Text("Jingle", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = V.Ink2)
             Text("  ·  now", fontSize = 12.sp, color = V.Muted)
         }
         Spacer(Modifier.height(8.dp))

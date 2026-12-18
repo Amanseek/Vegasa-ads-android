@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the sound-wave J in white -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M8,5 L19,12 L8,19 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M5,3 L5.8,5.2 L8,6 L5.8,6.8 L5,9 L4.2,6.8 L2,6 L4.2,5.2 Z" />
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <group android:scaleX="0.2" android:scaleY="0.2" android:translateX="0" android:translateY="1">
+    <path android:pathData="M28,52 L28,70 M44,38 L44,78 M60,28 L60,80 M76,18 L76,78 Q76,98 56,98 Q38,98 34,87" android:strokeColor="#FFFFFFFF" android:strokeWidth="11" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M92,11 a7,7 0 1,0 0.01,0 z" android:fillColor="#FFFFFFFF"/>
+  </group>
 </vector>

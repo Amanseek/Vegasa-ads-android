@@ -279,7 +279,7 @@ private fun MusicSheet() {
     val ctx = LocalContext.current
     val id = when (val r = Ui.route) { is Route.Editor -> r.id; is Route.Post -> r.id; is Route.Ready -> r.id; else -> null }
     val ad = id?.let { Store.ad(it) } ?: return
-    SheetHead("Music", "Plays softly under the voice. Made for Vegasa Ads, so it's safe to post anywhere.")
+    SheetHead("Music", "Plays softly under the voice. Made for Jingle, so it's safe to post anywhere.")
     var loading by remember { mutableStateOf("") }
     fun pick(m: String) { if (com.vegasatech.ads.ui.moodOf(ad.music) != m || m.isEmpty()) Store.keep(ad.copy(music = m)); Player.stop() }
     (listOf("" to "No music") + com.vegasatech.ads.data.Backend.MUSIC).chunked(2).forEach { row ->

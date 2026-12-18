@@ -128,14 +128,14 @@ object Media {
         }.isSuccess
     }
 
-    /** Saves into the phone gallery under "Vegasa Ads". */
+    /** Saves into the phone gallery under "Jingle". */
     fun saveToGallery(ctx: Context, file: File): Boolean = runCatching {
         val video = file.name.endsWith(".mp4")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, System.currentTimeMillis().toString() + "_" + file.name)
             put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else "image/png")
             if (Build.VERSION.SDK_INT >= 29) {
-                put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Vegasa Ads")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Jingle")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
         }

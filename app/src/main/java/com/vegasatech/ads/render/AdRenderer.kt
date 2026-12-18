@@ -281,7 +281,7 @@ object AdRenderer {
         mark(c, W, H, s)
     }
 
-    /** "Made with Vegasa Ads" on the Free plan: small, bottom right, with a soft shadow so it reads on any design. */
+    /** "Made with Jingle" on the Free plan: small, bottom right, with a soft shadow so it reads on any design. */
     fun mark(c: Canvas, W: Int, H: Int, s: AppState, dark: Boolean = false) {
         if (s.plan != "free") return
         val k = W / 1080f
@@ -290,7 +290,7 @@ object AdRenderer {
         if (dark) tp.color = Color.argb(150, 0, 0, 0)
         else { tp.color = Color.argb(225, 255, 255, 255); tp.setShadowLayer(8 * k, 0f, 2 * k, Color.argb(140, 0, 0, 0)) }
         tp.textAlign = Paint.Align.RIGHT
-        c.drawText("Made with Vegasa Ads", W - 46 * k, H - 44 * k, tp)
+        c.drawText("Made with Jingle", W - 46 * k, H - 44 * k, tp)
     }
 
     @Suppress("DEPRECATION")

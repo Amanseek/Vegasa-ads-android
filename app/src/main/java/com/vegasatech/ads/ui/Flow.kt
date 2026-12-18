@@ -299,12 +299,12 @@ object Flow {
             Scene("product", "Just say what you want", "In Hindi, Punjabi or English", "", "res:stock_shop_0"),
             Scene("offer", "AI makes 3 ads", "Pictures, words and music", "", "res:fest_newyear_0"),
             Scene("trust", "Made in Pathankot", "For small shops like yours", "", "res:stock_food_0"),
-            Scene("action", "Try Vegasa Ads free", "Download today", "", "res:stock_event_0"),
+            Scene("action", "Try Jingle free", "Download today", "", "res:stock_event_0"),
         ).take(scenesN)) else ""
         return listOf(
-            Ad(title = "Ads in 30 seconds.", sub = "Made by AI.", badge = "NEW", cta = "Get Vegasa Ads", pal = 1, fmt = fmt, bg = "res:stock_any_0", music = "business", slides = slides, scenes = sc, voiceOn = false, why = "Short and clear, shows the app working"),
+            Ad(title = "Ads in 30 seconds.", sub = "Made by AI.", badge = "NEW", cta = "Get Jingle", pal = 1, fmt = fmt, bg = "res:stock_any_0", music = "business", slides = slides, scenes = sc, voiceOn = false, why = "Short and clear, shows the app working"),
             Ad(title = "No designer? No problem.", sub = "AI makes your ads", badge = "", cta = "Try free", pal = 3, fmt = fmt, bg = "", music = "upbeat", slides = slides, voiceOn = false, tpls = "big|minimal|split", why = "Big words people read in one second"),
-            Ad(title = "New year, new ads.", sub = "Make yours today", badge = "2027", cta = "Get Vegasa Ads", pal = 0, fmt = fmt, bg = "res:fest_newyear_0", music = "cinematic", slides = slides, voiceOn = false, season = "newyear", why = "Uses the New Year mood"),
+            Ad(title = "New year, new ads.", sub = "Make yours today", badge = "2027", cta = "Get Jingle", pal = 0, fmt = fmt, bg = "res:fest_newyear_0", music = "cinematic", slides = slides, voiceOn = false, season = "newyear", why = "Uses the New Year mood"),
         )
     }
 
@@ -1067,7 +1067,7 @@ fun ReadyScreen(id: String) {
                 if (ad.isCarousel) Text("Swipe to see all ${ad.slideList.size} slides", color = V.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 Spacer(Modifier.height(18.dp))
                 DkTitle("Your $word is ready", size = 28, glow = "ready", modifier = Modifier.riseIn())
-                // one tap to the places they post most, or save to the phone's gallery ("Vegasa Ads" album)
+                // one tap to the places they post most, or save to the phone's gallery ("Jingle" album)
                 val ctx = LocalContext.current
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp).riseIn(150), horizontalArrangement = Arrangement.SpaceEvenly) {
                     QuickShare("WhatsApp\nStatus", Color(0xFF128C4A)) { postOne(ctx, ad, "status") }

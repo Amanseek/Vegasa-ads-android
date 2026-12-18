@@ -156,7 +156,7 @@ fun SizesScreen(id: String) {
                         }.distinct()
                         val good = withContext(Dispatchers.IO) { files.count { Media.saveToGallery(ctx, it) } }
                         busy = false
-                        Ui.toast(if (good == files.size && good > 0) "Saved $good to your gallery ✓ (Vegasa Ads folder)" else "Saved $good of ${files.size}. Try again for the rest.")
+                        Ui.toast(if (good == files.size && good > 0) "Saved $good to your gallery ✓ (Jingle folder)" else "Saved $good of ${files.size}. Try again for the rest.")
                     }
                 }
             }
