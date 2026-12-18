@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.MusicNote
@@ -161,6 +163,7 @@ object Flow {
     var understood by mutableStateOf("")
     val made = mutableStateListOf<Ad>()
     var busy by mutableStateOf(false)
+    var unseen by mutableStateOf(false)   // the 3 ads finished (or failed) while they were away from that page: Home shows it
     var error by mutableStateOf<String?>(null)
     var step by mutableStateOf(0)          // 0 reading, 1 writing, 2 pictures (while busy)
     var scenesN by mutableStateOf(5)       // story videos: 3 (quick) or 5 (full story) scenes
@@ -181,8 +184,23 @@ object Flow {
     var storyDone by mutableStateOf(0)
 
     /** "Make 3 ads": first check if one important thing is missing (asked once), then make. */
+    /** How far the 3 ads are, for the strip on Home. */
+    fun progress(): Float = when { !busy -> 1f; step == 0 -> 0.15f; step == 1 -> 0.35f; else -> 0.35f + 0.6f * (picsDone / 3f).coerceAtMost(1f) }
+
+    /** Back to the page with the 3 ads (still being made, or ready). */
+    fun reopen() { unseen = false; Ui.stack.removeAll { it is Route.Pick }; Ui.go(Route.Pick) }
+
+    /** They left the page: tell them when the ads are ready (or if it didn't work). */
+    private fun finished() {
+        if (Ui.route == Route.Pick) return
+        unseen = true
+        if (error != null) Ui.toast("Couldn't make your 3 ads. Open them from Home to try again.") else { Ui.toast("Your 3 ads are ready ✓"); Sfx.sparkle() }
+    }
+
     fun begin(ctx: Context) {
-        if (busy || checking || want.isBlank()) return
+        // Still making the last 3: show those, never start another set by mistake
+        if (busy) { Ui.toast("Your 3 ads are still being made"); reopen(); return }
+        if (checking || want.isBlank()) return
         extra = ""
         if (Ui.demo) { make(ctx); return }
         checking = true
@@ -235,6 +253,7 @@ object Flow {
     fun make(ctx: Context) {
         if (busy || want.isBlank()) return
         val n = ++run
+        unseen = false
         busy = true; error = null; step = 0; made.clear(); drafts.clear(); picsDone = 0; startedAt = System.currentTimeMillis()
         Ui.stack.removeAll { it is Route.Pick }
         Ui.go(Route.Pick)
@@ -247,7 +266,7 @@ object Flow {
             val note = if (own.isEmpty()) "" else "\n(They add ${own.count { it.video }} of their own videos and ${own.count { !it.video }} photos of their shop or product; the first scenes show those.)"
             val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want + extra + note, fmt, st.lang, if (moving) scenesN else 0) } }
             if (n != run) return@launch
-            r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); return@launch }
+            r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); finished(); return@launch }
             val res = r.getOrThrow()
             understood = res.understood; step = 1
             drafts.addAll(res.ads.map { m -> (m.scenes.firstOrNull()?.words ?: m.big).ifBlank { m.big } })
@@ -289,6 +308,7 @@ object Flow {
             busy = false
             Sfx.sparkle()
             Ui.refreshUsage()
+            finished()
         }
     }
 
@@ -519,9 +539,14 @@ fun AskScreen() {
 fun PickScreen() {
     val ctx = LocalContext.current
     val video = Fmt.of(Flow.fmt).let { it == Fmt.VIDEO || it == Fmt.REEL }
+    var leave by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { Flow.unseen = false }
+    LaunchedEffect(Flow.busy) { if (!Flow.busy) leave = false }
+    // Back while the 3 ads are being made: say they'll keep being made
+    BackHandler(enabled = Flow.busy) { leave = !leave }
     DkPage {
         Column(Modifier.fillMaxSize()) {
-            DkTop({ Ui.back() }, step = 2, steps = if (video) 3 else 2)
+            DkTop({ if (Flow.busy) leave = true else Ui.back() }, step = 2, steps = if (video) 3 else 2)
             Spacer(Modifier.height(18.dp))
             DkTitle(if (Flow.busy) "Making your\n3 ads" else "Which one do\nyou like?", glow = if (Flow.busy) "3 ads" else "like?", sub = if (Flow.busy) null else if (Flow.error != null) null else
                 (if (Flow.understood.isNotBlank()) "✦ ${Flow.understood}. " else "") + "Swipe to see all 3.")
@@ -540,6 +565,75 @@ fun PickScreen() {
         if (!Flow.busy && Flow.error == null && Flow.made.isNotEmpty()) DkFooter {
             CircleButton(Icons.Rounded.Refresh, "Show me 3 new ones") { Flow.make(ctx) }
             WhiteButton("I like this one", Modifier.weight(1f), icon = Icons.Rounded.Favorite) { Flow.made.getOrNull(Ui.pickIndex)?.let { Flow.use(ctx, it) } }
+        }
+        LeaveSheet(leave, onStay = { leave = false }) { leave = false; Ui.back() }
+    }
+}
+
+/** "Your 3 ads are still being made": keep watching, or go back and be told when they're ready. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.LeaveSheet(open: Boolean, onStay: () -> Unit, onGo: () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(open, Modifier.matchParentSize(), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).press(scaleTo = 1f) { onStay() })
+    }
+    androidx.compose.animation.AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter),
+        enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color(0xFF17121F))
+            .border(1.dp, Color(0xFF2E2640), RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+            .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF3A3350)))
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(AiBrush), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Your 3 ads are still being made", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("You can go back. We'll keep making them and tell you when they're ready.", color = Color(0xFFA9A3BC), fontSize = 14.sp, lineHeight = 20.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
+            Text("Keep watching", color = Color(0xFF17121F), fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(Color.White).testTag("leave-stay").press { onStay() }.padding(vertical = 15.dp))
+            Spacer(Modifier.height(10.dp))
+            Text("Go back, tell me when ready", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).border(1.dp, Color(0xFF4A4262), RoundedCornerShape(99.dp)).testTag("leave-go")
+                    .press { onGo() }.padding(vertical = 15.dp))
+        }
+    }
+}
+
+/** On Home: the 3 ads still being made (with how far), or ready / didn't work. Tap to open them. */
+@Composable
+fun MakingStrip(modifier: Modifier = Modifier) {
+    val show = Flow.busy || Flow.unseen
+    androidx.compose.animation.AnimatedVisibility(show, modifier, enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
+        val ok = !Flow.busy && Flow.error == null
+        val failed = !Flow.busy && Flow.error != null
+        val p by androidx.compose.animation.core.animateFloatAsState(Flow.progress(), androidx.compose.animation.core.tween(600), label = "strip")
+        val spin = fxClock(4000)
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).drawBehind {
+            val c = if (failed) listOf(Color(0xFFFF6B6B), Color(0xFFFF6B6B)) else listOf(Color(0xFF7B2FF7), Color(0xFFE0308F), Color(0xFFFFB547), Color(0xFF4FD1FF), Color(0xFF7B2FF7))
+            rotate(spin() * 360f) { drawCircle(Brush.sweepGradient(c, center), size.maxDimension, center) }
+        }.padding(1.5.dp).testTag("making-strip")) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(if (ok) Color(0xFF0F2A1F) else Color(0xFF17121F))
+                .press { Flow.reopen() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(if (ok) Color(0x337CF5B0) else Color(0x33FF4D8D)), contentAlignment = Alignment.Center) {
+                    if (Flow.busy) CircularProgressIndicator(Modifier.size(18.dp), color = V.Pink, strokeWidth = 2.dp)
+                    else Icon(if (ok) Icons.Rounded.Check else Icons.Rounded.Refresh, null, tint = if (ok) Color(0xFF7CF5B0) else Color(0xFFFF9C9C), modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(when { Flow.busy -> "Making your 3 ads…"; ok -> "Your 3 ads are ready"; else -> "Couldn't make your 3 ads" },
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    if (Flow.busy) Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2E2640))) {
+                        Box(Modifier.fillMaxWidth(p.coerceIn(0.05f, 1f)).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFFF4D8D), Color(0xFF8B5CF6)))))
+                    } else if (failed) Text("Tap to try again", color = Color(0xFFA9A3BC), fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(if (ok) "See ads" else "See", color = if (ok) Color(0xFF0B2A1C) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (ok) Color(0xFF7CF5B0) else Color.White.copy(alpha = 0.1f)).padding(horizontal = 13.dp, vertical = 8.dp))
+            }
         }
     }
 }
@@ -1035,6 +1129,7 @@ fun ReadyScreen(id: String) {
     val f = Fmt.of(ad.fmt)
     val word = when { ad.isVideo -> if (ad.fmt == "reel") "reel" else "video"; ad.isCarousel -> "carousel"; f == Fmt.FLYER -> "poster"; f == Fmt.STORY -> "status"; else -> "post" }
     val video = Ui.readyVideo(ad)
+    val before = if (video == null) Ui.lastVideo[ad.id]?.takeIf { it.exists() } else null
     val ctxR = LocalContext.current
     // What you hear is what gets saved and posted: if the video isn't made yet (or was changed), make it now
     LaunchedEffect(Ui.videoKey(ad)) { if (ad.isVideo && video == null && !Ui.demo) Ui.videoFor(ctxR, ad) }
@@ -1049,13 +1144,15 @@ fun ReadyScreen(id: String) {
                 Box(Modifier.fillMaxWidth(w).glowEdge(radius = 24.dp, width = 2.dp).clip(RoundedCornerShape(24.dp))) {
                     when {
                         video != null && !Ui.demo -> VideoPlayer(video.path, Modifier.fillMaxWidth().aspectRatio(f.w / f.h.toFloat()))
+                        // after a change: keep playing the video they had until the new one is ready
+                        before != null && !Ui.demo -> VideoPlayer(before.path, Modifier.fillMaxWidth().aspectRatio(f.w / f.h.toFloat()))
                         ad.isCarousel -> {
                             val pager = rememberPagerState { ad.slideList.size }
                             HorizontalPager(pager) { k -> AdPreview(ad.slide(k), Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = false) }
                         }
                         else -> AdPreview(ad, Modifier.fillMaxWidth(), scale = 0.45f, corner = 22.dp, showKind = ad.isVideo)
                     }
-                    if (ad.isVideo && video == null && !Ui.demo) Text("Adding the music…", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    if (ad.isVideo && video == null && !Ui.demo) Text(if (before != null) "Updating your video…" else "Adding the music…", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = 5.dp))
                 }
                 if (ad.isVideo) MusicChip(ad, Modifier.padding(top = 12.dp))

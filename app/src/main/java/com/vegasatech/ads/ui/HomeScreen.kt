@@ -1,5 +1,7 @@
 package com.vegasatech.ads.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
@@ -165,6 +167,7 @@ fun HomeScreen() {
         if (!Flow.fmtPicked) Flow.fmt = if (Flow.mine.any { it.video }) "video" else Flow.suggest(text)
     }
     LaunchedEffect(editing) { if (editing) { kotlinx.coroutines.delay(120); runCatching { focus.requestFocus() } } }
+    val fly = rememberWordFly(text)
     DkPage {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 130.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,6 +179,7 @@ fun HomeScreen() {
                         .testTag("home-lang").press { Ui.sheet = Sheet.Lang }.padding(horizontal = 11.dp, vertical = 6.dp))
                 RingAvatar(42) { Ui.tab = 3 }
             }
+            MakingStrip(Modifier.padding(top = 16.dp))
             if (!compact) {
                 Spacer(Modifier.height(if (Flow.mine.isEmpty() && !ready) 64.dp else 30.dp))
                 GlowTitle("What shall we\n", "make", " today?", androidx.compose.ui.text.TextStyle(fontFamily = Jakarta, fontSize = if (ready) 32.sp else 40.sp,
@@ -192,9 +196,12 @@ fun HomeScreen() {
                     .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
                     Box(Modifier.fillMaxWidth().heightIn(min = if (Flow.mine.isEmpty()) 84.dp else 30.dp)) {
                         if (text.isEmpty()) TypingHint(calm)
+                        androidx.compose.runtime.DisposableEffect(Unit) { fly.fieldOn = true; onDispose { fly.fieldOn = false } }
                         BasicTextField(text, { text = it.take(400) }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, lineHeight = 25.sp, fontFamily = Jakarta),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(V.Pink),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.testTag("ask"))
+                            visualTransformation = WordGlow(fly.lit), onTextLayout = { fly.layout = it },
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.testTag("ask")
+                                .onGloballyPositioned { fly.fieldPos = it.positionInRoot() })
                     }
                     if (Flow.mine.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
@@ -229,7 +236,7 @@ fun HomeScreen() {
                 }
                 }
                 // What AI picked up from their words, popping in as they type
-                if (text.isNotBlank()) WordChips(text, Modifier.padding(top = 12.dp))
+                if (text.isNotBlank()) WordFlyRow(fly, Modifier.padding(top = 14.dp))
                 // Idea chips: a starting line in the box, then they finish it in their own words. Nothing is made until they tap Make.
                 if (text.isBlank() && Flow.mine.isEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Icons.Rounded.AutoAwesome to ("New item" to "New item: "), Icons.Rounded.LocalOffer to ("Offer or sale" to "Offer: "),
@@ -252,7 +259,7 @@ fun HomeScreen() {
                     Spacer(Modifier.width(10.dp))
                     Icon(Icons.Rounded.Edit, "Change words", tint = Color(0xFFB9B3CC), modifier = Modifier.size(18.dp))
                 }
-                WordChips(text, Modifier.padding(top = 12.dp))
+                WordFlyRow(fly, Modifier.padding(top = 14.dp))
             }
             if (!ready) {
                 // A happy customer's words → an ad
@@ -281,6 +288,7 @@ fun HomeScreen() {
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
+        WordFlyOverlay(fly)
     }
 }
 

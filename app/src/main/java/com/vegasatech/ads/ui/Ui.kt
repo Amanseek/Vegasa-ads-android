@@ -201,7 +201,9 @@ object Ui {
     }
 
     /** Videos already made, by ad: kept while the ad hasn't changed, so posting to 3 places makes it once. */
-    private val videos = mutableMapOf<String, Pair<String, java.io.File>>()
+    private val videos = androidx.compose.runtime.mutableStateMapOf<String, Pair<String, java.io.File>>()
+    /** The video from before their last change: still played while the new one is made, so nothing goes blank. */
+    val lastVideo = androidx.compose.runtime.mutableStateMapOf<String, java.io.File>()
     fun videoKey(ad: Ad) = ad.copy(status = "", taps = 0, schedAt = 0L, schedWhere = "", caption = "").toJson().toString()
     fun readyVideo(ad: Ad): java.io.File? = videos[ad.id]?.takeIf { it.first == videoKey(ad) && it.second.length() > 0 }?.second
 
@@ -212,8 +214,20 @@ object Ui {
         readyVideo(ad)?.let { return it }
         making[ad.id]?.takeIf { it.isActive }?.let { return it.await() }   // already being made: wait for that one
         val job = scope.async {
+            // Keep the video they already had (moved aside, so the new one can't write over it while it plays)
+            videos[ad.id]?.second?.takeIf { it.length() > 0 }?.let { old ->
+                runCatching {
+                    val keep = java.io.File(old.parentFile, "before_" + old.name)
+                    keep.delete()
+                    if (old.renameTo(keep)) lastVideo[ad.id] = keep
+                }
+            }
             val f = makeVideo(ctx, ad)
-            if (f != null) { val latest = Store.ad(ad.id) ?: ad; videos[ad.id] = videoKey(latest) to f }   // the voice words may have been written while making it
+            if (f != null) {
+                val latest = Store.ad(ad.id) ?: ad
+                videos[ad.id] = videoKey(latest) to f   // the voice words may have been written while making it
+                lastVideo.remove(ad.id)?.let { old -> if (old.absolutePath != f.absolutePath) runCatching { old.delete() } }
+            }
             f
         }
         making[ad.id] = job
