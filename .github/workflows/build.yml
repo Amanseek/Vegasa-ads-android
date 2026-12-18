@@ -34,6 +34,12 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Crash reports settings (Firebase)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; echo "Crash reports on"; else echo "::notice::No GOOGLE_SERVICES_JSON secret yet, so no crash reports in this build"; fi
+
       - name: Build
         run: |
           set -o pipefail

@@ -266,7 +266,7 @@ object Flow {
             val note = if (own.isEmpty()) "" else "\n(They add ${own.count { it.video }} of their own videos and ${own.count { !it.video }} photos of their shop or product; the first scenes show those.)"
             val r = withContext(Dispatchers.IO) { runCatching { Backend.make3(st.brand, want + extra + note, fmt, st.lang, if (moving) scenesN else 0) } }
             if (n != run) return@launch
-            r.onFailure { error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); finished(); return@launch }
+            r.onFailure { if (it !is com.vegasatech.ads.data.Backend.Problem) com.vegasatech.ads.data.Report.problem("make 3 ads", it); error = it.message ?: "Couldn't reach the AI. Please try again."; busy = false; Ui.refreshUsage(); finished(); return@launch }
             val res = r.getOrThrow()
             understood = res.understood; step = 1
             drafts.addAll(res.ads.map { m -> (m.scenes.firstOrNull()?.words ?: m.big).ifBlank { m.big } })

@@ -59,6 +59,9 @@ android {
 }
 
 dependencies {
+    // Crash reports: sends why the app crashed (and the phone model) to Firebase. Does nothing until Firebase is set up.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.15.0")
@@ -73,4 +76,11 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.android.billingclient:billing:8.3.0")
+}
+
+// Crash reports turn on only when Firebase's settings file is present. GitHub writes it from the secret
+// GOOGLE_SERVICES_JSON before building; without it the app builds and runs exactly as before, just without reports.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

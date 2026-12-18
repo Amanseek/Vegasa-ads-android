@@ -223,6 +223,7 @@ object Ui {
                 }
             }
             val f = makeVideo(ctx, ad)
+            if (f == null) com.vegasatech.ads.data.Report.problem("make video", IllegalStateException("video not made (" + ad.fmt + ")"))
             if (f != null) {
                 val latest = Store.ad(ad.id) ?: ad
                 videos[ad.id] = videoKey(latest) to f   // the voice words may have been written while making it
