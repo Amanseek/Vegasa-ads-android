@@ -122,7 +122,7 @@ fun ChooseScreen(said: String, onBack: () -> Unit, onMake: () -> Unit) {
                         row.forEach { k ->
                             val on = Flow.fmt == k.key && Flow.premium == k.premium
                             PageTile(k, on, ai = !Flow.fmtPicked && k.key == aiPick && !k.premium, left = if (k.premium) left else null, modifier = Modifier.weight(1f)) {
-                                if (k.premium && left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans); return@KindTile }
+                                if (k.premium && left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans); return@PageTile }
                                 Flow.fmt = k.key; Flow.premium = k.premium; Flow.fmtPicked = true; Sfx.pop(0)
                             }
                         }
