@@ -158,15 +158,15 @@ fun EditorScreen(id: String) {
     var musicPick by remember(id) { mutableStateOf<String?>(null) }   // the song they are listening to, not yet in the video
     var musicLoading by remember { mutableStateOf("") }
     var stillAsk by remember(id) { mutableStateOf<Triple<Int, String, String>?>(null) }   // Premium scene picture change waiting for "move" or "keep still"
-    fun putScene(k: Int, path: String, said: String, still: Boolean) {
-        val l = ad.sceneList
-        change(ad.copy(scenes = Scene.write(l.mapIndexed { i, c -> if (i == k) c.copy(bg = path, video = "", clip = "", still = still) else c }), bg = if (k == 0) path else ad.bg), said)
-    }
 
     fun change(next: Ad, reply: String? = null) {
         history.add(ad); if (history.size > 30) history.removeAt(0)
         Store.keep(next); bump++
         reply?.let { note = Note("✦ Done", it.removePrefix("✨ ").removeSuffix(" ✨"), undo = true) }
+    }
+    fun putScene(k: Int, path: String, said: String, still: Boolean) {
+        val l = ad.sceneList
+        change(ad.copy(scenes = Scene.write(l.mapIndexed { i, c -> if (i == k) c.copy(bg = path, video = "", clip = "", still = still) else c }), bg = if (k == 0) path else ad.bg), said)
     }
     /** Long or unusual requests go to the Vegasa AI, which rewrites the ad. */
     fun askAi(request: String?) {
