@@ -83,4 +83,7 @@ dependencies {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
+    // The screenshot build (debug, package ...ads.demo) isn't in Firebase: leave crash reports out of it only
+    tasks.matching { it.name.contains("Debug") && (it.name.contains("GoogleServices") || it.name.contains("Crashlytics")) }
+        .configureEach { enabled = false }
 }
