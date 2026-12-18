@@ -66,16 +66,16 @@ import kotlin.math.sin
  */
 
 /** One kind on the page: its key (Flow.fmt), whether it's Premium, the name, the small line, its pictures and words. */
-private data class Kind(val key: String, val premium: Boolean, val name: String, val sub: String, val pics: List<String>, val words: List<String>)
+private data class MakeKind(val key: String, val premium: Boolean, val name: String, val sub: String, val pics: List<String>, val words: List<String>)
 
 private val KINDS_PAGE = listOf(
-    Kind("video", false, "Video ad", "With music · 8 seconds", listOf("res:stock_food_2"), listOf("Swaad ka khazana")),
-    Kind("video", true, "Premium video", "Scenes move like a camera", listOf("res:stock_event_0"), listOf("Wedding season")),
-    Kind("reel", false, "Reel", "15 seconds, for Instagram", listOf("res:stock_shop_5", "res:stock_shop_7"), listOf("New collection", "Aaj se store mein")),
-    Kind("carousel", false, "Slides", "3 to 5 to swipe", listOf("res:stock_salon_0", "res:stock_salon_6", "res:stock_salon_2"), listOf("1. New haircut", "2. Hair colour", "3. Facial ₹499")),
-    Kind("post", false, "Photo post", "One picture for the feed", listOf("res:stock_event_1"), listOf("Fresh cakes ₹499")),
-    Kind("story", false, "Status", "WhatsApp and Instagram", listOf("res:fest_newyear_0"), listOf("Happy New Year!")),
-    Kind("flyer", false, "Poster", "To print for your shop", listOf("res:stock_any_0"), listOf("SALE 50% OFF")),
+    MakeKind("video", false, "Video ad", "With music · 8 seconds", listOf("res:stock_food_2"), listOf("Swaad ka khazana")),
+    MakeKind("video", true, "Premium video", "Scenes move like a camera", listOf("res:stock_event_0"), listOf("Wedding season")),
+    MakeKind("reel", false, "Reel", "15 seconds, for Instagram", listOf("res:stock_shop_5", "res:stock_shop_7"), listOf("New collection", "Aaj se store mein")),
+    MakeKind("carousel", false, "Slides", "3 to 5 to swipe", listOf("res:stock_salon_0", "res:stock_salon_6", "res:stock_salon_2"), listOf("1. New haircut", "2. Hair colour", "3. Facial ₹499")),
+    MakeKind("post", false, "Photo post", "One picture for the feed", listOf("res:stock_event_1"), listOf("Fresh cakes ₹499")),
+    MakeKind("story", false, "Status", "WhatsApp and Instagram", listOf("res:fest_newyear_0"), listOf("Happy New Year!")),
+    MakeKind("flyer", false, "Poster", "To print for your shop", listOf("res:stock_any_0"), listOf("SALE 50% OFF")),
 )
 
 /** A short line each voice says when they tap "Hear", in the ad's language (kept on the phone after the first time). */
@@ -163,7 +163,7 @@ private fun DisposableEffectStopPlayer() {
 
 /** One kind: a small moving picture of what they'll get, its name and line. */
 @Composable
-private fun KindTile(k: Kind, on: Boolean, ai: Boolean, left: Int?, modifier: Modifier, onClick: () -> Unit) {
+private fun KindTile(k: MakeKind, on: Boolean, ai: Boolean, left: Int?, modifier: Modifier, onClick: () -> Unit) {
     val lift by animateFloatAsState(if (on) 1.03f else 1f, tween(250), label = "lift")
     val gold = k.premium
     Column(modifier.graphicsLayer { scaleX = lift; scaleY = lift }.clip(RoundedCornerShape(16.dp)).background(Color(0xFF16121F))
@@ -196,7 +196,7 @@ private fun BoxScope.TileWords(t: String, color: Color = Color.White) {
 }
 
 @Composable
-private fun VideoPic(k: Kind) {
+private fun VideoPic(k: MakeKind) {
     val t = fxClock(8000)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize().graphicsLayer { val p = sin(t() * PI.toFloat()); val z = 1f + 0.22f * p; scaleX = z; scaleY = z })
@@ -208,7 +208,7 @@ private fun VideoPic(k: Kind) {
 }
 
 @Composable
-private fun PremiumPic(k: Kind) {
+private fun PremiumPic(k: MakeKind) {
     val t = fxClock(6000)
     val sh = fxClock(2400)
     Box(Modifier.fillMaxSize()) {
@@ -222,7 +222,7 @@ private fun PremiumPic(k: Kind) {
 }
 
 @Composable
-private fun ReelPic(k: Kind) {
+private fun ReelPic(k: MakeKind) {
     val t = fxClock(6000)
     Box(Modifier.fillMaxSize()) {
         // two reels, one flicks up to the next and back, like scrolling Instagram
@@ -233,7 +233,7 @@ private fun ReelPic(k: Kind) {
 }
 
 @Composable
-private fun SlidesPic(k: Kind) {
+private fun SlidesPic(k: MakeKind) {
     val t = fxClock(7500)
     val pos = { val p = t() * 3f; val i = p.toInt().coerceAtMost(2); val f = p - i; i + if (f > 0.85f) (f - 0.85f) / 0.15f else 0f }
     Box(Modifier.fillMaxSize()) {
@@ -247,7 +247,7 @@ private fun SlidesPic(k: Kind) {
 }
 
 @Composable
-private fun PostPic(k: Kind) {
+private fun PostPic(k: MakeKind) {
     val t = fxClock(2400)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize())
@@ -261,7 +261,7 @@ private fun PostPic(k: Kind) {
 }
 
 @Composable
-private fun StatusPic(k: Kind) {
+private fun StatusPic(k: MakeKind) {
     val t = fxClock(3000)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize())
@@ -276,7 +276,7 @@ private fun StatusPic(k: Kind) {
 }
 
 @Composable
-private fun PosterPic(k: Kind) {
+private fun PosterPic(k: MakeKind) {
     val t = fxClock(6000)
     Box(Modifier.fillMaxSize().background(Color(0xFF2A2438)), contentAlignment = Alignment.Center) {
         // a printed paper, gently swaying
