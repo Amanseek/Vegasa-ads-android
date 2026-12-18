@@ -157,6 +157,11 @@ fun EditorScreen(id: String) {
     var aiTries by remember(id) { mutableIntStateOf(0) }
     var musicPick by remember(id) { mutableStateOf<String?>(null) }   // the song they are listening to, not yet in the video
     var musicLoading by remember { mutableStateOf("") }
+    var stillAsk by remember(id) { mutableStateOf<Triple<Int, String, String>?>(null) }   // Premium scene picture change waiting for "move" or "keep still"
+    fun putScene(k: Int, path: String, said: String, still: Boolean) {
+        val l = ad.sceneList
+        change(ad.copy(scenes = Scene.write(l.mapIndexed { i, c -> if (i == k) c.copy(bg = path, video = "", clip = "", still = still) else c }), bg = if (k == 0) path else ad.bg), said)
+    }
 
     fun change(next: Ad, reply: String? = null) {
         history.add(ad); if (history.size > 30) history.removeAt(0)
@@ -379,8 +384,9 @@ fun EditorScreen(id: String) {
             val si = picScene.coerceIn(0, (scs.size - 1).coerceAtLeast(0))
             /** Their picture goes into the scene they picked (or the ad, for a single post). A stock or moving clip there is replaced. */
             fun put(path: String, said: String) {
-                if (story) change(ad.copy(scenes = Scene.write(scs.mapIndexed { i, c -> if (i == si) c.copy(bg = path, video = "", clip = "") else c }),
-                    bg = if (si == 0) path else ad.bg), said)
+                // A Premium video scene that already moves: ask first, because a new moving clip costs (a still photo is free)
+                if (story && ad.alive && java.io.File(scs.getOrNull(si)?.video.orEmpty()).name.startsWith("alive_") && stillAsk == null) { stillAsk = Triple(si, path, said); return }
+                if (story) putScene(si, path, said, still = false)
                 else change(ad.copy(bg = path), said)
             }
             fun makeOne() {
@@ -395,8 +401,8 @@ fun EditorScreen(id: String) {
                 Ui.scope.launch {
                     val r = withContext(Dispatchers.IO) {
                         runCatching {
-                            if (story) Backend.story(ctx, listOf((what + extra).take(110)), ad.season).firstOrNull() ?: throw Exception("We couldn't make the picture just now. Please try again.")
-                            else Backend.aiProduct(ctx, (what + extra).take(110), "studio", ad.season, n, tall = ad.fmt == "story" || ad.isVideo)
+                            // one picture = 1 of their daily AI pictures (scenes too)
+                            Backend.aiProduct(ctx, (what + extra).take(110), "studio", ad.season, n, tall = story || ad.fmt == "story" || ad.isVideo)
                         }
                     }
                     Ui.refreshUsage()
@@ -696,6 +702,15 @@ fun EditorScreen(id: String) {
                 }) { Text("Done", color = V.Purple, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ edit = null }) { Text("Cancel", color = V.Ink2) } },
+        )
+    }
+    stillAsk?.let { (k, path, said) ->
+        AlertDialog(
+            onDismissRequest = { stillAsk = null },
+            title = { Text("Make scene ${k + 1} move too?") },
+            text = { Text("Your other scenes keep moving. This scene can move like the others, or stay as a still photo.\n\nEvery 3 scenes you make move again use 1 Premium video. Keeping it still is free.") },
+            confirmButton = { TextButton({ stillAsk = null; putScene(k, path, said, still = false) }) { Text("Make it move", color = V.Pink, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton({ stillAsk = null; putScene(k, path, "$said It stays still, free.", still = true) }) { Text("Keep it still", color = V.Ink2) } },
         )
     }
     if (confirmDelete) {

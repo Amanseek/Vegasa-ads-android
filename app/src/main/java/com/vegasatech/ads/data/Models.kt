@@ -234,12 +234,13 @@ data class AppState(
 
 /** One scene of a story video: its role (hook, product, offer, trust, action), the words, what the picture shows, and the picture file. */
 /** One scene of a story video. [clip] = words to find a real moving clip; [video] = that clip on the phone (played behind the words). */
-data class Scene(val role: String, val words: String, val sub: String, val pic: String, val bg: String, val clip: String = "", val video: String = "", val d: String = "") {
-    fun toJson(): org.json.JSONObject = org.json.JSONObject().put("role", role).put("words", words).put("sub", sub).put("pic", pic).put("bg", bg).put("clip", clip).put("video", video).put("d", d)
+data class Scene(val role: String, val words: String, val sub: String, val pic: String, val bg: String, val clip: String = "", val video: String = "", val d: String = "", val still: Boolean = false) {
+    // still: in a Premium video, the owner chose to keep this scene as a still photo (no new moving clip, no cost)
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().put("role", role).put("words", words).put("sub", sub).put("pic", pic).put("bg", bg).put("clip", clip).put("video", video).put("d", d).put("still", still)
     companion object {
         fun parse(s: String): List<Scene> = if (s.isBlank()) emptyList() else runCatching {
             val a = org.json.JSONArray(s)
-            (0 until a.length()).map { a.getJSONObject(it) }.map { Scene(it.optString("role"), it.optString("words"), it.optString("sub"), it.optString("pic"), it.optString("bg"), it.optString("clip"), it.optString("video"), it.optString("d")) }
+            (0 until a.length()).map { a.getJSONObject(it) }.map { Scene(it.optString("role"), it.optString("words"), it.optString("sub"), it.optString("pic"), it.optString("bg"), it.optString("clip"), it.optString("video"), it.optString("d"), it.optBoolean("still")) }
         }.getOrDefault(emptyList())
         fun write(l: List<Scene>): String = org.json.JSONArray().apply { l.forEach { put(it.toJson()) } }.toString()
     }

@@ -382,7 +382,7 @@ object Backend {
         fun fetchClip(url: String): String { val f = File(dir, "alive_" + hash(url) + ".mp4"); if (!f.exists() || f.length() < 20_000) { val tmp = File(f.path + ".part"); tmp.writeBytes(get(url, 60)); tmp.renameTo(f) }; return f.absolutePath }
         fun alive(c: Scene) = File(c.video).name.startsWith("alive_")
         fun ownVideo(c: Scene) = c.video.isNotBlank() && !isStockClip(c.video) && !alive(c)
-        val todo = sc.indices.filter { !ownVideo(sc[it]) && !alive(sc[it]) }
+        val todo = sc.indices.filter { !ownVideo(sc[it]) && !alive(sc[it]) && !sc[it].still }
         if (todo.isEmpty()) return sc
         // 1) the library first (free): scenes that aren't the owner's own picture
         say("Looking for ready clips…")
@@ -415,7 +415,9 @@ object Backend {
                 .put("img", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)))
         }
         if (arr.length() == 0) return sc
-        val o = JSONObject(String(postJson("/ads/alive", JSONObject().put("scenes", arr), 120)))
+        // one scene changed in a video that's already Premium: a small re-do, not a whole new Premium video
+        val fix = sent.size == 1 && sc.any { alive(it) }
+        val o = JSONObject(String(postJson("/ads/alive", JSONObject().put("scenes", arr).put("fix", fix), 120)))
         val jobs = o.optJSONArray("jobs") ?: return sc
         val waiting = mutableMapOf<Int, String>()   // scene -> job
         for (i in 0 until minOf(jobs.length(), sent.size)) {
