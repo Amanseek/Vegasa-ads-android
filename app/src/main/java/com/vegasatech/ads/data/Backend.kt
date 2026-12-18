@@ -289,7 +289,8 @@ object Backend {
         val f = File(File(ctx.filesDir, "music").apply { mkdirs() }, "beats.json")
         fun read(): JSONObject? = runCatching { JSONObject(f.readText()) }.getOrNull()
         var o = read()
-        if (o?.has(id) != true) runCatching {
+        // refreshed once a day, so better beats from the server reach phones that already have a list
+        if (o?.has(id) != true || System.currentTimeMillis() - f.lastModified() > 86_400_000L) runCatching {
             val got = JSONObject(String(get("/ads/music", 20))).optJSONObject("beats")
             if (got != null) { f.writeText(got.toString()); o = got }
         }
