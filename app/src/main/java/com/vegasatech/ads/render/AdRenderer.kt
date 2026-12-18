@@ -36,9 +36,37 @@ object AdRenderer {
     /** While a video is made: the current frame of a moving clip, used in place of the scene's still picture [first]. */
     @Volatile var live: Pair<String, Bitmap>? = null
 
+    /** While a video is made: the scene pictures that get the warm look (never logos or anything else). */
+    @Volatile var grade: Set<String> = emptySet()
+
+    /** The warm look: a little more contrast and colour, a touch warmer. */
+    val gradePaint: Paint by lazy {
+        val m = android.graphics.ColorMatrix().apply { setSaturation(1.12f) }
+        val c = 1.08f; val off = (1 - c) * 128
+        m.postConcat(android.graphics.ColorMatrix(floatArrayOf(
+            c * 1.06f, 0f, 0f, 0f, off + 6f,
+            0f, c * 1.01f, 0f, 0f, off + 2f,
+            0f, 0f, c * 0.90f, 0f, off,
+            0f, 0f, 0f, 1f, 0f)))
+        Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = android.graphics.ColorMatrixColorFilter(m) }
+    }
+
     fun photo(path: String, maxSide: Int = 1600): Bitmap? {
         if (path.isEmpty()) return null
         live?.let { (p, b) -> if (p == path && !b.isRecycled) return b }
+        if (path in grade) {
+            val gk = "$path@$maxSide#warm"
+            cache.get(gk)?.let { return it }
+            val b = rawPhoto(path, maxSide) ?: return null
+            val g = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+            Canvas(g).drawBitmap(b, 0f, 0f, gradePaint)
+            cache.put(gk, g)
+            return g
+        }
+        return rawPhoto(path, maxSide)
+    }
+
+    private fun rawPhoto(path: String, maxSide: Int): Bitmap? {
         val key = "$path@$maxSide"
         cache.get(key)?.let { return it }
         if (Photos.isBuiltIn(path)) return Photos.decode(path, maxSide)?.also { cache.put(key, it) }

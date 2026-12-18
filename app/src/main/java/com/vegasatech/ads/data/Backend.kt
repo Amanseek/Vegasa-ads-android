@@ -283,6 +283,21 @@ object Backend {
     }
 
     /** Background music (made once by Vegasa, kept on the phone after the first download). */
+    /** The beat of a music track: (seconds between beats, time of the first beat), or null if not known.
+     *  The list comes from our server once and is kept on the phone. */
+    fun beatOf(ctx: Context, id: String): Pair<Float, Float>? {
+        val f = File(File(ctx.filesDir, "music").apply { mkdirs() }, "beats.json")
+        fun read(): JSONObject? = runCatching { JSONObject(f.readText()) }.getOrNull()
+        var o = read()
+        if (o?.has(id) != true) runCatching {
+            val got = JSONObject(String(get("/ads/music", 20))).optJSONObject("beats")
+            if (got != null) { f.writeText(got.toString()); o = got }
+        }
+        val b = o?.optJSONObject(id) ?: return null
+        val bpm = b.optDouble("bpm", 0.0); if (bpm < 50 || bpm > 200) return null
+        return (60.0 / bpm).toFloat() to b.optDouble("at", 0.0).toFloat().coerceIn(0f, 2f)
+    }
+
     fun music(ctx: Context, id: String): File {
         val f = File(File(ctx.filesDir, "music").apply { mkdirs() }, "$id.mp3")
         if (f.exists() && f.length() > 10_000) return f

@@ -126,6 +126,19 @@ object TextLooks {
 
     private fun clamp(x: Float) = x.coerceIn(0f, 1f)
 
+    /** A marker-pen stroke: thicker in the middle, slightly uneven, rising a little to the right. */
+    private fun penLine(c: Canvas, x: Float, y: Float, len: Float, size: Float, color: Int, alpha: Int) {
+        if (len < 2f) return
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; this.color = color }
+        listOf(0.11f to 0.45f, 0.08f to 0.75f, 0.05f to 1f).forEachIndexed { j, (wf, af) ->
+            p.strokeWidth = size * wf; p.alpha = (alpha * af).toInt()
+            val path = android.graphics.Path(); var t = 0f
+            path.moveTo(x, y)
+            while (t <= len) { path.lineTo(x + t, y - t * 0.04f + kotlin.math.sin(t * 0.08f + j) * size * 0.012f); t += 6f }
+            c.drawPath(path, p)
+        }
+    }
+
     /**
      * Draws the sticker, the big words and the small line between [top] and [bottom0] (just above the button).
      * [t] < 0 = a still picture (everything shown); 0..1 = the scene's time, for the moving words.
@@ -190,7 +203,7 @@ object TextLooks {
         val words = Regex("\\S+").findAll(title).toList()
         val step = if (d.anim == "type") 0.05f else 0.065f
         fun wordStart(i: Int) = 0.04f + i * step
-        fun wordP(i: Int) = if (!anim) 1f else clamp((t - wordStart(i)) / 0.12f)
+        fun wordP(i: Int) = if (!anim) 1f else clamp((t - wordStart(i)) / 0.30f)
         val lastWord = wordStart(words.size)
         val blockP = if (!anim) 1f else clamp((t - 0.03f) / 0.2f)
         val subP = if (!anim) 1f else clamp((t - lastWord - 0.04f) / 0.15f)
@@ -252,7 +265,10 @@ object TextLooks {
             val ww = tp.measureText(m.value)
             val isHl = hlAt >= 0 && m.range.first < hlEnd && m.range.last >= hlAt
             val scale = if (d.anim == "pop") 0.35f + 0.65f * AdRenderer.springIn(wp) else 1f
-            val rise = if (d.anim == "type") (1 - AdRenderer.ease(wp)) * 26 * k else 0f
+            // video: each word rises out of a soft blur (fast, then settling); "type" keeps its small rise
+            val soft = anim && d.anim != "pop" && d.anim != "stamp" && d.anim != "slide"
+            val rise = if (d.anim == "type") (1 - AdRenderer.ease(wp)) * 26 * k else if (soft) (1 - AdRenderer.ease(wp)) * tp.textSize * 0.32f else 0f
+            val blur = if (soft && wp < 1f) (1 - AdRenderer.ease(wp)) * 16 * k else 0f
             val alpha = if (d.anim == "stamp" || d.anim == "slide") (255 * blockP).toInt() else (255 * clamp(wp * 1.6f)).toInt()
             val cy = base - tp.textSize * 0.35f
             c.save()
@@ -286,6 +302,7 @@ object TextLooks {
                     else -> { tp.color = hlColor; tp.alpha = alpha }
                 }
             }
+            if (blur > 0.5f) tp.maskFilter = android.graphics.BlurMaskFilter(blur, android.graphics.BlurMaskFilter.Blur.NORMAL)
             if (!done) {
                 when {
                     glowAll -> tp.setShadowLayer(28 * k, 0f, 0f, if (isHl) acc else Color.rgb(0xFF, 0x3D, 0x8B))
@@ -295,7 +312,13 @@ object TextLooks {
                 c.drawText(m.value, x, base, tp)
                 if (glowAll) { tp.setShadowLayer(6 * k, 0f, 0f, Color.WHITE); c.drawText(m.value, x, base, tp) }
                 tp.clearShadowLayer()
+                // the key word gets a hand-drawn pen line under it, slightly rising to the right
+                if (isHl && d.mark != "marker" && !glowAll) {
+                    val penP = if (!anim) 1f else clamp((t - wordStart(i) - 0.16f) / 0.1f)
+                    if (penP > 0f) penLine(c, x, base + tp.textSize * 0.16f, ww * AdRenderer.ease(penP), tp.textSize, acc, alpha)
+                }
             }
+            tp.maskFilter = null
             c.restore()
         }
         c.restore()

@@ -223,7 +223,7 @@ object Ui {
         var ad = adIn
         val s = Store.state
         exporting = 0f; exportFrame = null; exportScene = 0
-        var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null
+        var voice: Sound.Pcm? = null; var music: Sound.Pcm? = null; var beat: Pair<Float, Float>? = null
         // "Premium video": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
         if (ad.alive && ad.sceneList.size > 1) withContext(Dispatchers.IO) {
             exportMsg = "Making your Premium video…"
@@ -248,6 +248,8 @@ object Ui {
                 exportMsg = "Adding the music…"
                 kotlinx.coroutines.withTimeout(20_000) { music = kotlinx.coroutines.runInterruptible { Sound.decode(Backend.music(ctx, ad.music)) } }
             }.onFailure { android.util.Log.e("VegasaAds", "music failed", it); toast("Couldn't get the music this time. Making the video without it.") }
+            // the music's beat, so scenes change on it (if it isn't known, scenes are cut evenly as before)
+            if (music != null) beat = runCatching { kotlinx.coroutines.withTimeout(8_000) { kotlinx.coroutines.runInterruptible { Backend.beatOf(ctx, ad.music) } } }.getOrNull()
         }
         exportMsg = "Making your video…"
         exportStarted = System.currentTimeMillis()
@@ -258,12 +260,26 @@ object Ui {
             nSc > 1 -> maxOf(nSc * (if (reel) 3f else 2.6f), (v?.seconds ?: 0f) + 1.5f).coerceAtMost(22f)   // story: about 2.6 seconds a scene
             v != null -> (v.seconds + 1.8f).coerceIn(if (reel) 15f else 6f, 20f); reel -> 15f; m != null -> 10f; else -> 6f
         }
+        // Story videos: each scene lasts a whole number of beats, so every scene change lands on the beat,
+        // and a short end card with the shop's name and how to reach them closes the video
+        var sceneSecs = seconds
+        val bt = beat
+        if (nSc > 1 && bt != null) {
+            val per0 = seconds / nSc
+            val nb = (if (v != null) kotlin.math.ceil(per0 / bt.first) else kotlin.math.round(per0 / bt.first)).toInt().coerceAtLeast(4)
+            sceneSecs = nb * bt.first * nSc
+        }
+        val endCard = nSc > 1 && s.brand.name.isNotBlank()
+        val endSecs = if (!endCard) 0f else if (bt != null) bt.first * (2.0f / bt.first).let { kotlin.math.round(it) }.coerceAtLeast(3f) else 2.2f
+        val total = sceneSecs + endSecs
+        // calm music gets soft scene changes; lively music gets fast swipes and warm light
+        val calmMusic = moodOf(ad.music) in setOf("calm", "luxury", "devotional", "lofi", "hills", "sufi")
         val out = Media.videoFile(ctx, ad)
         val ok = withContext(Dispatchers.Default) {
             runCatching {
-                val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, seconds)) }
+                val audio = if (v != null || m != null) runCatching { Sound.encodeAac(Sound.mix(v, m, total, musicStart = if (nSc > 1) bt?.second ?: 0f else 0f)) }
                     .onFailure { android.util.Log.e("VegasaAds", "sound mix failed", it) }.getOrNull() else null
-                VideoExporter.export(ad, s, out, seconds, audio, onPreview = { b, k -> scope.launch { exportFrame = b; exportScene = k } }) { p -> scope.launch { exporting = p } }
+                VideoExporter.export(ad, s, out, total, audio, sceneSeconds = sceneSecs, endCard = endCard, soft = calmMusic, onPreview = { b, k -> scope.launch { exportFrame = b; exportScene = k } }) { p -> scope.launch { exporting = p } }
             }.onFailure { android.util.Log.e("VegasaAds", "video failed", it) }.isSuccess
         }
         exporting = null; exportMsg = ""; exportFrame = null; exportScene = 0

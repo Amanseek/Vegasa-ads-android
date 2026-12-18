@@ -98,7 +98,8 @@ object Sound {
      * Voice on top, music underneath. The music gets quieter while the voice speaks,
      * fades in at the start and out at the end. Stereo, 44.1 kHz.
      */
-    fun mix(voice: Pcm?, music: Pcm?, seconds: Float, voiceStart: Float = 0.6f): ShortArray {
+    /** [musicStart]: where in the music to begin (its first beat), so the scene changes land on the beat. */
+    fun mix(voice: Pcm?, music: Pcm?, seconds: Float, voiceStart: Float = 0.6f, musicStart: Float = 0f): ShortArray {
         val frames = (seconds * RATE).toInt()
         val out = ShortArray(frames * 2)
         val vEnd = voice?.let { voiceStart + it.seconds } ?: 0f
@@ -106,11 +107,12 @@ object Sound {
             val t = i / RATE.toDouble()
             val talking = voice != null && t >= voiceStart - 0.3 && t <= vEnd + 0.3
             var mv = if (music == null) 0f else if (talking) 0.22f else 0.6f
-            if (t < 0.8) mv *= (t / 0.8).toFloat()
+            val fadeIn = if (musicStart > 0f) 0.12 else 0.8   // starting on a beat: a very short fade so the first beat is heard
+            if (t < fadeIn) mv *= (t / fadeIn).toFloat()
             if (t > seconds - 1.2) mv *= ((seconds - t) / 1.2).toFloat().coerceAtLeast(0f)
             for (c in 0..1) {
                 var v = 0f
-                if (music != null) v += at(music, t % music.seconds.toDouble(), c) * mv
+                if (music != null) v += at(music, (t + musicStart) % music.seconds.toDouble(), c) * mv
                 if (voice != null && t >= voiceStart) v += at(voice, t - voiceStart, c) * 1.0f
                 out[i * 2 + c] = v.toInt().coerceIn(-32768, 32767).toShort()
             }
