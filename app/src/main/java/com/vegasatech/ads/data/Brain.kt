@@ -6,9 +6,21 @@ fun tr(key: String): String {
     return Strings.all[lang]?.get(key) ?: Strings.all["en"]?.get(key) ?: Extra[key] ?: key
 }
 
-val LANG_NAMES = linkedMapOf("en" to "English", "hing" to "Hinglish", "hi" to "हिंदी", "pa" to "ਪੰਜਾਬੀ")
-val LANG_GLYPH = mapOf("en" to "Aa", "hing" to "Hi", "hi" to "अ", "pa" to "ੳ")
-val SPEECH_LANG = mapOf("en" to "en-IN", "hing" to "hi-IN", "hi" to "hi-IN", "pa" to "pa-IN")
+/** The 12 languages for ads, voice and the mic: each name in its own script. The app's own screens use English
+ *  for languages that don't have their own screen words yet. */
+val LANG_NAMES = linkedMapOf("en" to "English", "hing" to "Hinglish", "hi" to "हिंदी", "pa" to "ਪੰਜਾਬੀ", "mr" to "मराठी", "gu" to "ગુજરાતી",
+    "bn" to "বাংলা", "ta" to "தமிழ்", "te" to "తెలుగు", "kn" to "ಕನ್ನಡ", "ml" to "മലയാളം", "or" to "ଓଡ଼ିଆ")
+/** How to ask the AI to write in each language (the script matters). */
+val LANG_WORDS = mapOf("en" to "simple English", "hing" to "Hinglish (Hindi in English letters, mixed with English)", "hi" to "simple Hindi in Devanagari script",
+    "pa" to "simple Punjabi in Gurmukhi script", "mr" to "simple Marathi in Devanagari script", "gu" to "simple Gujarati in Gujarati script",
+    "bn" to "simple Bengali in Bengali script", "ta" to "simple Tamil in Tamil script", "te" to "simple Telugu in Telugu script",
+    "kn" to "simple Kannada in Kannada script", "ml" to "simple Malayalam in Malayalam script", "or" to "simple Odia in Odia script")
+/** The same languages' names in English, shown small under each. */
+val LANG_EN = mapOf("en" to "English", "hing" to "Hindi in English letters", "hi" to "Hindi", "pa" to "Punjabi", "mr" to "Marathi", "gu" to "Gujarati",
+    "bn" to "Bengali", "ta" to "Tamil", "te" to "Telugu", "kn" to "Kannada", "ml" to "Malayalam", "or" to "Odia")
+val LANG_GLYPH = mapOf("en" to "Aa", "hing" to "Hi", "hi" to "अ", "pa" to "ੳ", "mr" to "म", "gu" to "ગ", "bn" to "অ", "ta" to "அ", "te" to "అ", "kn" to "ಅ", "ml" to "അ", "or" to "ଅ")
+val SPEECH_LANG = mapOf("en" to "en-IN", "hing" to "hi-IN", "hi" to "hi-IN", "pa" to "pa-IN", "mr" to "mr-IN", "gu" to "gu-IN",
+    "bn" to "bn-IN", "ta" to "ta-IN", "te" to "te-IN", "kn" to "kn-IN", "ml" to "ml-IN", "or" to "or-IN")
 
 /** Words for the screens added after the prototype (English for now). */
 private val Extra = mapOf(

@@ -4,6 +4,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FormatColorText
 import androidx.compose.ui.platform.testTag
 import com.vegasatech.ads.data.Scene
+import com.vegasatech.ads.data.LANG_NAMES
+import com.vegasatech.ads.data.LANG_EN
+import com.vegasatech.ads.data.LANG_WORDS
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -319,11 +322,11 @@ fun EditorScreen(id: String) {
                 }
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                items(listOf("New words", "Catchier", "Shorter", "In Hindi", "In Punjabi", "Add a sticker")) { c ->
+                items(listOf("New words", "Catchier", "Shorter", "Language", "Add a sticker")) { c ->
                     Text(c, color = Color(0xFFDCD8E6), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(V.Card).border(1.dp, Color(0xFF2A2633), RoundedCornerShape(12.dp))
                             .press { when (c) { "New words" -> askAi(null); "Catchier" -> askAi("make the words catchier"); "Shorter" -> askAi("make the words shorter")
-                                "In Hindi" -> askAi("write all the words in simple Hindi"); "In Punjabi" -> askAi("write it in Punjabi")
+                                "Language" -> panel = "lang"
                                 else -> askAi("add a short sticker (max 3 words) for this ad, like NAYA, FRESH or AAJ SE; never a price or discount that isn't already in the ad") } }
                             .padding(horizontal = 11.dp, vertical = 7.dp))
                 }
@@ -533,9 +536,35 @@ fun EditorScreen(id: String) {
             Spacer(Modifier.height(10.dp))
             SectionLabel("✦ AI REWRITE", V.Purple)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Catchier" to "make the words catchier", "Shorter" to "make the words shorter", "In Hindi" to "write it in Hindi",
-                    "In Punjabi" to "write it in Punjabi", "In English" to "write it in English", "Add emoji" to "add one or two fitting emoji to the words").forEach { (l, req) ->
+                listOf("Catchier" to "make the words catchier", "Shorter" to "make the words shorter", "Add emoji" to "add one or two fitting emoji to the words").forEach { (l, req) ->
                     AiChip(l) { panel = ""; askAi(req) }
+                }
+                AiChip("Change language") { panel = "lang" }
+            }
+        }
+        // Language: the words (and the voice) of this ad in another language; it also becomes the language for new ads
+        Panel(panel == "lang", "Language", onClose = { panel = "" }) {
+            Text("AI rewrites this ad in the language you pick. New ads will use it too.", color = Color(0xFFB4AFC4), fontSize = 12.5.sp)
+            Spacer(Modifier.height(10.dp))
+            val cur = Store.state.lang
+            LANG_NAMES.entries.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                    row.forEach { (k, n) ->
+                        val on = cur == k
+                        Column(Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0xFF2A2140) else Color(0xFF1B1824))
+                            .border(if (on) 2.dp else 1.dp, if (on) V.Pink else Color(0xFF2A2438), RoundedCornerShape(14.dp)).testTag("edit-lang-$k")
+                            .press {
+                                panel = ""
+                                if (k != cur) {
+                                    Store.update { it.copy(lang = k) }   // the rewrite clears the voice words, so the voice is made again in this language
+                                    askAi("write all the words in ${LANG_WORDS[k] ?: "simple English"}; keep the same product, price and offer")
+                                }
+                            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(n, color = if (on) V.Pink else V.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            Text(LANG_EN[k] ?: "", color = Color(0xFF9590A8), fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

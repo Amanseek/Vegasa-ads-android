@@ -30,7 +30,8 @@ object Backend {
     /** A plain-words error to show the owner. */
     class Problem(msg: String) : Exception(msg)
 
-    private val LANG_NAME = mapOf("en" to "English", "hi" to "Hindi", "hing" to "Hinglish", "pa" to "Punjabi")
+    private val LANG_NAME = mapOf("en" to "English", "hi" to "Hindi", "hing" to "Hinglish", "pa" to "Punjabi", "mr" to "Marathi", "gu" to "Gujarati",
+        "bn" to "Bengali", "ta" to "Tamil", "te" to "Telugu", "kn" to "Kannada", "ml" to "Malayalam", "or" to "Odia")
 
     // ---------- low level ----------
 

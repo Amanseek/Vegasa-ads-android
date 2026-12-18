@@ -150,7 +150,7 @@ fun FirstAsk(onBack: () -> Unit, onNext: () -> Unit) {
             DkTop(onBack, step = 1, steps = 3)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(20.dp))
-                DkTitle("What do you want\nan ad for?", "Say it the way you'd tell a friend. Hindi, Punjabi or English is fine.")
+                DkTitle("What do you want\nan ad for?", "Say it the way you'd tell a friend, in your own language.")
                 Spacer(Modifier.height(18.dp))
                 LiveBox(FirstRun.text, { FirstRun.text = it.take(400); msg = null }, "Type here, or tap the mic and speak…", focus, lines = 3, onError = { msg = it })
                 msg?.let { Text(it, color = V.Pink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp)) }

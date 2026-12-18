@@ -221,7 +221,7 @@ fun TellUs(heard: Heard, onBack: () -> Unit, onNext: () -> Unit) {
                         Text(if (LiveListener.listening) "● Listening… tap to stop" else "Tap to speak",
                             color = if (LiveListener.listening) V.Purple else V.Ink, fontSize = if (LiveListener.listening) 13.sp else 17.sp,
                             fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        if (!LiveListener.listening) Text("Hindi · Punjabi · English · Hinglish", color = V.Muted, fontSize = 12.sp,
+                        if (!LiveListener.listening) Text("Speak in your own language", color = V.Muted, fontSize = 12.sp,
                             modifier = Modifier.fillMaxWidth().padding(top = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                     if (typing) {

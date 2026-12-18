@@ -78,7 +78,10 @@ object TextLooks {
     private val DEVANAGARI = Regex("[\\u0900-\\u097F]")
     private val GURMUKHI = Regex("[\\u0A00-\\u0A7F]")
     /** The typeface for [font]; Hindi and Punjabi letters always get a font that has them. */
+    /** Bengali, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam: the phone's own font for those letters (every Android phone has them). */
+    private val OTHER_INDIAN = Regex("[\\u0980-\\u09FF\\u0A80-\\u0AFF\\u0B00-\\u0B7F\\u0B80-\\u0BFF\\u0C00-\\u0C7F\\u0C80-\\u0CFF\\u0D00-\\u0D7F]")
     fun typeface(font: String, text: String): Typeface = when {
+        OTHER_INDIAN.containsMatchIn(text) -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         GURMUKHI.containsMatchIn(text) -> asset("BalooPaaji2.ttf", 800)
         DEVANAGARI.containsMatchIn(text) -> asset("Baloo2.ttf", 800)
         else -> when (font) {
@@ -91,6 +94,7 @@ object TextLooks {
         }
     }
     private fun subFace(text: String): Typeface = when {
+        OTHER_INDIAN.containsMatchIn(text) -> Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         GURMUKHI.containsMatchIn(text) -> asset("BalooPaaji2.ttf", 600)
         DEVANAGARI.containsMatchIn(text) -> asset("Baloo2.ttf", 600)
         else -> asset("Poppins-SemiBold.ttf")

@@ -164,6 +164,7 @@ object Flow {
     var error by mutableStateOf<String?>(null)
     var step by mutableStateOf(0)          // 0 reading, 1 writing, 2 pictures (while busy)
     var scenesN by mutableStateOf(5)       // story videos: 3 (quick) or 5 (full story) scenes
+    var voice by mutableStateOf("woman")  // who reads video ads: "none" (music only), "woman" or "man" (picked on "What should we make?")
     var premium by mutableStateOf(false)   // "Premium video": every scene of the ad they pick becomes real AI moving video
     var checking by mutableStateOf(false)  // asking the AI if anything important is missing
     var question by mutableStateOf<Backend.Ask?>(null)
@@ -296,7 +297,7 @@ object Flow {
         val slides = if (fmt == "carousel") "No designer? No problem.|Type what you need|AI makes 3 ads|Try it free today" else ""
         val sc = if (fmt == "video" || fmt == "reel") Scene.write(listOf(
             Scene("hook", "No time to design?", "Your shop needs ads every day", "", "res:stock_any_0"),
-            Scene("product", "Just say what you want", "In Hindi, Punjabi or English", "", "res:stock_shop_0"),
+            Scene("product", "Just say what you want", "In your own language", "", "res:stock_shop_0"),
             Scene("offer", "AI makes 3 ads", "Pictures, words and music", "", "res:fest_newyear_0"),
             Scene("trust", "Made in Pathankot", "For small shops like yours", "", "res:stock_food_0"),
             Scene("action", "Try Jingle free", "Download today", "", "res:stock_event_0"),
@@ -310,7 +311,8 @@ object Flow {
 
     /** They picked one: keep it, then music (videos) or straight to ready. */
     fun use(ctx: Context, adIn: Ad) {
-        val ad = if (premium && adIn.isStory) adIn.copy(alive = true) else adIn
+        val v = if (adIn.isVideo) adIn.copy(voiceOn = voice != "none", voiceWho = if (voice == "man") "man" else "woman") else adIn
+        val ad = if (premium && v.isStory) v.copy(alive = true) else v
         Store.keep(ad)
         homeText = ""; mine.clear(); fmtPicked = false   // Home starts fresh for the next ad
         if (ad.isStory) makeScenePictures(ctx, ad)
@@ -777,14 +779,7 @@ fun MusicScreen(id: String) {
                 }
                 if (!all) Text("See all ${tracks.size}", color = V.Lilac, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().press { all = true }.padding(12.dp))
-                Spacer(Modifier.height(6.dp))
-                GlassBlock(Modifier.padding(horizontal = 16.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Add a voice reading the words", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                        Text(if (voice) "A woman's voice. Change it in Edit." else "Optional", color = V.Muted, fontSize = 12.sp)
-                    }
-                    DkToggle(voice) { voice = it }
-                }
+                // the voice is chosen on "What should we make?" (and can be changed in Edit)
             }
         }
         DkFooter {

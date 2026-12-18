@@ -148,6 +148,7 @@ fun Root() {
                             Route.Create -> CreateScreen()
                             Route.Pick -> PickScreen()
                             Route.Ask -> AskScreen()
+                            Route.Choose -> { val c = LocalContext.current; ChooseScreen(Flow.homeText.trim(), onBack = { Ui.back() }) { Flow.want = Flow.homeText.trim().ifBlank { "An ad using my own photos and videos" }; Flow.begin(c) } }
                             Route.Learn -> LearnScreen()
                             is Route.Music -> MusicScreen(r.id)
                             is Route.Making -> MakingScreen(r.id)

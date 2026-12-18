@@ -45,6 +45,8 @@ sealed interface Route {
     data object Pick : Route
     /** One quick question before making (something important is missing). */
     data object Ask : Route
+    /** "What should we make?" after Home. */
+    data object Choose : Route
     /** Pick the music (videos). */
     data class Music(val id: String) : Route
     /** Making the video. */

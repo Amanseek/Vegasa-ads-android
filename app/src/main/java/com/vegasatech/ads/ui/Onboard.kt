@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -174,7 +175,8 @@ fun Onboarding() {
             2 -> FirstQuestion(i, onBack = { if (i > 0) qi = i - 1 else page = 1 }) {
                 if (i + 1 < FirstRun.questions.size) qi = i + 1 else toKind()
             }
-            else -> FirstKind(onBack = { if (FirstRun.questions.isEmpty()) page = 1 else { qi = FirstRun.questions.size - 1; page = 2 } })
+            else -> { val c = LocalContext.current
+                ChooseScreen(FirstRun.text.trim(), onBack = { if (FirstRun.questions.isEmpty()) page = 1 else { qi = FirstRun.questions.size - 1; page = 2 } }) { FirstRun.make(c) } }
         }
     }
     androidx.activity.compose.BackHandler(enabled = page > 0) {
@@ -256,7 +258,7 @@ private fun Welcome(onStart: () -> Unit) {
                 Text("Just say what you want. AI writes it, designs it and adds music.", color = Color(0xFF55556A), fontSize = 15.sp, lineHeight = 21.sp)
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Tick("Free to start"); Tick("Hindi · Punjabi · English")
+                    Tick("Free to start"); Tick("Any Indian language")
                 }
             }
             Spacer(Modifier.height(26.dp))

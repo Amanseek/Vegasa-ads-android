@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -58,8 +59,8 @@ import com.vegasatech.ads.data.Ad
 import com.vegasatech.ads.data.Brain
 import com.vegasatech.ads.data.Catalog
 import com.vegasatech.ads.data.Fmt
-import com.vegasatech.ads.data.LANG_GLYPH
 import com.vegasatech.ads.data.LANG_NAMES
+import com.vegasatech.ads.data.LANG_EN
 import com.vegasatech.ads.data.Store
 import com.vegasatech.ads.data.tr
 import com.vegasatech.ads.render.Media
@@ -190,29 +191,25 @@ private fun LangSheet() {
 
 @Composable
 fun LangGrid(onPicked: () -> Unit = {}) {
+    // 12 languages, 3 a row: each in its own script, big, with its English name small under it
     val s = Store.state
-    LANG_NAMES.entries.chunked(2).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 5.dp)) {
+    val (accent, _) = V.accent()
+    LANG_NAMES.entries.chunked(3).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
             row.forEach { (k, n) ->
                 val on = s.lang == k
-                val (accent, _) = V.accent()
-                Row(
-                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp))
-                        .background(if (on) accent.copy(alpha = 0.07f) else Color.White)
+                Column(
+                    Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) accent.copy(alpha = 0.08f) else Color.White)
                         .border(if (on) 2.dp else 1.dp, if (on) accent else V.Border, RoundedCornerShape(16.dp))
-                        .press { Store.update { it.copy(lang = k) }; onPicked() }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .testTag("lang-$k").press { Store.update { it.copy(lang = k) }; onPicked() }.padding(horizontal = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (on) accent.copy(alpha = 0.14f) else V.Surface2), contentAlignment = Alignment.Center) {
-                        Text(LANG_GLYPH[k] ?: "", fontWeight = FontWeight.ExtraBold, color = if (on) accent else V.Ink2, fontSize = 15.sp)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(n, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = V.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    if (on) Box(Modifier.size(20.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
-                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    }
+                    Text(n, fontWeight = FontWeight.ExtraBold, color = if (on) accent else V.Ink, fontSize = 16.sp, maxLines = 1)
+                    Text(LANG_EN[k] ?: "", color = V.Muted, fontSize = 10.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

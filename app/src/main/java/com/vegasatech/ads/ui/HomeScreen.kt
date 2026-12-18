@@ -91,6 +91,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -169,6 +170,10 @@ fun HomeScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(s.brand.name.ifBlank { "Jingle" }.uppercase(), color = Color(0xFFB9B3CC), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                // the language for their ads, one tap away
+                Text((com.vegasatech.ads.data.LANG_NAMES[s.lang] ?: "English") + "  ▾", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.padding(end = 10.dp).clip(RoundedCornerShape(99.dp)).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(99.dp))
+                        .testTag("home-lang").press { Ui.sheet = Sheet.Lang }.padding(horizontal = 11.dp, vertical = 6.dp))
                 RingAvatar(42) { Ui.tab = 3 }
             }
             if (!compact) {
@@ -223,6 +228,8 @@ fun HomeScreen() {
                     }
                 }
                 }
+                // What AI picked up from their words, popping in as they type
+                if (text.isNotBlank()) WordChips(text, Modifier.padding(top = 12.dp))
                 // Idea chips: a starting line in the box, then they finish it in their own words. Nothing is made until they tap Make.
                 if (text.isBlank() && Flow.mine.isEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Icons.Rounded.AutoAwesome to ("New item" to "New item: "), Icons.Rounded.LocalOffer to ("Offer or sale" to "Offer: "),
@@ -245,10 +252,9 @@ fun HomeScreen() {
                     Spacer(Modifier.width(10.dp))
                     Icon(Icons.Rounded.Edit, "Change words", tint = Color(0xFFB9B3CC), modifier = Modifier.size(18.dp))
                 }
+                WordChips(text, Modifier.padding(top = 12.dp))
             }
             if (!ready) {
-                Text("Type, or speak in Hindi, Punjabi or English", color = Color(0xFF8C86A0), fontSize = 12.5.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 // A happy customer's words → an ad
                 Row(Modifier.padding(top = 26.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(Brush.linearGradient(listOf(Color(0x1FFFD27A), Color(0x14FF7AB6)))).border(1.dp, Color(0x40FFD27A), RoundedCornerShape(18.dp))
@@ -264,51 +270,12 @@ fun HomeScreen() {
                     Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
                 }
             } else {
-                Text("WHAT SHOULD I MAKE?", color = Color(0xFFB9A8D8), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-                    modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
-                KindTiles()
-                val k = SIZES.firstOrNull { it.key == Flow.fmt }
-                val video = Flow.fmt == "video" || Flow.fmt == "reel"
-                Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.04f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp)).padding(12.dp)) {
-                    if (video) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                        listOf(3 to "Short · 3 scenes", 5 to "Long · 5 scenes").forEach { (n, t) ->
-                            val on = Flow.scenesN == n
-                            Text(t, color = if (on) V.OnBtn else Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) Color.White else Color.Transparent)
-                                    .border(1.dp, Color.White.copy(alpha = if (on) 1f else 0.2f), RoundedCornerShape(99.dp)).press { Flow.scenesN = n }.testTag("$n scenes")
-                                    .padding(horizontal = 12.dp, vertical = 7.dp))
-                        }
-                    }
-                    if (video) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                        LaunchedEffect(Unit) { Ui.refreshUsage() }
-                        val left = premiumLeft()
-                        listOf(false to "Normal video", true to "✨ Premium video").forEach { (p, t) ->
-                            val on = Flow.premium == p
-                            val gold = Color(0xFFFFD640)
-                            Text(t, color = if (on) (if (p) Color(0xFF3A2A00) else V.OnBtn) else (if (p) gold else Color.White), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) (if (p) gold else Color.White) else Color.Transparent)
-                                    .border(1.dp, if (p) gold.copy(alpha = if (on) 1f else 0.6f) else Color.White.copy(alpha = if (on) 1f else 0.2f), RoundedCornerShape(99.dp))
-                                    .press { if (p && left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans) } else Flow.premium = p }
-                                    .testTag(if (p) "premium" else "normal").padding(horizontal = 12.dp, vertical = 7.dp))
-                        }
-                    }
-                    if (video && Flow.premium) {
-                        val left = premiumLeft()
-                        Text("Every scene moves like it was shot on a camera. Takes about a minute.", color = Color(0xFFE6E0F2), fontSize = 13.sp, lineHeight = 18.sp)
-                        if (left != null && left < 900) Text(if (left == 1) "1 Premium video left this month" else "$left Premium videos left this month",
-                            color = Color(0xFFFFD640), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    } else Text(KIND_WORDS[Flow.fmt] ?: (k?.sub ?: ""), color = Color(0xFFCFC4E6), fontSize = 13.sp, lineHeight = 18.sp)
-                }
-                Text(if (Flow.checking) "AI is reading your idea…" else "You pick the best of 3 · about 30 seconds", color = Color(0xFF9C93B6), fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircleButton(Icons.Rounded.AddPhotoAlternate, "Add photos or videos") { addMine() }
-                    WhiteButton("Make 3 ads", Modifier.weight(1f), icon = Icons.Rounded.AutoAwesome, enabled = !Flow.checking) {
-                        Flow.want = text.trim().ifBlank { "An ad using my own photos and videos" }
-                        Flow.begin(ctx)
-                    }
-                    CircleButton(Icons.Rounded.Mic, "Speak") { Ui.listen { heard -> text = (text.trim() + " " + heard).trim() } }
+                Spacer(Modifier.height(22.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFFF4D8D), Color(0xFF8B5CF6))))
+                    .testTag("home-next").press { Ui.go(Route.Choose) }.padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Next: choose what to make", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 if (Flow.mine.isNotEmpty()) Text("Your photos and videos go in first. AI never changes them.", color = Color(0xFF8C86A0), fontSize = 12.5.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -386,6 +353,49 @@ private fun KindIcon(key: String, modifier: Modifier) {
 }
 
 /** A small square tool button inside the box (photo, video). */
+/** What AI picked up from their words: the product, price, offer, day, time and festival, each in its own colour.
+ *  Read on the phone (no AI, no cost) for English, Hindi and Hinglish words. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun WordChips(text: String, modifier: Modifier = Modifier) {
+    val found = remember(text) { pickWords(text) }
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        found.forEach { (kind, word) ->
+            key(kind + word) {
+                val pop = remember { androidx.compose.animation.core.Animatable(0.4f) }
+                LaunchedEffect(Unit) { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f)) }
+                val (bg, fg) = when (kind) {
+                    "price" -> Color(0xFF3A2A10) to Color(0xFFFFD27A); "offer" -> Color(0xFF3A1028) to Color(0xFFFF9CC2); "day" -> Color(0xFF10302A) to Color(0xFF7CF5B0)
+                    "time" -> Color(0xFF102A3A) to Color(0xFF8FD3FF); "fest" -> Color(0xFF3A2010) to Color(0xFFFFB547); else -> Color(0xFF2A1F45) to Color(0xFFC9B8FF)
+                }
+                Text(word, color = fg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = ((pop.value - 0.4f) / 0.6f).coerceIn(0f, 1f) }
+                        .clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 11.dp, vertical = 6.dp))
+            }
+        }
+    }
+}
+
+private val FILLER = setOf("naya", "nayi", "naye", "new", "mera", "meri", "mere", "hamara", "hamari", "ka", "ki", "ke", "ko", "my", "our", "the", "a", "an", "for", "on", "par", "pe",
+    "sale", "offer", "aaj", "se", "today", "from", "shop", "dukaan", "wala", "wali", "banao", "bana", "do", "reel", "video", "post", "poster", "status", "ad", "ads", "chahiye", "hai", "mein", "in", "at")
+
+/** The bits of an idea worth showing back: (kind, words). */
+fun pickWords(text: String): List<Pair<String, String>> {
+    val t = text.trim(); val l = t.lowercase(); val out = mutableListOf<Pair<String, String>>()
+    // the thing: the first part before a comma or price, without little words
+    val first = t.split(',', '.', '₹').firstOrNull().orEmpty().split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in FILLER && !it.any(Char::isDigit) && !it.endsWith("%") }
+    val festivals = listOf("diwali", "holi", "eid", "christmas", "lohri", "navratri", "new year", "rakhi", "dussehra", "baisakhi", "valentine")
+    val thing = first.filter { w -> festivals.none { w.lowercase().startsWith(it.split(' ')[0]) } }.take(3).joinToString(" ")
+    if (thing.length >= 3) out += "thing" to thing.replaceFirstChar { it.uppercase() }
+    Regex("₹\\s?\\d[\\d,]*|\\d[\\d,]*\\s?(rs|rupees|rupaye)\\b", RegexOption.IGNORE_CASE).find(t)?.let { out += "price" to "₹" + it.value.filter(Char::isDigit) }
+    Regex("\\d+\\s?%\\s?(off)?|\\bfree\\b|\\bsale\\b|\\bdiscount\\b|\\boffer\\b", RegexOption.IGNORE_CASE).find(t)?.let { out += "offer" to it.value.trim().replaceFirstChar { c -> c.uppercase() } }
+    Regex("aaj se|from today|\\btoday\\b|\\baaj\\b|\\bkal\\b|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|weekend").find(l)?.let {
+        out += "day" to when (it.value) { "aaj se", "from today" -> "From today"; "aaj" -> "Today"; "kal" -> "Tomorrow"; else -> it.value.replaceFirstChar { c -> c.uppercase() } } }
+    Regex("\\d{1,2}\\s?se\\s?\\d{1,2}|\\d{1,2}\\s?(am|pm|baje)").find(l)?.let { out += "time" to it.value.replace(" se ", " to ").replace("se", " to ") }
+    festivals.firstOrNull { l.contains(it) }?.let { out += "fest" to it.split(' ').joinToString(" ") { w -> w.replaceFirstChar { c -> c.uppercase() } } }
+    return out
+}
+
 /** Example ideas typing themselves in the empty box, so people see what to write. */
 @Composable
 private fun TypingHint(calm: Boolean) {

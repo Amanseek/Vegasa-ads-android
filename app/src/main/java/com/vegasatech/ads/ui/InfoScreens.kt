@@ -118,7 +118,7 @@ fun SubPage(title: String, content: @Composable () -> Unit) {
 private val FAQ = listOf(
     "How do I make an ad?" to "Tap ✦ Create, say what you want, and pick what to make: a video, reel, carousel, post, status or poster. AI makes 3 ads. Pick the one you like.",
     "How do I change the words?" to "Open the ad and tap it, or tap Text at the bottom. You can also tell AI in the box under the ad, like “make it in Hindi” or “add an offer”.",
-    "Can I speak instead of typing?" to "Yes. Tap Speak and talk in Hindi, Punjabi or English. For example: “Meri kapdon ki dukaan hai Pathankot mein, 30% off”.",
+    "Can I speak instead of typing?" to "Yes. Tap Speak and talk in your language: Hindi, Punjabi, Tamil, Bengali or any of 12 Indian languages. For example: “Meri kapdon ki dukaan hai Pathankot mein, 30% off”.",
     "How do I put my shop photo in the ad?" to "When AI shows you 3 ads, tap “Use my own photo instead”. Or open any ad and tap Photo at the bottom, then Camera or Gallery.",
     "How do I send it on WhatsApp?" to "Open the ad and tap Next. Pick WhatsApp Status (and any other places) and tap Post. WhatsApp opens with your ad ready. Video ads are sent as a short moving video.",
     "Which size should I pick?" to "You don't need to. AI makes the right size for each place when you post. To change it yourself, open the ad and tap ⋯ → Size.",
