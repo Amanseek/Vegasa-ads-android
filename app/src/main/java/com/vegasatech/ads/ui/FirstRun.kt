@@ -92,7 +92,7 @@ object FirstRun {
                     )
                 }
             }
-            Store.brand { it.copy(about = it.about.ifBlank { words.take(500) }) }
+            // (their idea is for this ad only: it's not kept as the business's own words, or its lines would show up in later ads)
             // 2) the one thing this ad needs (price, offer, date...), as the AI sees it
             val brand = Store.state.brand
             val ask = if (Ui.demo) Backend.Ask("What is the price of the mango shake?", listOf("₹60", "₹50 for students"), "")

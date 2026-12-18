@@ -18,6 +18,13 @@ object Store {
         val f = File(ctx.filesDir, "state.json")
         file = f
         state = runCatching { AppState.from(JSONObject(f.readText())) }.getOrElse { AppState() }
+        // Older versions kept the first ad's idea as the business's own words, so its lines showed up in later ads.
+        // If those words are just an earlier ad's idea, forget them (the ads themselves stay in My ads).
+        val about = state.brand.about.trim()
+        if (about.isNotEmpty()) {
+            val head = about.take(60).lowercase()
+            if (state.ads.any { it.want.trim().lowercase().startsWith(head) }) update { it.copy(brand = it.brand.copy(about = "")) }
+        }
     }
 
     fun update(block: (AppState) -> AppState) {
