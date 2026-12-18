@@ -66,16 +66,16 @@ import kotlin.math.sin
  */
 
 /** One kind on the page: its key (Flow.fmt), whether it's Premium, the name, the small line, its pictures and words. */
-private data class MakeKind(val key: String, val premium: Boolean, val name: String, val sub: String, val pics: List<String>, val words: List<String>)
+private data class PageKind(val key: String, val premium: Boolean, val name: String, val sub: String, val pics: List<String>, val words: List<String>)
 
 private val KINDS_PAGE = listOf(
-    MakeKind("video", false, "Video ad", "With music · 8 seconds", listOf("res:stock_food_2"), listOf("Swaad ka khazana")),
-    MakeKind("video", true, "Premium video", "Scenes move like a camera", listOf("res:stock_event_0"), listOf("Wedding season")),
-    MakeKind("reel", false, "Reel", "15 seconds, for Instagram", listOf("res:stock_shop_5", "res:stock_shop_7"), listOf("New collection", "Aaj se store mein")),
-    MakeKind("carousel", false, "Slides", "3 to 5 to swipe", listOf("res:stock_salon_0", "res:stock_salon_6", "res:stock_salon_2"), listOf("1. New haircut", "2. Hair colour", "3. Facial ₹499")),
-    MakeKind("post", false, "Photo post", "One picture for the feed", listOf("res:stock_event_1"), listOf("Fresh cakes ₹499")),
-    MakeKind("story", false, "Status", "WhatsApp and Instagram", listOf("res:fest_newyear_0"), listOf("Happy New Year!")),
-    MakeKind("flyer", false, "Poster", "To print for your shop", listOf("res:stock_any_0"), listOf("SALE 50% OFF")),
+    PageKind("video", false, "Video ad", "With music · 8 seconds", listOf("res:stock_food_2"), listOf("Swaad ka khazana")),
+    PageKind("video", true, "Premium video", "Scenes move like a camera", listOf("res:stock_event_0"), listOf("Wedding season")),
+    PageKind("reel", false, "Reel", "15 seconds, for Instagram", listOf("res:stock_shop_5", "res:stock_shop_7"), listOf("New collection", "Aaj se store mein")),
+    PageKind("carousel", false, "Slides", "3 to 5 to swipe", listOf("res:stock_salon_0", "res:stock_salon_6", "res:stock_salon_2"), listOf("1. New haircut", "2. Hair colour", "3. Facial ₹499")),
+    PageKind("post", false, "Photo post", "One picture for the feed", listOf("res:stock_event_1"), listOf("Fresh cakes ₹499")),
+    PageKind("story", false, "Status", "WhatsApp and Instagram", listOf("res:fest_newyear_0"), listOf("Happy New Year!")),
+    PageKind("flyer", false, "Poster", "To print for your shop", listOf("res:stock_any_0"), listOf("SALE 50% OFF")),
 )
 
 /** A short line each voice says when they tap "Hear", in the ad's language (kept on the phone after the first time). */
@@ -86,9 +86,9 @@ private val VOICE_SAMPLE = mapOf(
     "kn" to "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಜಾಹೀರಾತು ಹೀಗೆ ಕೇಳಿಸುತ್ತದೆ.", "ml" to "നമസ്കാരം! നിങ്ങളുടെ പരസ്യം ഇങ്ങനെ കേൾക്കും.", "or" to "ନମସ୍କାର! ଆପଣଙ୍କ ବିଜ୍ଞାପନ ଏମିତି ଶୁଣାଯିବ।",
 )
 
-private val Pink = Color(0xFFFF4D8D)
-private val Purple = Color(0xFF8B5CF6)
-private val Gold = Color(0xFFFFD640)
+private val ChPink = Color(0xFFFF4D8D)
+private val ChPurple = Color(0xFF8B5CF6)
+private val ChGold = Color(0xFFFFD640)
 
 /**
  * The page. [said] is what they asked for (shown small at the top); [onMake] makes the 3 ads.
@@ -121,7 +121,7 @@ fun ChooseScreen(said: String, onBack: () -> Unit, onMake: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                         row.forEach { k ->
                             val on = Flow.fmt == k.key && Flow.premium == k.premium
-                            KindTile(k, on, ai = !Flow.fmtPicked && k.key == aiPick && !k.premium, left = if (k.premium) left else null, modifier = Modifier.weight(1f)) {
+                            PageTile(k, on, ai = !Flow.fmtPicked && k.key == aiPick && !k.premium, left = if (k.premium) left else null, modifier = Modifier.weight(1f)) {
                                 if (k.premium && left == 0) { Ui.toast("You've used this month's Premium videos."); Ui.go(Route.Plans); return@KindTile }
                                 Flow.fmt = k.key; Flow.premium = k.premium; Flow.fmtPicked = true; Sfx.pop(0)
                             }
@@ -150,7 +150,7 @@ fun ChooseScreen(said: String, onBack: () -> Unit, onMake: () -> Unit) {
             Text("Make 3 $word", color = if (Flow.premium && Flow.fmt == "video") Color(0xFF3A2A00) else Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
-                    .background(if (Flow.premium && Flow.fmt == "video") Brush.horizontalGradient(listOf(Color(0xFFFFB547), Gold)) else Brush.horizontalGradient(listOf(Pink, Purple)))
+                    .background(if (Flow.premium && Flow.fmt == "video") Brush.horizontalGradient(listOf(Color(0xFFFFB547), ChGold)) else Brush.horizontalGradient(listOf(ChPink, ChPurple)))
                     .testTag("make-3").press(enabled = !Flow.checking) { Player.stop(); onMake() }.padding(vertical = 16.dp))
         }
     }
@@ -163,11 +163,11 @@ private fun DisposableEffectStopPlayer() {
 
 /** One kind: a small moving picture of what they'll get, its name and line. */
 @Composable
-private fun KindTile(k: MakeKind, on: Boolean, ai: Boolean, left: Int?, modifier: Modifier, onClick: () -> Unit) {
+private fun PageTile(k: PageKind, on: Boolean, ai: Boolean, left: Int?, modifier: Modifier, onClick: () -> Unit) {
     val lift by animateFloatAsState(if (on) 1.03f else 1f, tween(250), label = "lift")
     val gold = k.premium
     Column(modifier.graphicsLayer { scaleX = lift; scaleY = lift }.clip(RoundedCornerShape(16.dp)).background(Color(0xFF16121F))
-        .border(if (on) 2.dp else 1.dp, if (on) Pink else if (gold) Color(0xFF6B5420) else Color(0xFF2A2438), RoundedCornerShape(16.dp))
+        .border(if (on) 2.dp else 1.dp, if (on) ChPink else if (gold) Color(0xFF6B5420) else Color(0xFF2A2438), RoundedCornerShape(16.dp))
         .testTag("kind-${k.key}${if (k.premium) "-premium" else ""}").press(scaleTo = 0.97f, onClick = onClick).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().height(118.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF222222))) {
             when {
@@ -180,9 +180,9 @@ private fun KindTile(k: MakeKind, on: Boolean, ai: Boolean, left: Int?, modifier
                 else -> VideoPic(k)
             }
             if (ai) Text("AI pick", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).clip(RoundedCornerShape(99.dp)).background(Pink).padding(horizontal = 7.dp, vertical = 2.dp))
+                modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).clip(RoundedCornerShape(99.dp)).background(ChPink).padding(horizontal = 7.dp, vertical = 2.dp))
         }
-        Text(k.name, color = if (gold) Gold else Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text(k.name, color = if (gold) ChGold else Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
         Text(if (gold && left != null && left < 900) "${k.sub} · $left left" else k.sub, color = Color(0xFF9590A8), fontSize = 11.sp, maxLines = 2)
     }
 }
@@ -196,7 +196,7 @@ private fun BoxScope.TileWords(t: String, color: Color = Color.White) {
 }
 
 @Composable
-private fun VideoPic(k: MakeKind) {
+private fun VideoPic(k: PageKind) {
     val t = fxClock(8000)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize().graphicsLayer { val p = sin(t() * PI.toFloat()); val z = 1f + 0.22f * p; scaleX = z; scaleY = z })
@@ -208,7 +208,7 @@ private fun VideoPic(k: MakeKind) {
 }
 
 @Composable
-private fun PremiumPic(k: MakeKind) {
+private fun PremiumPic(k: PageKind) {
     val t = fxClock(6000)
     val sh = fxClock(2400)
     Box(Modifier.fillMaxSize()) {
@@ -217,12 +217,12 @@ private fun PremiumPic(k: MakeKind) {
         })
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = (sh() * 1.6f - 0.4f) * size.width }
             .background(Brush.horizontalGradient(0.30f to Color.Transparent, 0.5f to Color(0x66FFE9A8), 0.70f to Color.Transparent)))
-        TileWords(k.words[0], Gold)
+        TileWords(k.words[0], ChGold)
     }
 }
 
 @Composable
-private fun ReelPic(k: MakeKind) {
+private fun ReelPic(k: PageKind) {
     val t = fxClock(6000)
     Box(Modifier.fillMaxSize()) {
         // two reels, one flicks up to the next and back, like scrolling Instagram
@@ -233,7 +233,7 @@ private fun ReelPic(k: MakeKind) {
 }
 
 @Composable
-private fun SlidesPic(k: MakeKind) {
+private fun SlidesPic(k: PageKind) {
     val t = fxClock(7500)
     val pos = { val p = t() * 3f; val i = p.toInt().coerceAtMost(2); val f = p - i; i + if (f > 0.85f) (f - 0.85f) / 0.15f else 0f }
     Box(Modifier.fillMaxSize()) {
@@ -247,7 +247,7 @@ private fun SlidesPic(k: MakeKind) {
 }
 
 @Composable
-private fun PostPic(k: MakeKind) {
+private fun PostPic(k: PageKind) {
     val t = fxClock(2400)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize())
@@ -261,7 +261,7 @@ private fun PostPic(k: MakeKind) {
 }
 
 @Composable
-private fun StatusPic(k: MakeKind) {
+private fun StatusPic(k: PageKind) {
     val t = fxClock(3000)
     Box(Modifier.fillMaxSize()) {
         PhotoBox(k.pics[0], Modifier.fillMaxSize())
@@ -276,7 +276,7 @@ private fun StatusPic(k: MakeKind) {
 }
 
 @Composable
-private fun PosterPic(k: MakeKind) {
+private fun PosterPic(k: PageKind) {
     val t = fxClock(6000)
     Box(Modifier.fillMaxSize().background(Color(0xFF2A2438)), contentAlignment = Alignment.Center) {
         // a printed paper, gently swaying
@@ -297,7 +297,7 @@ private fun LengthSwitch() {
         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         listOf(3 to ("Short" to "8 sec"), 5 to ("Long" to "15 sec")).forEach { (n, l) ->
             val on = Flow.scenesN == n
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if (on) Brush.horizontalGradient(listOf(Pink, Purple)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if (on) Brush.horizontalGradient(listOf(ChPink, ChPurple)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
                 .testTag("$n scenes").press { Flow.scenesN = n }.padding(vertical = 9.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     repeat(n) { i -> Box(Modifier.size(4.dp, 12.dp).graphicsLayer { alpha = if (on) 0.45f + 0.55f * abs(sin((pulse() + i * 0.1f) * PI.toFloat())) else 0.6f }
@@ -324,9 +324,9 @@ private fun VoiceCards() {
             val lift by animateFloatAsState(if (on) -4f else 0f, tween(200), label = "lift")
             Column(Modifier.weight(1f).offset(y = lift.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (on) Color(0xFF211836) else Color(0xFF16121F))
-                .border(if (on) 1.5.dp else 1.dp, if (on) Brush.linearGradient(listOf(Pink, Purple, Color(0xFF4FD1FF))) else Brush.linearGradient(listOf(Color(0xFF2A2438), Color(0xFF2A2438))), RoundedCornerShape(14.dp))
+                .border(if (on) 1.5.dp else 1.dp, if (on) Brush.linearGradient(listOf(ChPink, ChPurple, Color(0xFF4FD1FF))) else Brush.linearGradient(listOf(Color(0xFF2A2438), Color(0xFF2A2438))), RoundedCornerShape(14.dp))
                 .testTag("voice-$k").press { Flow.voice = k }.padding(vertical = 10.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(38.dp).then(if (on) Modifier.border(2.dp, Pink, CircleShape).padding(3.dp) else Modifier).clip(CircleShape)
+                Box(Modifier.size(38.dp).then(if (on) Modifier.border(2.dp, ChPink, CircleShape).padding(3.dp) else Modifier).clip(CircleShape)
                     .background(when (k) { "woman" -> Color(0xFF3A1028); "man" -> Color(0xFF102A3A); else -> Color(0xFF2A1F45) }), contentAlignment = Alignment.Center) {
                     Icon(when (k) { "woman" -> Icons.Rounded.Woman; "man" -> Icons.Rounded.Man; else -> Icons.Rounded.MusicNote }, null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
