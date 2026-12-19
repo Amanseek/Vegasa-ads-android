@@ -442,13 +442,6 @@ fun TaleRow() {
     Spacer(Modifier.height(12.dp))
 }
 
-/** The bar at the bottom of a page with its main button. */
-@Composable
-private fun BoxScope.DkFooter(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF20B0A10), Color(0xFF0B0A10))))
-        .navigationBarsPadding().padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-}
-
 /** The big "Story video" card at the top of "What should we make?". */
 @Composable
 fun StoryVideoCard(said: String) {
