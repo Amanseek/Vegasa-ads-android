@@ -154,6 +154,9 @@ fun Root() {
                             is Route.Making -> MakingScreen(r.id)
                             Route.Business -> BusinessScreen()
                             Route.EditBusiness -> BrandScreen()
+                            is Route.TaleScript -> TaleScriptScreen(r.id)
+                            is Route.TaleMaking -> TaleMakingScreen(r.id)
+                            is Route.TaleReady -> TaleReadyScreen(r.id)
                             null -> {}
                         }
                     }

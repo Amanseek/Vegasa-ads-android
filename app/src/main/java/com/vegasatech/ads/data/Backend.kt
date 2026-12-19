@@ -533,6 +533,45 @@ object Backend {
         return null
     }
 
+    // ---------- story videos ----------
+
+    /** The AI writes the story for [offer], line by line. [style] blank = the AI picks. [retry] = a free "Start again" (the server decides if it's still free). */
+    fun storyScript(brand: Brand, offer: String, lang: String, style: String, retry: Boolean, id: String): Tale {
+        val body = JSONObject().put("name", brand.name).put("type", brand.type.ifBlank { brand.cat }).put("area", brand.city.ifBlank { brand.area })
+            .put("sells", brand.sellList.joinToString(", ")).put("about", brand.about.take(300)).put("offer", offer.take(400))
+            .put("lang", LANG_NAME[lang] ?: "English").put("style", style)
+        val o = JSONObject(String(postJson("/ads/storyscript" + if (retry) "?retry=1" else "", body, 60)))
+        val parts = o.optJSONArray("parts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { TalePart(it.optString("id"), it.optString("text")) } }
+            ?.filter { it.id.isNotBlank() && it.text.isNotBlank() } ?: emptyList()
+        if (parts.none { it.id == "hook" } || parts.none { it.id == "cta" }) throw Problem("We couldn't write your story just now. Please try again.")
+        fun strs(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } } ?: emptyList()
+        val st = o.optString("style").takeIf { it in setOf("trendy", "elegant", "food") } ?: "trendy"
+        val tags = o.optJSONObject("tags")
+        return Tale(
+            id = id, offer = offer, style = st, aiStyle = st, voice = if (o.optString("voice") == "man") "man" else "woman",
+            music = o.optString("music").ifBlank { Tale.MUSIC_FOR[st]!!.first() }, lang = lang, parts = parts,
+            tag1 = tags?.optString("pain1").orEmpty(), tag2 = tags?.optString("pain2").orEmpty(), items = strs("items"),
+            badge = o.optString("badge"), badgeSub = o.optString("badgeSub"), queries = strs("photos"),
+        )
+    }
+
+    /** Every line's voice (WAV files on the phone), made together. Lines already made with the same words are not asked for again. */
+    fun storyVoices(ctx: Context, parts: List<TalePart>, who: String, lang: String): Map<String, File> {
+        val dir = File(ctx.cacheDir, "voice").apply { mkdirs() }
+        fun fileOf(p: TalePart) = File(dir, hash("$who|$lang|${p.text}") + ".wav")
+        val need = parts.filter { val f = fileOf(it); !(f.exists() && f.length() > 1000) }
+        if (need.isNotEmpty()) {
+            val body = JSONObject().put("voice", who).put("lang", LANG_NAME[lang] ?: "English")
+                .put("parts", JSONArray(need.map { JSONObject().put("id", it.id).put("text", it.text) }))
+            val arr = JSONObject(String(postJson("/ads/storyvoice", body, 150))).optJSONArray("parts") ?: throw Problem("We couldn't make the voice just now. Please try again.")
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i); val p = need.firstOrNull { it.id == o.optString("id") } ?: continue
+                fileOf(p).writeBytes(Base64.decode(o.optString("wav"), Base64.DEFAULT))
+            }
+        }
+        return parts.associate { p -> p.id to fileOf(p).also { if (!it.exists() || it.length() < 1000) throw Problem("We couldn't make the voice just now. Please try again.") } }
+    }
+
     private fun savePicture(ctx: Context, bytes: ByteArray): String {
         val f = File(Store.mediaDir(ctx), "ai_" + hash(bytes.size.toString() + System.nanoTime()) + ".jpg")
         f.writeBytes(bytes)

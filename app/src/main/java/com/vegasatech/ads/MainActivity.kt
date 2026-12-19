@@ -33,6 +33,10 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Story videos are recorded from a hidden WebView: it must draw the whole page when asked (before any WebView exists)
+        runCatching { android.webkit.WebView.enableSlowWholeDocumentDraw() }
+        com.vegasatech.ads.render.TaleMaker.host = java.lang.ref.WeakReference(this)
+        runCatching { com.vegasatech.ads.data.Tales.load(this) }
         // Light status-bar icons: every screen starts with a dark header.
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         openFromNotification(intent)

@@ -61,6 +61,12 @@ sealed interface Route {
     data object Business : Route
     /** Change your business details. */
     data object EditBusiness : Route
+    /** Story video: the AI's story (lines to change), style, voice, music. */
+    data class TaleScript(val id: String) : Route
+    /** Story video: being made. */
+    data class TaleMaking(val id: String) : Route
+    /** Story video: ready to share, try another style, change photos or words. */
+    data class TaleReady(val id: String) : Route
 }
 
 enum class Sheet { None, Type, Size, Voice, Schedule, Lang, Snap, Music }

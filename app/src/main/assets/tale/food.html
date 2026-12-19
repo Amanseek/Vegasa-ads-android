@@ -1,0 +1,135 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<style>
+@font-face{font-family:CV;src:url(fonts/caveat.woff2);font-weight:700}
+@font-face{font-family:RY;src:url(fonts/rye.woff2)}
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/poppins600.woff2);font-weight:600}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#cfa77a}
+body{font-family:P,HD,sans-serif;color:#3b2414}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.hand{font-family:CV,HD,cursive;font-weight:700}
+.pol{position:absolute;background:#fffaf0;padding:14px 14px 60px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.pol .ph{position:relative;width:100%;height:100%}
+.tape{position:absolute;width:130px;height:38px;background:rgba(244,227,181,.85);top:-16px;left:50%;margin-left:-65px;transform:rotate(-4deg)}
+.note{position:absolute;left:70px;width:580px;height:170px;background:#fffaf0;box-shadow:0 14px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:20px;padding:0 30px}
+.note .t{flex:1;height:140px;display:flex;align-items:center;line-height:1.1}
+.x{width:64px;height:64px;border-radius:50%;border:7px solid #E2571B;flex:none;display:flex;align-items:center;justify-content:center}
+#cap{position:absolute;left:40px;width:640px;bottom:70px;height:130px;text-align:center;display:flex;align-items:flex-end;justify-content:center}
+#cap .in{display:inline;background:rgba(255,250,240,.94);color:#3b2414;font-size:32px;font-weight:700;padding:7px 16px;border-radius:16px;line-height:1.55;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap .w.on{color:#E2571B}
+</style></head><body>
+<canvas id="kraft" width="360" height="640" class="full" style="width:720px;height:1280px"></canvas>
+<div class="ph full" id="bg"></div>
+<div class="full" id="warm" style="background:linear-gradient(rgba(42,18,6,.5),rgba(42,18,6,.08) 40%,rgba(42,18,6,.66))"></div>
+<canvas id="steam" width="720" height="1280" class="full"></canvas>
+<div id="sHook">
+  <div style="position:absolute;left:260px;top:230px;width:200px;height:200px;border-radius:50%;background:#fffaf0;box-shadow:0 14px 34px rgba(0,0,0,.3)" id="plate">
+    <div style="position:absolute;left:24px;top:24px;width:152px;height:152px;border-radius:50%;border:6px solid #e9dcc4"></div>
+    <svg style="position:absolute;left:60px;top:60px" width="80" height="80" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11" stroke="#3b2414" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="hand" id="hookT" style="position:absolute;left:50px;top:480px;width:620px;height:360px;text-align:center;line-height:1;display:flex;align-items:center;justify-content:center"></div>
+</div>
+<div id="sPain">
+  <div class="note" id="n1" style="top:420px;transform:rotate(-2deg)"><div class="tape"></div><div class="t hand" id="n1t"></div><div class="x" id="x1"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#E2571B" stroke-width="3.6" stroke-linecap="round"/></svg></div></div>
+  <div class="note" id="n2" style="top:640px;transform:rotate(2deg)"><div class="tape"></div><div class="t hand" id="n2t"></div><div class="x" id="x2"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#E2571B" stroke-width="3.6" stroke-linecap="round"/></svg></div></div>
+</div>
+<div class="hand" id="turnT" style="position:absolute;left:40px;top:470px;width:640px;height:280px;text-align:center;color:#E2571B;line-height:1;display:flex;align-items:center;justify-content:center"></div>
+<div id="sShop" style="position:absolute;left:70px;top:150px;width:580px">
+  <div style="position:absolute;left:110px;top:-160px;width:6px;height:170px;background:#4a2c16"></div><div style="position:absolute;right:110px;top:-160px;width:6px;height:170px;background:#4a2c16"></div>
+  <div id="sign" style="transform-origin:50% -150px;background:linear-gradient(#7a4a24,#5a3418);border:8px solid #3b2414;border-radius:20px;padding:30px 20px;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.45)">
+    <div id="signT" style="font-family:RY,HD,serif;height:220px;line-height:1;color:#ffd77a;display:flex;align-items:center;justify-content:center;text-shadow:0 4px 0 #3b2414"></div>
+    <div id="bulbs" style="display:flex;justify-content:space-between;margin-top:20px"></div>
+  </div>
+</div>
+<div id="sItems" class="full">
+  <div class="pol" id="pa" style="width:300px;height:360px;left:28px;top:170px"><div class="tape"></div><div class="ph" id="pa_i"></div></div>
+  <div class="pol" id="pb" style="width:300px;height:360px;left:38px;top:600px"><div class="tape"></div><div class="ph" id="pb_i"></div></div>
+  <div id="board" style="position:absolute;left:356px;top:200px;width:338px;height:760px;background:#22302a;border:14px solid #7a4a24;border-radius:18px;padding:26px 24px;box-shadow:0 24px 50px rgba(0,0,0,.45)">
+    <div id="menu"></div></div>
+</div>
+<div id="sOffer" class="full">
+  <div id="stamp" style="position:absolute;left:160px;top:400px;width:400px;height:400px;border-radius:50%;border:14px solid #E2571B;background:rgba(255,250,240,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#E2571B;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+    <div id="badgeT" style="font-family:RY,HD,serif;width:320px;height:170px;line-height:1;display:flex;align-items:center;justify-content:center;text-align:center"></div>
+    <div id="bsubT" style="font-weight:700;font-size:26px;letter-spacing:4px;color:#3b2414;text-transform:uppercase;width:300px;text-align:center"></div></div>
+</div>
+<div id="sEnd" class="full">
+  <div id="endCard" style="position:absolute;left:60px;top:170px;width:600px;background:#fffaf0;border-radius:30px;padding:40px 30px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)">
+    <div id="endName" style="font-family:RY,HD,serif;height:200px;line-height:1;display:flex;align-items:center;justify-content:center"></div>
+    <div class="hand" id="endCta" style="height:120px;color:#E2571B;line-height:1;display:flex;align-items:center;justify-content:center;margin-top:10px"></div>
+    <div id="wa" style="display:inline-flex;align-items:center;gap:14px;margin-top:26px;padding:20px 38px;border-radius:99px;background:#25D366;color:#06301a;font-size:34px;font-weight:700">
+      <svg width="42" height="42" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>
+      <span id="wat">WhatsApp</span></div>
+  </div>
+  <div class="pol" id="pc" style="width:250px;height:300px;left:40px;top:880px"><div class="ph" id="pc_i"></div></div>
+  <div class="pol" id="pd" style="width:250px;height:300px;left:430px;top:870px"><div class="ph" id="pd_i"></div></div>
+  <div id="mark" style="position:absolute;left:0;width:720px;bottom:22px;text-align:center;font-size:20px;color:rgba(59,36,20,.65)">Made with Jingle</div>
+</div>
+<div id="cap"><span class="in" id="capIn"></span></div>
+<div class="full" id="leak"></div>
+<script src="engine.js"></script>
+<script>
+// kraft paper, drawn once
+(() => { const c = $("kraft").getContext("2d"), im = c.createImageData(360, 640);
+  for (let i = 0; i < im.data.length; i += 4) { const n = (rnd() - .5) * 22; im.data[i] = 205 + n; im.data[i + 1] = 167 + n; im.data[i + 2] = 122 + n; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); })();
+$("hookT").textContent = P.hook ? P.hook.text : ""; $("turnT").textContent = P.turn ? P.turn.text : "";
+$("n1t").textContent = P.pain1 ? P.pain1.text : ""; $("n2t").textContent = P.pain2 ? P.pain2.text : "";
+$("signT").textContent = D.name || ""; $("endName").textContent = D.name || "";
+$("badgeT").textContent = D.badge || ""; $("bsubT").textContent = D.badgeSub || "";
+$("endCta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+bgOf($("pa_i"), photo(1)); bgOf($("pb_i"), photo(2)); bgOf($("pc_i"), photo(1)); bgOf($("pd_i"), photo(2));
+for (let i = 0; i < 9; i++) { const d = document.createElement("div"); d.style.cssText = "width:22px;height:22px;border-radius:50%;background:#ffd77a"; $("bulbs").appendChild(d); }
+const ITEMS = (D.items || []).slice(0, 5);
+ITEMS.forEach(n => { const r = document.createElement("div"); r.style.cssText = "display:flex;align-items:center;gap:12px;font-family:CV,HD,cursive;font-weight:700;font-size:48px;color:#fff;margin:14px 0;line-height:1";
+  r.innerHTML = `<svg width="34" height="34" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="10" stroke="#ffd77a" stroke-width="2.4" fill="none"/><path d="M7.5 12.5l3 3 6-6" stroke="#ffd77a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><span>${esc(n)}</span>`; $("menu").appendChild(r); });
+function steam(t, a, x0, y0, w) { const c = $("steam").getContext("2d"); if (a <= 0) return;
+  for (let k = 0; k < 5; k++) { const ph = (t * .35 + k / 5) % 1, x = x0 + (k - 2) * w / 5 + Math.sin(t * 2 + k) * 14, y = y0 - ph * 260, r = 60 + ph * 60;
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${a * .26 * (1 - ph)})`); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fit($("hookT"), 96, 36); fit($("turnT"), 120, 44); fit($("n1t"), 46, 24); fit($("n2t"), 46, 24); fit($("signT"), 96, 34); fit($("endName"), 88, 32);
+    fit($("badgeT"), 140, 44); fit($("endCta"), 64, 28); [...$("menu").children].forEach(r => { r.style.fontSize = (ITEMS.length > 4 ? 40 : 48) + "px"; }); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, dur = S.b - S.a;
+  $("steam").getContext("2d").clearRect(0, 0, 720, 1280);
+  let url = "", z = 1, blur = false;
+  if (k === "shop") { url = photo(0); z = 1.15 + lt * .02; }
+  else if (k === "items") { url = photo(0); z = 1.2; blur = true; }
+  else if (k === "offer") { url = photo(0); z = 1.25 - lt * .03; steam(t, 1, 360, 1000, 480); }
+  else if (k === "turn" && P.shop == null) { url = photo(0); }
+  if (k === "shop") steam(t, 1, 360, 900, 420);
+  bgOf($("bg"), url); $("bg").style.opacity = url ? 1 : 0; $("bg").style.transform = `scale(${z})`; $("bg").style.filter = blur ? "brightness(.55)" : "none";
+  $("warm").style.opacity = url ? 1 : 0;
+  show("sHook", k === "hook" ? win(lt, 0, dur, .3) : 0);
+  if (k === "hook") { $("plate").style.transform = `rotate(${Math.sin(t * 2) * 4}deg) translateY(${(1 - ob(lt / .5)) * -300}px)`; $("hookT").style.opacity = cl((lt - .2) / .4); }
+  show("sPain", k === "pain" ? win(lt, 0, dur, .25) : 0);
+  if (k === "pain") { const a1 = (P.pain1 || P.pain2).start, a2 = P.pain2 ? P.pain2.start : 99;
+    $("n1").style.display = P.pain1 ? "" : "none"; $("n2").style.display = P.pain2 ? "" : "none";
+    $("n1").style.transform = `rotate(-2deg) translateY(${(1 - ob((t - a1) / .45)) * -900}px)`; $("n2").style.transform = `rotate(2deg) translateY(${(1 - ob((t - a2) / .45)) * 900}px)`;
+    $("x1").style.transform = `scale(${ob((t - a1 - .8) / .3)})`; $("x2").style.transform = `scale(${ob((t - a2 - .8) / .3)})`; }
+  show("turnT", k === "turn" ? win(lt, 0, dur, .15) : 0);
+  if (k === "turn") $("turnT").style.transform = `scale(${.5 + .5 * ob(lt / .4)}) rotate(-3deg)`;
+  show("sShop", k === "shop" ? 1 : 0);
+  if (k === "shop") { $("sign").style.transform = `translateY(${(1 - ob(lt / .5)) * -600}px) rotate(${Math.sin(lt * 6) * 12 * Math.exp(-lt * 1.8)}deg)`;
+    [...$("bulbs").children].forEach((b, i) => b.style.opacity = (Math.floor(t * 6) + i) % 2 ? 1 : .45); }
+  show("sItems", k === "items" ? win(lt, 0, dur, .25) : 0);
+  if (k === "items") { $("board").style.transform = `translateX(${(1 - io(lt / .4)) * 500}px)`;
+    $("pa").style.transform = `rotate(-7deg) translateY(${(1 - ob((lt - .1) / .5)) * -800}px)`; $("pb").style.transform = `rotate(5deg) translateY(${(1 - ob((lt - .6) / .5)) * 900}px)`;
+    const step = Math.max(.3, (dur - .5) / Math.max(1, ITEMS.length));
+    [...$("menu").children].forEach((r, i) => { const s = .35 + i * step; r.style.opacity = cl((lt - s) / .15); r.style.transform = `translateX(${(1 - ob((lt - s) / .35)) * 40}px)`; }); }
+  show("sOffer", k === "offer" && D.badge ? win(lt, 0, dur, .2) : 0);
+  if (k === "offer" && D.badge) { const st = lt - .3; $("stamp").style.opacity = cl(st / .05); $("stamp").style.transform = `scale(${st < 0 ? 2 : 1 + Math.max(0, 1 - st / .18)}) rotate(-8deg)`; }
+  show("sEnd", k === "cta" ? cl(lt / .35) : 0);
+  if (k === "cta") { $("endCard").style.transform = `translateY(${(1 - ob(lt / .5)) * -80}px)`;
+    $("pc").style.transform = `rotate(-8deg) translateY(${(1 - ob((lt - .3) / .5)) * 500}px)`; $("pd").style.transform = `rotate(7deg) translateY(${(1 - ob((lt - .55) / .5)) * 500}px)`;
+    $("wa").style.transform = `scale(${1 + .05 * Math.sin(t * 6) * cl((lt - 1) / .3)})`; }
+  caption(t, $("capIn"), "line", k === "hook" || k === "turn" || k === "pain" || k === "cta");
+  $("cap").style.opacity = $("capIn").style.opacity;
+  const lx = 200 + Math.sin(t * .6) * 260; $("leak").style.background = `radial-gradient(circle at ${lx}px 120px,rgba(255,170,80,.26),rgba(255,170,80,0) 50%)`;
+}
+</script></body></html>

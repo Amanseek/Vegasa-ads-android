@@ -206,7 +206,7 @@ object VideoExporter {
     }
 
     /** ARGB pixels to the encoder's Y, U and V planes (U and V at half size). */
-    private fun toPlanes(argb: IntArray, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
+    internal fun toPlanes(argb: IntArray, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
         for (i in 0 until W * H) {
             val c = argb[i]
             val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
@@ -227,7 +227,7 @@ object VideoExporter {
     }
 
     /** Copies the planes into the encoder's picture, whatever its row layout. */
-    private fun fillImage(img: android.media.Image, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
+    internal fun fillImage(img: android.media.Image, yP: ByteArray, uP: ByteArray, vP: ByteArray) {
         val planes = img.planes
         copyPlane(planes[0], yP, W, H)
         copyPlane(planes[1], uP, W / 2, H / 2)

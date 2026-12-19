@@ -1,0 +1,113 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<style>
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/poppins600.woff2);font-weight:600}
+@font-face{font-family:PF;src:url(fonts/playfair.woff2);font-weight:700}
+@font-face{font-family:GV;src:url(fonts/greatvibes.woff2)}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#2a0710}
+body{font-family:P,HD,sans-serif;color:#fff}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.gold{background:linear-gradient(180deg,#ffe7a6,#f2b84b 55%,#c98a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big{position:absolute;left:40px;width:640px;text-align:center;font-family:PF,HD,serif;font-weight:700;line-height:1.1;display:flex;align-items:center;justify-content:center;text-shadow:0 6px 26px rgba(0,0,0,.5)}
+.card{position:absolute;left:50px;width:620px;height:150px;border-radius:30px;background:rgba(255,255,255,.08);border:2px solid rgba(242,184,75,.4);padding:0 30px;display:flex;align-items:center;gap:22px;font-weight:700}
+.card .t{flex:1;height:120px;display:flex;align-items:center;line-height:1.15}
+.x{width:66px;height:66px;border-radius:50%;background:#ff4d6d;flex:none;display:flex;align-items:center;justify-content:center}
+#cap{position:absolute;left:50px;width:620px;bottom:90px;height:120px;text-align:center;display:flex;align-items:flex-end;justify-content:center}
+#cap .in{display:inline;background:rgba(0,0,0,.66);padding:6px 16px;border-radius:14px;font-size:30px;font-weight:600;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap .w.on{color:#ffd77a}
+.lab{position:absolute;left:50%;top:930px;font-family:PF,HD,serif;font-weight:700;font-size:60px;padding:6px 38px;border-radius:99px;background:rgba(42,7,16,.8);border:2px solid #f2b84b;white-space:nowrap}
+</style></head><body>
+<div class="full" style="background:radial-gradient(ellipse at 50% 40%,#6b1226,#2a0710 70%)"></div>
+<div class="ph full" id="bgA"></div>
+<div class="full" id="dimA" style="background:linear-gradient(rgba(42,7,16,.86),rgba(42,7,16,.66) 50%,rgba(42,7,16,.93))"></div>
+<canvas id="bok" width="720" height="1280" class="full"></canvas>
+<div id="sHook"><div style="position:absolute;left:275px;top:250px;width:170px;height:170px;border-radius:50%;background:radial-gradient(#ffcf6b,#e0741f 60%,rgba(224,116,31,0) 72%)" id="diya"></div>
+  <div class="big gold" id="hookT" style="top:470px;height:330px"></div></div>
+<div id="sPain">
+  <div class="card" id="k1" style="top:430px"><div class="t" id="k1t"></div><div class="x" id="x1"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></div></div>
+  <div class="card" id="k2" style="top:620px"><div class="t" id="k2t"></div><div class="x" id="x2"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></div></div>
+</div>
+<div class="big gold" id="turnT" style="top:470px;height:300px"></div>
+<div class="ph full" id="pD"></div>
+<div class="full" id="dimD" style="background:linear-gradient(rgba(42,7,16,0) 40%,rgba(42,7,16,.93) 92%)"></div>
+<div class="big gold" id="nameT" style="top:760px;height:260px;letter-spacing:4px;line-height:1"></div>
+<div class="lab" id="lab"></div>
+<div id="sOffer" style="position:absolute;left:0;width:720px;top:280px;text-align:center">
+  <div style="display:inline-block;width:560px;padding:44px 40px;border-radius:40px;background:rgba(42,7,16,.88);border:3px solid #f2b84b;box-shadow:0 30px 90px rgba(0,0,0,.6)">
+    <div class="gold" id="badgeT" style="font-family:PF,HD,serif;font-weight:700;height:220px;line-height:1;display:flex;align-items:center;justify-content:center"></div>
+    <div id="bsubT" style="font-size:34px;font-weight:600;margin-top:14px"></div>
+  </div></div>
+<div id="sEnd" style="position:absolute;left:0;width:720px;top:250px;text-align:center">
+  
+  <div class="big gold" id="endName" style="position:relative;left:40px;top:0;height:260px;letter-spacing:4px;line-height:1"></div>
+  <div id="endCta" style="margin:16px auto 0;width:620px;height:110px;font-size:36px;color:#f5dcc0;display:flex;align-items:center;justify-content:center;line-height:1.25"></div>
+  <div id="wa" style="display:inline-flex;align-items:center;gap:14px;margin-top:40px;padding:22px 44px;border-radius:99px;background:#25D366;color:#0b2a17;font-size:36px;font-weight:700">
+    <svg width="44" height="44" viewBox="0 0 24 24"><path fill="#0b2a17" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>
+    <span id="wat">WhatsApp</span></div>
+  <div id="mark" style="margin-top:120px;font-size:20px;color:rgba(255,255,255,.55)">Made with Jingle</div>
+</div>
+<div id="cap"><span class="in" id="capIn"></span></div>
+<script src="engine.js"></script>
+<script>
+const nm = D.name || "";
+$("nameT").textContent = nm; $("endName").textContent = nm;
+$("hookT").textContent = P.hook ? P.hook.text : ""; $("turnT").textContent = P.turn ? P.turn.text : "";
+$("k1t").textContent = P.pain1 ? P.pain1.text : ""; $("k2t").textContent = P.pain2 ? P.pain2.text : "";
+$("badgeT").textContent = D.badge || ""; $("bsubT").textContent = D.badgeSub || "";
+$("endCta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+const ITEMS = (D.items || []).slice(0, 4);
+const B = []; for (let i = 0; i < 40; i++) B.push({ x: rnd() * 720, y: rnd() * 1280, r: 6 + rnd() * 24, s: 10 + rnd() * 28, p: rnd() * 6 });
+function bokeh(t, a) { const c = $("bok").getContext("2d"); c.clearRect(0, 0, 720, 1280); if (a <= 0) return;
+  for (const b of B) { const y = (b.y - t * b.s + 1400) % 1400 - 60, g = c.createRadialGradient(b.x, y, 0, b.x, y, b.r), al = a * (.3 + .25 * Math.sin(t * 2 + b.p));
+    g.addColorStop(0, `rgba(255,214,120,${al})`); g.addColorStop(1, "rgba(255,214,120,0)"); c.fillStyle = g; c.beginPath(); c.arc(b.x, y, b.r, 0, 7); c.fill(); } }
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fit($("hookT"), 74, 30); fit($("turnT"), 100, 40); fit($("nameT"), 104, 40); fit($("endName"), 104, 40); fit($("badgeT"), 170, 50);
+    fit($("k1t"), 36, 20); fit($("k2t"), 36, 20); fit($("endCta"), 36, 20); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, dur = S.b - S.a;
+  const calm = k === "hook" || k === "pain" || k === "turn";
+  bgOf($("bgA"), photo(0)); $("bgA").style.opacity = calm ? .5 : 0;
+  $("bgA").style.transform = `scale(${1.15 + t * .01})`; $("bgA").style.filter = k === "turn" ? "none" : "grayscale(1)";
+  bokeh(t, calm && k !== "turn" ? .4 : 1);
+  show("sHook", k === "hook" ? win(lt, 0, dur, .3) : 0);
+  if (k === "hook") { $("diya").style.transform = `scale(${.95 + .05 * Math.sin(t * 8)})`; $("hookT").style.transform = `translateY(${(1 - ob(lt / .6)) * 40}px)`; }
+  show("sPain", k === "pain" ? win(lt, 0, dur, .25) : 0);
+  if (k === "pain") {
+    const a1 = (P.pain1 || P.pain2).start, a2 = P.pain2 ? P.pain2.start : 99;
+    $("k1").style.display = P.pain1 ? "" : "none"; $("k2").style.display = P.pain2 ? "" : "none";
+    $("k1").style.transform = `translateX(${(1 - ob((t - a1) / .45)) * -700}px)`; $("k2").style.transform = `translateX(${(1 - ob((t - a2) / .45)) * 700}px)`;
+    $("x1").style.transform = `scale(${ob((t - a1 - .9) / .3)})`; $("x2").style.transform = `scale(${ob((t - a2 - .9) / .3)})`;
+  }
+  show("turnT", k === "turn" ? win(lt, 0, dur, .15) : 0);
+  if (k === "turn") $("turnT").style.transform = `scale(${.5 + .5 * ob(lt / .4)})`;
+  // the shop, then each thing they get on its own photo
+  let url = "", z = 1, dim = .45;
+  if (k === "shop") { url = photo(0); z = 1.05 + lt * .03; }
+  else if (k === "items" && ITEMS.length) { const step = dur / ITEMS.length, i = Math.min(ITEMS.length - 1, Math.floor(lt / step)); url = photo(i + 1); z = 1.05 + (lt - i * step) * .05; }
+  else if (k === "offer") { url = photo(1); z = 1.1; dim = 1; }
+  else if (k === "cta") { url = photo(0); z = 1.15; dim = 1; }
+  else if (k === "items") { url = photo(1); z = 1.08; }
+  bgOf($("pD"), url); $("pD").style.opacity = url ? (k === "offer" || k === "cta" ? .42 : cl(lt / .25)) : 0; $("pD").style.transform = `scale(${z})`;
+  $("dimD").style.opacity = url ? dim : 0;
+  show("nameT", k === "shop" ? cl((lt - .3) / .3) : 0);
+  if (k === "shop") $("nameT").style.transform = `translateY(${(1 - ob((lt - .3) / .5)) * 60}px)`;
+  const li = k === "items" && ITEMS.length ? Math.min(ITEMS.length - 1, Math.floor(lt / (dur / ITEMS.length))) : -1;
+  $("lab").textContent = li >= 0 ? ITEMS[li] : ""; show("lab", li >= 0 ? 1 : 0);
+  if (li >= 0) $("lab").style.transform = `translateX(-50%) scale(${.8 + .2 * ob((lt - li * dur / ITEMS.length) / .25)})`;
+  show("sOffer", k === "offer" && D.badge ? win(lt, 0, dur, .2) : 0);
+  if (k === "offer" && D.badge) $("sOffer").style.transform = `scale(${.4 + .6 * ob(lt / .5)}) rotate(${(1 - ob(lt / .5)) * -8}deg)`;
+  show("sEnd", k === "cta" ? cl(lt / .4) : 0);
+  if (k === "cta") { $("sEnd").style.transform = `translateY(${(1 - io(lt / .5)) * 60}px)`; $("wa").style.transform = `scale(${1 + .04 * Math.sin(t * 6) * cl((lt - 1) / .3)})`; }
+  // the line being said (not when the same words are already big on screen)
+  const capEl = $("cap"); caption(t, $("capIn"), "line", k === "hook" || k === "turn" || k === "pain" || k === "cta");
+  capEl.style.bottom = (k === "items" ? 150 : 90) + "px"; capEl.style.opacity = $("capIn").style.opacity;
+}
+</script></body></html>

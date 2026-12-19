@@ -1,0 +1,166 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<style>
+@font-face{font-family:AN;src:url(fonts/anton.woff2)}
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:PF;src:url(fonts/playfair.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#1a0408}
+body{font-family:P,HD,sans-serif;color:#fff}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.stk{position:absolute;font-family:AN,HD,sans-serif;text-transform:uppercase;letter-spacing:2px;padding:10px 24px;border-radius:12px;border:5px solid #fff;white-space:nowrap;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+#cap{position:absolute;left:30px;width:660px;height:330px;text-align:center;font-family:AN,HD,sans-serif;text-transform:uppercase;line-height:1.04;display:flex;flex-wrap:wrap;align-content:center;justify-content:center}
+#cap .w{display:inline-block;margin:0 9px;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 7px 0 rgba(0,0,0,.4)}
+#cap .w.on{color:#FFE14D}
+body.nl #cap{text-transform:none;font-family:HD,sans-serif;line-height:1.25}
+.shine{background:linear-gradient(100deg,#f2b84b 0%,#ffe7a6 40%,#fffbe8 50%,#ffe7a6 60%,#f2b84b 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.pan{position:absolute;top:0;height:1280px;overflow:hidden;border-left:4px solid #1a0408;border-right:4px solid #1a0408}
+.pan>div{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
+.pol{position:absolute;width:250px;height:320px;background:#fff;padding:12px 12px 54px;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+</style></head><body>
+<div class="ph full" id="bg"></div>
+<div class="full" id="grade"></div>
+<div class="full" id="split">
+  <div class="ph" id="sp1" style="left:0;top:0;width:720px;height:640px"></div>
+  <div class="ph" id="sp2" style="left:0;top:640px;width:720px;height:640px"></div>
+  <div style="position:absolute;left:0;top:636px;width:720px;height:8px;background:#1a0408"></div>
+  <div class="stk" id="st1" style="left:50px;top:240px;background:#FF3B5C;font-size:60px"></div>
+  <div class="stk" id="st2" style="right:50px;top:880px;background:#FFE14D;color:#1a0408;font-size:60px"></div>
+  <svg class="full" viewBox="0 0 720 1280"><line id="l1" x1="40" y1="120" x2="40" y2="120" stroke="#FF3B5C" stroke-width="22" stroke-linecap="round"/><line id="l2" x1="680" y1="700" x2="680" y2="700" stroke="#FF3B5C" stroke-width="22" stroke-linecap="round"/></svg>
+</div>
+<div class="full" id="tri"></div>
+<canvas id="fx" width="720" height="1280" class="full"></canvas>
+<div class="full" id="rays" style="background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(242,184,75,.22) 0deg 9deg,rgba(0,0,0,0) 9deg 18deg)"></div>
+<div id="shop" style="position:absolute;left:40px;top:250px;width:640px;text-align:center">
+  <div class="shine" id="sname" style="font-family:PF,HD,serif;font-weight:700;height:300px;line-height:.98;letter-spacing:3px;display:flex;align-items:center;justify-content:center"></div>
+</div>
+<div id="badge" style="position:absolute;left:110px;top:250px;width:500px;height:500px">
+  <svg viewBox="-100 -100 200 200" width="500" height="500" id="star" style="position:absolute;left:0;top:0"><polygon id="sp" fill="#FFE14D" stroke="#fff" stroke-width="4"/></svg>
+  <div id="btxt" style="position:absolute;left:90px;top:150px;width:320px;height:200px;display:flex;align-items:center;justify-content:center;text-align:center;color:#7a1023;font-family:AN,HD,sans-serif;text-transform:uppercase;line-height:.95"></div>
+</div>
+<div class="stk" id="bsub" style="background:#fff;color:#7a1023;font-size:50px;left:50%;top:790px"></div>
+<div class="full" id="endc">
+  <div class="pol" id="pol0" style="left:60px;top:150px"><div class="ph" id="po0" style="position:relative;width:100%;height:100%"></div></div>
+  <div class="pol" id="pol1" style="left:410px;top:130px"><div class="ph" id="po1" style="position:relative;width:100%;height:100%"></div></div>
+  <div style="position:absolute;left:40px;top:520px;width:640px;text-align:center">
+    <div class="shine" id="ename" style="font-family:PF,HD,serif;font-weight:700;height:230px;line-height:.98;letter-spacing:3px;display:flex;align-items:center;justify-content:center"></div>
+    <div id="ecta" style="height:120px;font-size:40px;font-weight:700;line-height:1.2;margin-top:10px;display:flex;align-items:center;justify-content:center;text-shadow:0 4px 14px rgba(0,0,0,.6)"></div>
+    <div id="wa" style="display:inline-flex;align-items:center;gap:14px;margin-top:22px;padding:20px 40px;border-radius:99px;background:#25D366;color:#06301a;font-size:36px;font-weight:700">
+      <svg width="44" height="44" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>
+      <span id="wat">WhatsApp</span></div>
+  </div>
+  <div id="mark" style="position:absolute;left:0;width:720px;bottom:34px;text-align:center;font-size:20px;color:rgba(255,255,255,.6)">Made with Jingle</div>
+</div>
+<div id="cap"></div>
+<div class="full" id="leak"></div>
+<div class="full" style="background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.6) 100%)"></div>
+<div class="full" id="flash" style="background:#fff;opacity:0"></div>
+<script src="engine.js"></script>
+<script>
+if (!D.latin) document.body.classList.add("nl");
+// star badge shape
+(() => { let p = []; for (let i = 0; i < 32; i++) { const r = i % 2 ? 78 : 96, a = i * Math.PI / 16; p.push((Math.cos(a) * r).toFixed(1) + "," + (Math.sin(a) * r).toFixed(1)); } $("sp").setAttribute("points", p.join(" ")); })();
+$("sname").innerHTML = esc(D.name); $("ename").innerHTML = esc(D.name);
+$("st1").textContent = (D.tags && D.tags.pain1) || ""; $("st2").textContent = (D.tags && D.tags.pain2) || "";
+$("btxt").textContent = D.badge || ""; $("bsub").textContent = D.badgeSub || ""; $("bsub").style.display = D.badgeSub ? "" : "none";
+$("ecta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+bgOf($("po0"), photo(1)); bgOf($("po1"), photo(2));
+const ITEMS = (D.items || []).slice(0, 3);
+ITEMS.forEach((name, i) => {
+  const w = 720 / ITEMS.length, pan = document.createElement("div"); pan.className = "pan"; pan.id = "pn" + i; pan.style.left = (i * w) + "px"; pan.style.width = w + "px";
+  pan.innerHTML = `<div id="pi${i}"></div>`; $("tri").appendChild(pan);
+  const s = document.createElement("div"); s.className = "stk"; s.id = "tl" + i; s.textContent = name;
+  s.style.cssText += `;font-size:${ITEMS.length > 2 ? 40 : 52}px;left:${i * w + 20}px;top:${[300, 560, 340][i]}px;background:${["#fff", "#FFE14D", "#FF3B5C"][i]};color:${i === 2 ? "#fff" : "#7a1023"}`;
+  $("tri").appendChild(s); bgOf($("pi" + i), photo(i + 1));
+});
+// fit names once (fonts are ready by the first frame; fitted again then)
+function fitAll() { fit($("sname"), 130, 40); fit($("ename"), 110, 36); fit($("btxt"), 150, 40); fit($("ecta"), 44, 24); }
+// confetti and sparkles
+const CONF = []; for (let i = 0; i < 70; i++) CONF.push({ a: rnd() * Math.PI * 2, v: 400 + rnd() * 700, r: rnd() * 6, c: ["#FFE14D", "#FF3B5C", "#fff", "#f2b84b", "#25D366"][i % 5], w: 8 + rnd() * 10 });
+const SPK = []; for (let i = 0; i < 22; i++) SPK.push({ x: rnd() * 720, y: rnd() * 1280, s: 10 + rnd() * 20, p: rnd() * 6 });
+function star4(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); }
+const BEAT = D.beat || [0.51, 0.07];
+function pulse(t) { if (t < BEAT[1]) return 0; const d = (t - BEAT[1]) % BEAT[0]; return Math.exp(-d * 9); }
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fitAll(); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, bp = pulse(t);
+  // background photo per scene
+  let url = "", z = 1, dark = .4, sat = 1, gx = 0;
+  if (k === "hook") { url = photo(0); z = 1.05 + lt * .06 + bp * .03; sat = .55; dark = .5; }
+  else if (k === "shop") { url = photo(0); z = 1.04 + bp * .06 + lt * .02; dark = .3; gx = (1 - io(lt / .3)) * -720; }
+  else if (k === "offer") { url = photo(1); z = 1.15 + bp * .04; dark = .62; }
+  else if (k === "cta") { url = photo(0); z = 1.2; dark = .74; }
+  else if (k === "turn") { url = photo(0); z = 1.3; dark = .8; sat = .3; }
+  bgOf($("bg"), url); $("bg").style.display = url ? "" : "none";
+  $("bg").style.transform = `translateX(${gx}px) scale(${z})`; $("bg").style.filter = sat < 1 ? `saturate(${sat})` : "none";
+  $("grade").style.background = `linear-gradient(rgba(26,4,8,${dark}),rgba(26,4,8,${dark * .3}) 40%,rgba(26,4,8,${Math.min(1, dark + .35)}))`;
+  // problems: split screen, each gets a sticker and a red slash
+  show("split", k === "pain" ? 1 : 0);
+  if (k === "pain") {
+    const two = P.pain1 && P.pain2, a1 = (P.pain1 || P.pain2).start, a2 = two ? P.pain2.start : a1;
+    bgOf($("sp1"), photo(1)); bgOf($("sp2"), photo(2));
+    $("sp1").style.height = two ? "640px" : "1280px"; $("sp2").style.display = two ? "" : "none";
+    $("sp1").style.filter = `grayscale(${t < a1 + .9 ? .2 : 1}) brightness(.8)`; $("sp2").style.filter = `grayscale(${t < a2 + .9 ? .2 : 1}) brightness(.8)`;
+    $("sp1").style.transform = `translateX(${(1 - io(lt / .35)) * 720}px) scale(${1.05 + bp * .04})`;
+    $("sp2").style.transform = `translateX(${(1 - io((t - a1 - .3) / .35)) * -720}px) scale(${1.05 + bp * .04})`;
+    $("st1").style.transform = `rotate(-8deg) scale(${$("st1").textContent ? ob((t - a1 - .4) / .3) : 0})`;
+    $("st2").style.transform = `rotate(7deg) scale(${two && $("st2").textContent ? ob((t - a2 - .4) / .3) : 0})`;
+    const L1 = cl((t - a1 - .85) / .25), L2 = two ? cl((t - a2 - .85) / .25) : 0;
+    $("l1").setAttribute("x2", 40 + 640 * L1); $("l1").setAttribute("y2", 120 + (two ? 440 : 1000) * L1);
+    $("l2").setAttribute("x2", 680 - 640 * L2); $("l2").setAttribute("y2", 700 + 460 * L2);
+  }
+  // rays on the turn and the offer
+  show("rays", (k === "turn" || (k === "offer" && D.badge)) ? 1 : 0);
+  if (k === "turn" || k === "offer") $("rays").style.transform = `rotate(${t * 30}deg) scale(1.8)`;
+  // the shop
+  show("shop", k === "shop" ? cl(lt / .3) : 0);
+  if (k === "shop") { $("shop").style.transform = `scale(${.7 + .3 * ob((lt - .1) / .45)})`; $("sname").style.backgroundPosition = `${100 - ((lt * 90) % 300)}% 0`; }
+  // what they get: panels slide in one by one, each with its sticker
+  show("tri", k === "items" && ITEMS.length ? 1 : 0);
+  if (k === "items" && ITEMS.length) {
+    const step = Math.max(.35, (S.b - S.a - .6) / ITEMS.length);
+    ITEMS.forEach((_, i) => { const st = S.a + i * step, p = io((t - st) / .3);
+      $("pn" + i).style.transform = `translateY(${(1 - p) * (i % 2 ? 1280 : -1280)}px)`; $("pi" + i).style.transform = `scale(${1.1 + bp * .05})`;
+      $("tl" + i).style.transform = `rotate(${[-8, 6, -5][i]}deg) scale(${ob((t - st - .15) / .3)})`; });
+  }
+  // the offer: a spinning star badge
+  show("badge", k === "offer" && D.badge ? 1 : 0); show("bsub", k === "offer" && D.badgeSub && D.badge && lt > .8 ? 1 : 0);
+  if (k === "offer" && D.badge) { $("badge").style.transform = `scale(${ob(lt / .45) * (1 + bp * .06)}) rotate(${(1 - ob(lt / .45)) * -200}deg)`; $("star").style.transform = `rotate(${t * 25}deg)`;
+    $("bsub").style.transform = `translateX(-50%) rotate(-3deg) scale(${ob((lt - .8) / .3)})`; }
+  // the end: photos drop in, the shop's name shines, the button pulses
+  show("endc", k === "cta" ? cl(lt / .35) : 0);
+  if (k === "cta") {
+    $("pol0").style.transform = `translateY(${(1 - ob(lt / .5)) * -700}px) rotate(${-10 + (1 - ob(lt / .5)) * -30}deg)`;
+    $("pol1").style.transform = `translateY(${(1 - ob((lt - .25) / .5)) * -700}px) rotate(${9 + (1 - ob((lt - .25) / .5)) * 30}deg)`;
+    $("ename").style.backgroundPosition = `${100 - ((lt * 90) % 300)}% 0`; $("wa").style.transform = `scale(${1 + bp * .06})`;
+  }
+  // sparkles and confetti
+  const c = $("fx").getContext("2d"); c.clearRect(0, 0, 720, 1280); c.fillStyle = "#ffe7a6";
+  const sa = (k === "hook" || k === "pain") ? .35 : 1;
+  for (const s of SPK) { const a = sa * Math.max(0, Math.sin(t * 3 + s.p)); c.globalAlpha = a; star4(c, s.x, (s.y - t * 20 + 1300) % 1300, s.s * (.5 + .5 * a)); }
+  c.globalAlpha = 1;
+  for (const k2 of ["turn", "offer"]) { const g = segOf(k2); if (!g || (k2 === "offer" && !D.badge)) continue; const d = t - g.a;
+    if (d > 0 && d < 1.6) for (const p of CONF) { const x = 360 + Math.cos(p.a) * p.v * d, y = 560 + Math.sin(p.a) * p.v * d + 900 * d * d;
+      c.save(); c.translate(x, y); c.rotate(p.r + d * 8); c.fillStyle = p.c; c.globalAlpha = 1 - d / 1.6; c.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); c.restore(); } }
+  c.globalAlpha = 1;
+  // captions: big pop-up words (not on the end card, which shows the line itself)
+  const cap = $("cap");
+  caption(t, cap, "pop", k === "cta");
+  cap.style.top = ({ hook: 600, pain: 470, turn: 470, shop: 820, items: 880, offer: 880 }[k] || 820) + "px";
+  cap.style.fontSize = (k === "turn" ? 112 : k === "shop" || k === "items" || k === "offer" ? 70 : 86) + "px";
+  // warm light, a white flash on the big moments, a short shake
+  const lx = 360 + Math.sin(t * .7) * 300, ly = 300 + Math.cos(t * .5) * 400;
+  $("leak").style.background = `radial-gradient(circle at ${lx}px ${ly}px,rgba(255,150,70,.22),rgba(255,150,70,0) 45%)`;
+  let fl = 0; for (const k2 of ["turn", "shop", "offer", "cta"]) { const g = segOf(k2); if (!g) continue; const d = t - g.a; if (d >= 0 && d < .15) fl = Math.max(fl, 1 - d / .15); }
+  $("flash").style.opacity = fl * .8;
+  let sh = 0; const tg = segOf("turn"); if (tg) { const d = t - tg.a; if (d >= 0 && d < .4) sh = 1 - d / .4; }
+  document.body.style.transform = sh ? `translate(${Math.sin(t * 170) * 14 * sh}px,${Math.cos(t * 130) * 10 * sh}px)` : "none";
+}
+</script></body></html>

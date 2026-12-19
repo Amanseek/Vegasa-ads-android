@@ -117,6 +117,7 @@ fun ChooseScreen(said: String, onBack: () -> Unit, onMake: () -> Unit) {
                 Text("What should we make?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Jakarta,
                     modifier = Modifier.padding(top = 16.dp))
                 Text("AI picked the best one for your idea. Tap to change.", color = Color(0xFF9590A8), fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
+                StoryVideoCard(said)
                 KINDS_PAGE.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                         row.forEach { k ->

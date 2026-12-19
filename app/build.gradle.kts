@@ -74,6 +74,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    implementation("androidx.webkit:webkit:1.12.1")   // story videos: the styles are web pages the app plays and records
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.android.billingclient:billing:8.3.0")
 }
