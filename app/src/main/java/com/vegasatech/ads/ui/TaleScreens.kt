@@ -152,6 +152,7 @@ object TaleFlow {
             r.onSuccess { done ->
                 if (old.isNotBlank() && old != done.video) runCatching { File(old).delete() }
                 Tales.keep(ctx, done.copy(shared = if (old.isNotBlank()) t.shared else false))
+                Tales.remember(ctx, done)
                 if (Ui.route == Route.TaleMaking(id)) {
                     Ui.stack.removeAll { it is Route.TaleMaking }
                     Ui.go(Route.TaleReady(id))
@@ -219,15 +220,18 @@ fun TaleScriptScreen(id: String) {
                         Icon(Icons.Rounded.Edit, "Change", tint = V.Muted, modifier = Modifier.padding(start = 6.dp, top = 6.dp).size(16.dp))
                     }
                 }
+                if (t.why.isNotBlank()) Text("✦ ${t.why}", color = V.Lilac, fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 14.dp))
                 Text("STYLE", color = V.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DkChip("Auto · ${Tale.styleName(t.aiStyle)}", on = t.style == t.aiStyle, ai = true) { TaleFlow.update(ctx, t.copy(style = t.aiStyle, music = Tale.MUSIC_FOR[t.aiStyle]!!.first())) }
-                    Tale.STYLES.filter { it.first != t.aiStyle }.forEach { (k, name) -> DkChip(name, on = t.style == k) { TaleFlow.update(ctx, t.copy(style = k, music = Tale.MUSIC_FOR[k]!!.first())) } }
+                    // the AI's own look for this ad (fonts, colours, movement) when it made one, else the style it picked
+                    if (t.look.isNotBlank()) DkChip("Made for you", on = t.ownLook, ai = true) { TaleFlow.update(ctx, t.copy(ownLook = true, style = t.aiStyle, music = Tale.MUSIC_FOR[t.aiStyle]!!.first())) }
+                    else DkChip("Auto · ${Tale.styleName(t.aiStyle)}", on = t.style == t.aiStyle, ai = true) { TaleFlow.update(ctx, t.copy(style = t.aiStyle, music = Tale.MUSIC_FOR[t.aiStyle]!!.first())) }
+                    Tale.STYLES.filter { t.look.isNotBlank() || it.first != t.aiStyle }.forEach { (k, name) ->
+                        DkChip(name, on = !t.usesLook && t.style == k) { TaleFlow.update(ctx, t.copy(style = k, ownLook = false, music = Tale.MUSIC_FOR[k]!!.first())) } }
                 }
                 Text("VOICE AND MUSIC", color = V.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DkChip("Man voice", on = t.voice == "man") { TaleFlow.update(ctx, t.copy(voice = "man")) }
-                    DkChip("Woman voice", on = t.voice == "woman") { TaleFlow.update(ctx, t.copy(voice = "woman")) }
+                    Tale.VOICES.forEach { (k, name) -> DkChip(name, on = t.voice == k) { TaleFlow.update(ctx, t.copy(voice = k)) } }
                     val pool = Tale.MUSIC_FOR[t.style] ?: listOf("bollywood")
                     DkChip("♫ " + (trackOf(t.music)?.name ?: "Music") + " · change") {
                         val i = pool.indexOf(t.music); TaleFlow.update(ctx, t.copy(music = pool[(i + 1).mod(pool.size)]))
@@ -327,12 +331,23 @@ fun TaleReadyScreen(id: String) {
                     else Text("The video isn't on this phone any more. Tap a style below to make it again.", color = V.Muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center).padding(20.dp))
                 }
                 Text("TRY ANOTHER STYLE", color = V.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tale.STYLES.forEach { (k, name) ->
-                        val on = k == t.style
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color.White else V.Card)
+                // all the styles in one row that scrolls sideways; "Made for you" first when the AI made its own look
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (t.look.isNotBlank()) {
+                        val on = t.usesLook
+                        Column(Modifier.width(112.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Color.White else V.Card)
                             .border(1.dp, if (on) Color.White else V.Border, RoundedCornerShape(14.dp))
-                            .press { if (!on && TaleFlow.making == null) { TaleFlow.update(ctx, t.copy(style = k, music = Tale.MUSIC_FOR[k]!!.first())); TaleFlow.make(ctx, id, undo = t) } }
+                            .press { if (!on && TaleFlow.making == null) { TaleFlow.update(ctx, t.copy(ownLook = true, style = t.aiStyle, music = Tale.MUSIC_FOR[t.aiStyle]!!.first())); TaleFlow.make(ctx, id, undo = t) } }
+                            .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("✦ Made for you", color = if (on) V.OnBtn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (on) "This one" else "Free", color = if (on) V.OnBtn.copy(alpha = 0.6f) else V.Muted, fontSize = 11.sp)
+                        }
+                    }
+                    Tale.STYLES.forEach { (k, name) ->
+                        val on = !t.usesLook && k == t.style
+                        Column(Modifier.width(112.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Color.White else V.Card)
+                            .border(1.dp, if (on) Color.White else V.Border, RoundedCornerShape(14.dp))
+                            .press { if (!on && TaleFlow.making == null) { TaleFlow.update(ctx, t.copy(style = k, ownLook = false, music = Tale.MUSIC_FOR[k]!!.first())); TaleFlow.make(ctx, id, undo = t) } }
                             .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(name, color = if (on) V.OnBtn else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(if (on) "This one" else "Free", color = if (on) V.OnBtn.copy(alpha = 0.6f) else V.Muted, fontSize = 11.sp)
@@ -441,7 +456,7 @@ fun TaleRow() {
                 .press { if (TaleFlow.making == t.id) Ui.go(Route.TaleMaking(t.id)) else Ui.go(Route.TaleReady(t.id)) }) {
                 t.photos.firstOrNull()?.let { PhotoBox(it, Modifier.fillMaxSize()) }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
-                Text(if (TaleFlow.making == t.id) "Making…" else Tale.styleName(t.style), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                Text(if (TaleFlow.making == t.id) "Making…" else if (t.usesLook) "Made for you" else Tale.styleName(t.style), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(7.dp))
                 Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(26.dp))
             }

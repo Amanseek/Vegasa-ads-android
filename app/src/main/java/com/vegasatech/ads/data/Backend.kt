@@ -520,6 +520,31 @@ object Backend {
         return null
     }
 
+    /** Free photo addresses for [query] (not downloaded yet). */
+    fun photoList(query: String, tall: Boolean): List<String> = runCatching {
+        if (query.isBlank()) return emptyList()
+        repeat(2) { attempt ->
+            val arr = JSONObject(String(get("/ads/photos?q=" + java.net.URLEncoder.encode(query.take(60), "UTF-8") + if (tall) "&o=tall" else "", 30))).optJSONArray("photos")
+            if (arr != null && arr.length() > 0) return (0 until arr.length()).map { arr.getJSONObject(it).optString("src") }.filter { it.isNotBlank() }
+            if (attempt == 0) Thread.sleep(1500)   // the photo search sometimes answers empty at first
+        }
+        emptyList<String>()
+    }.getOrDefault(emptyList())
+
+    /** The server's picture check: which free photos fit this business (null = it couldn't tell; those are kept). */
+    fun photoCheck(about: String, urls: List<String>): List<Boolean?> = runCatching {
+        if (urls.isEmpty()) return emptyList()
+        val ok = JSONObject(String(postJson("/ads/photocheck", JSONObject().put("about", about.take(200)).put("photos", JSONArray(urls)), 30))).optJSONArray("ok")
+        urls.indices.map { i -> if (ok == null || i >= ok.length() || ok.isNull(i)) null else ok.optBoolean(i) }
+    }.getOrDefault(urls.map { null })
+
+    /** Downloads a free photo once and keeps it on the phone. */
+    fun keepPhoto(ctx: Context, src: String): String? = runCatching {
+        val f = File(Store.mediaDir(ctx), "web_" + hash(src) + ".jpg")
+        if (!f.exists()) f.writeBytes(get(src, 60))
+        f.absolutePath
+    }.getOrNull()
+
     fun webPhoto(ctx: Context, cat: String, tall: Boolean, n: Int): String? {
         for (q in Catalog.PHOTO_Q[cat] ?: listOf("shopping")) {
             repeat(2) { attempt ->
@@ -547,18 +572,27 @@ object Backend {
         val body = JSONObject().put("name", brand.name).put("type", brand.type.ifBlank { brand.cat }).put("area", brand.city.ifBlank { brand.area })
             .put("sells", brand.sellList.joinToString(", ")).put("about", brand.about.take(300)).put("offer", offer.take(400))
             .put("lang", LANG_NAME[lang] ?: "English").put("style", style)
+            // the AI director (as on the website): it decides the story kind, style, scenes and its own look, different from last time
+            .put("director", true).put("recent", JSONArray(Tales.recent)).apply { Tales.last?.let { put("last", it) } }
         val o = JSONObject(String(postJson("/ads/storyscript" + if (retry) "?retry=1" else "", body, 60)))
         val parts = o.optJSONArray("parts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { TalePart(it.optString("id"), it.optString("text")) } }
             ?.filter { it.id.isNotBlank() && it.text.isNotBlank() } ?: emptyList()
         if (parts.none { it.id == "hook" } || parts.none { it.id == "cta" }) throw Problem("We couldn't write your story just now. Please try again.")
         fun strs(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } } ?: emptyList()
-        val st = o.optString("style").takeIf { it in setOf("trendy", "elegant", "food") } ?: "trendy"
+        val st = o.optString("style").takeIf { s -> Tale.STYLES.any { it.first == s } } ?: "trendy"
         val tags = o.optJSONObject("tags")
+        val sc = o.optJSONObject("scenes")
+        val scenes = JSONObject().put("open", sc?.optString("open").orEmpty().ifBlank { "zoom" }).put("middle", sc?.optString("middle").orEmpty().ifBlank { "own" })
+            .put("offer", sc?.optString("offer").orEmpty().ifBlank { "own" }).put("end", sc?.optString("end").orEmpty().ifBlank { "own" })
+        val look = o.optJSONObject("look")?.takeIf { it.optString("family").isNotBlank() }
         return Tale(
-            id = id, offer = offer, style = st, aiStyle = st, voice = if (o.optString("voice") == "man") "man" else "woman",
+            id = id, offer = offer, style = st, aiStyle = st, voice = o.optString("voice").takeIf { it in setOf("man", "man2", "woman") } ?: "man",
             music = o.optString("music").ifBlank { Tale.MUSIC_FOR[st]!!.first() }, lang = lang, parts = parts,
             tag1 = tags?.optString("pain1").orEmpty(), tag2 = tags?.optString("pain2").orEmpty(), items = strs("items"),
             badge = o.optString("badge"), badgeSub = o.optString("badgeSub"), queries = strs("photos"),
+            colours = o.optInt("colours"), seed = 1 + (Math.random() * 1_000_000).toInt(), kind = o.optString("kind").ifBlank { "problem" },
+            scenes = scenes.toString(), why = o.optString("why"), pictures = strs("pictures").take(3),
+            look = look?.toString().orEmpty(), ownLook = look != null,
         )
     }
 

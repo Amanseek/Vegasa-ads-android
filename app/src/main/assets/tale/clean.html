@@ -1,0 +1,117 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<script>window.LOOK={a:"#1F8A70",b:"#1F8A70",ink:"#14304A",paper:"#FFFFFF",head:"PF"};</script>
+<style>
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/poppins600.woff2);font-weight:600}
+@font-face{font-family:PF;src:url(fonts/playfair.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#F6F4EF}
+body{font-family:P,HD,sans-serif;color:#14304A}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.head{font-family:PF,HD,serif;font-weight:700;line-height:1.08;display:flex;align-items:center}
+.card{position:absolute;left:70px;width:580px;height:132px;background:#fff;border-radius:24px;box-shadow:0 14px 40px rgba(20,48,74,.12);display:flex;align-items:center;gap:22px;padding:0 30px}
+.card .t{flex:1;height:110px;display:flex;align-items:center;font-weight:600;line-height:1.2}
+.dot{width:54px;height:54px;border-radius:50%;background:#E8EEF3;flex:none;display:flex;align-items:center;justify-content:center}
+.row{display:flex;align-items:center;gap:18px;font-weight:600;margin:16px 0;line-height:1.15}
+#cap{position:absolute;left:60px;width:600px;bottom:80px;height:120px;text-align:center;display:flex;align-items:flex-end;justify-content:center}
+#cap .in{display:inline;background:#fff;color:#14304A;font-size:31px;font-weight:600;padding:8px 18px;border-radius:14px;line-height:1.6;box-shadow:0 6px 20px rgba(20,48,74,.12);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap .w.on{color:#1F8A70}
+</style></head><body>
+<div class="full" id="lines" style="background:linear-gradient(90deg,rgba(20,48,74,.05) 1px,transparent 1px) 0 0/90px 90px,linear-gradient(rgba(20,48,74,.05) 1px,transparent 1px) 0 0/90px 90px"></div>
+<div id="blob" style="position:absolute;width:760px;height:760px;border-radius:50%;background:#1F8A70;opacity:.1;left:240px;top:-260px"></div>
+<div id="sHook" class="full">
+  <div id="frame" style="position:absolute;left:60px;top:120px;width:600px;height:640px;border-radius:300px 300px 32px 32px;overflow:hidden;box-shadow:0 30px 60px rgba(20,48,74,.18)"><div class="ph full" id="hph" style="width:600px;height:640px"></div></div>
+  <div class="head" id="hookT" style="position:absolute;left:60px;top:800px;width:600px;height:260px;justify-content:center;text-align:center"></div>
+  <div id="line1" style="position:absolute;left:310px;top:1080px;width:100px;height:6px;border-radius:3px;background:#1F8A70"></div>
+</div>
+<div id="sPain" class="full">
+  <div style="position:absolute;left:70px;top:300px;font-size:26px;font-weight:600;letter-spacing:4px;color:#7A8CA0;text-transform:uppercase" id="painH">Sound familiar?</div>
+  <div class="card" id="c1" style="top:370px"><div class="dot"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#D64545" stroke-width="3" stroke-linecap="round"/></svg></div><div class="t" id="c1t"></div></div>
+  <div class="card" id="c2" style="top:540px"><div class="dot"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#D64545" stroke-width="3" stroke-linecap="round"/></svg></div><div class="t" id="c2t"></div></div>
+</div>
+<div class="head" id="turnT" style="position:absolute;left:60px;top:460px;width:600px;height:300px;justify-content:center;text-align:center;color:#1F8A70"></div>
+<div id="sShop" class="full">
+  <div class="ph" id="sph" style="left:0;top:0;width:720px;height:780px"></div>
+  <div style="position:absolute;left:0;top:560px;width:720px;height:220px;background:linear-gradient(rgba(246,244,239,0),#F6F4EF)"></div>
+  <div id="shopBox" style="position:absolute;left:60px;top:760px;width:600px">
+    <div style="font-size:26px;font-weight:600;letter-spacing:4px;color:#1F8A70;text-transform:uppercase" id="meet">Meet</div>
+    <div class="head" id="shopT" style="height:200px;margin-top:6px"></div>
+    <div id="line2" style="width:120px;height:6px;border-radius:3px;background:#1F8A70;margin-top:18px"></div>
+  </div>
+</div>
+<div id="sItems" class="full">
+  <div class="ph" id="iph" style="left:380px;top:200px;width:300px;height:420px;border-radius:24px;box-shadow:0 24px 50px rgba(20,48,74,.18)"></div>
+  <div class="ph" id="iph2" style="left:420px;top:660px;width:260px;height:340px;border-radius:24px;box-shadow:0 24px 50px rgba(20,48,74,.18)"></div>
+  <div id="list" style="position:absolute;left:60px;top:240px;width:320px"></div>
+</div>
+<div id="sOffer" class="full">
+  <div id="offerCard" style="position:absolute;left:80px;top:330px;width:560px;height:560px;background:#fff;border-radius:40px;box-shadow:0 30px 70px rgba(20,48,74,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;border:3px solid #1F8A70">
+    <div style="font-size:26px;font-weight:600;letter-spacing:4px;color:#7A8CA0;text-transform:uppercase" id="offH">Special offer</div>
+    <div class="head" id="badgeT" style="width:480px;height:240px;justify-content:center;color:#1F8A70;margin-top:10px"></div>
+    <div id="bsubT" style="margin-top:14px;padding:12px 28px;border-radius:99px;background:#E8EEF3;font-size:30px;font-weight:600"></div>
+  </div>
+</div>
+<div id="sEnd" class="full">
+  <div class="ph" id="eph" style="left:210px;top:150px;width:300px;height:300px;border-radius:50%;border:10px solid #fff;box-shadow:0 20px 50px rgba(20,48,74,.2)"></div>
+  <div class="head" id="endName" style="position:absolute;left:60px;top:500px;width:600px;height:180px;justify-content:center;text-align:center"></div>
+  <div id="endCta" style="position:absolute;left:60px;top:690px;width:600px;height:110px;font-size:36px;font-weight:600;color:#1F8A70;text-align:center;display:flex;align-items:center;justify-content:center"></div>
+  <div style="position:absolute;left:0;width:720px;top:850px;text-align:center">
+    <div id="wa" style="display:inline-flex;align-items:center;gap:14px;padding:22px 42px;border-radius:99px;background:#25D366;color:#06301a;font-size:34px;font-weight:700;box-shadow:0 14px 30px rgba(37,211,102,.35)">
+      <svg width="42" height="42" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>
+      <span id="wat">WhatsApp</span></div>
+  </div>
+  <div id="mark" style="position:absolute;left:0;width:720px;bottom:30px;text-align:center;font-size:20px;color:rgba(20,48,74,.5)">Made with Jingle</div>
+</div>
+<div id="cap"><span class="in" id="capIn"></span></div>
+<script src="engine.js"></script>
+<script>
+$("hookT").textContent = P.hook ? P.hook.text : ""; $("turnT").textContent = P.turn ? P.turn.text : "";
+$("c1t").textContent = P.pain1 ? P.pain1.text : ""; $("c2t").textContent = P.pain2 ? P.pain2.text : "";
+$("shopT").textContent = D.name || ""; $("endName").textContent = D.name || "";
+$("badgeT").textContent = D.badge || ""; $("bsubT").textContent = D.badgeSub || ""; if (!D.badgeSub) $("bsubT").style.display = "none";
+$("endCta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+if (!D.latin) { $("painH").style.display = "none"; $("meet").style.display = "none"; $("offH").style.display = "none"; }
+bgOf($("hph"), photo(0)); bgOf($("sph"), photo(1)); bgOf($("iph"), photo(2)); bgOf($("iph2"), photo(3)); bgOf($("eph"), photo(0));
+const ITEMS = (D.items || []).slice(0, 5);
+ITEMS.forEach(n => { const r = document.createElement("div"); r.className = "row"; r.style.fontSize = (ITEMS.length > 4 ? 30 : 34) + "px";
+  r.innerHTML = `<svg width="38" height="38" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#1F8A70"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><span>${esc(n)}</span>`; $("list").appendChild(r); });
+// the mix: the hero frame's shape and which side the round light sits on
+const SHAPE = pick(["300px 300px 32px 32px", "40px", "32px 32px 300px 300px"], 2), SIDE = pick([240, -280], 3);
+$("frame").style.borderRadius = SHAPE; $("blob").style.left = SIDE + "px";
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fit($("hookT"), 76, 34); fit($("turnT"), 96, 40); fit($("c1t"), 36, 22); fit($("c2t"), 36, 22); fit($("shopT"), 86, 36); fit($("badgeT"), 150, 50); fit($("endName"), 80, 34); fit($("endCta"), 40, 24); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, dur = S.b - S.a;
+  $("blob").style.transform = `translate(${Math.sin(t * .4) * 40}px,${Math.cos(t * .3) * 30}px)`;
+  show("sHook", k === "hook" ? win(lt, 0, dur, .35) : 0);
+  if (k === "hook") { $("frame").style.transform = `translateY(${(1 - io(lt / .7)) * 60}px)`; $("hph").style.transform = `scale(${1.15 - lt * .03})`;
+    $("hookT").style.opacity = cl((lt - .3) / .5); $("hookT").style.transform = `translateY(${(1 - io((lt - .3) / .6)) * 30}px)`; $("line1").style.transform = `scaleX(${io((lt - .6) / .5)})`; }
+  show("sPain", k === "pain" ? win(lt, 0, dur, .3) : 0);
+  if (k === "pain") { const a1 = (P.pain1 || P.pain2).start, a2 = P.pain2 ? P.pain2.start : 99;
+    $("c1").style.display = P.pain1 ? "" : "none"; $("c2").style.display = P.pain2 ? "" : "none";
+    $("c1").style.opacity = cl((t - a1) / .4); $("c1").style.transform = `translateY(${(1 - io((t - a1) / .5)) * 40}px)`;
+    $("c2").style.opacity = cl((t - a2) / .4); $("c2").style.transform = `translateY(${(1 - io((t - a2) / .5)) * 40}px)`; }
+  show("turnT", k === "turn" ? win(lt, 0, dur, .25) : 0);
+  if (k === "turn") $("turnT").style.transform = `scale(${.92 + .08 * io(lt / .5)})`;
+  show("sShop", k === "shop" ? win(lt, 0, dur, .35) : 0);
+  if (k === "shop") { $("sph").style.transform = `scale(${1.08 - lt * .02})`; $("shopBox").style.opacity = cl((lt - .2) / .5); $("shopBox").style.transform = `translateY(${(1 - io((lt - .2) / .6)) * 40}px)`; $("line2").style.transform = `scaleX(${io((lt - .6) / .5)})`; $("line2").style.transformOrigin = "left"; }
+  show("sItems", k === "items" ? win(lt, 0, dur, .3) : 0);
+  if (k === "items") { $("iph").style.transform = `translateY(${(1 - io(lt / .6)) * 60}px)`; $("iph").style.opacity = cl(lt / .4); $("iph2").style.transform = `translateY(${(1 - io((lt - .3) / .6)) * 60}px)`; $("iph2").style.opacity = cl((lt - .3) / .4);
+    const step = Math.max(.3, (dur - .6) / Math.max(1, ITEMS.length));
+    [...$("list").children].forEach((r, i) => { const s = .3 + i * step; r.style.opacity = cl((lt - s) / .3); r.style.transform = `translateX(${(1 - io((lt - s) / .4)) * -30}px)`; }); }
+  show("sOffer", k === "offer" && D.badge ? win(lt, 0, dur, .3) : 0);
+  if (k === "offer" && D.badge) { $("offerCard").style.transform = `scale(${.9 + .1 * ob(lt / .5)})`; $("badgeT").style.opacity = cl((lt - .25) / .3); }
+  show("sEnd", k === "cta" ? cl(lt / .4) : 0);
+  if (k === "cta") { $("eph").style.transform = `scale(${io(lt / .5)})`; $("endName").style.opacity = cl((lt - .2) / .4); $("endCta").style.opacity = cl((lt - .4) / .4); $("wa").style.transform = `translateY(${(1 - io((lt - .5) / .5)) * 40}px)`; $("wa").style.opacity = cl((lt - .5) / .4); }
+  caption(t, $("capIn"), "line", k === "hook" || k === "turn" || k === "pain" || k === "cta" || (k === "offer" && D.badge));
+  $("cap").style.opacity = $("capIn").style.opacity;
+}
+</script>
+<script src="scenes.js"></script></body></html>

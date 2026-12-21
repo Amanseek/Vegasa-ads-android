@@ -1,0 +1,135 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<script>window.LOOK={a:"#8A1D4F",b:"#E8B64C",ink:"#4A0E2E",paper:"#FFF3D6",head:"PF"};</script>
+<style>
+@font-face{font-family:PF;src:url(fonts/playfair.woff2);font-weight:700}
+@font-face{font-family:GV;src:url(fonts/greatvibes.woff2)}
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/poppins600.woff2);font-weight:600}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#4A0E2E}
+body{font-family:P,HD,sans-serif;color:#FFF3D6}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.gold{background:linear-gradient(100deg,#C8902E 0%,#FFE7A6 35%,#FFF8E1 50%,#FFE7A6 65%,#C8902E 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.serif{font-family:PF,HD,serif;font-weight:700;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
+.arch{position:absolute;overflow:hidden;border-radius:999px 999px 24px 24px;border:8px solid #E8B64C;box-shadow:0 0 0 6px #4A0E2E,0 0 0 9px #E8B64C,0 30px 60px rgba(0,0,0,.5)}
+.arch .ph{position:absolute;left:0;top:0;width:100%;height:100%}
+.leaf{position:absolute;left:0;top:0;width:720px;height:150px}
+#cap{position:absolute;left:50px;width:620px;bottom:90px;height:130px;text-align:center;display:flex;align-items:flex-end;justify-content:center}
+#cap .in{display:inline;background:rgba(40,6,24,.82);color:#FFF3D6;font-size:32px;font-weight:600;padding:8px 18px;border-radius:14px;line-height:1.6;border:2px solid rgba(232,182,76,.6);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap .w.on{color:#FFD36E}
+</style></head><body>
+<div class="full" id="glow" style="background:radial-gradient(circle at 50% 40%,#8A1D4F,#4A0E2E 60%,#2A0619)"></div>
+<svg class="full" id="mandala" viewBox="-360 -640 720 1280" style="opacity:.16"></svg>
+<div class="ph full" id="bg"></div>
+<div class="full" id="veil" style="background:linear-gradient(rgba(42,6,25,.55),rgba(42,6,25,.15) 40%,rgba(42,6,25,.8))"></div>
+<svg class="leaf" id="toran" viewBox="0 0 720 150"></svg>
+<canvas id="fx" width="720" height="1280" class="full"></canvas>
+<div id="sHook" class="full">
+  <div class="serif gold" id="hookT" style="position:absolute;left:50px;top:420px;width:620px;height:400px"></div>
+  <div id="orn1" style="position:absolute;left:210px;top:850px;width:300px;height:40px"><svg viewBox="0 0 300 40" width="300" height="40"><path d="M0 20H120M180 20H300" stroke="#E8B64C" stroke-width="3"/><path d="M150 4l12 16-12 16-12-16z" fill="#E8B64C"/></svg></div>
+</div>
+<div id="sPain" class="full">
+  <div id="p1" style="position:absolute;left:70px;top:420px;width:580px;height:150px;border:3px solid #E8B64C;border-radius:24px;background:rgba(42,6,25,.75);display:flex;align-items:center;justify-content:center;text-align:center;padding:0 30px"><div id="p1t" style="height:120px;width:100%;display:flex;align-items:center;justify-content:center;font-weight:600;line-height:1.2"></div></div>
+  <div id="p2" style="position:absolute;left:70px;top:620px;width:580px;height:150px;border:3px solid #E8B64C;border-radius:24px;background:rgba(42,6,25,.75);display:flex;align-items:center;justify-content:center;text-align:center;padding:0 30px"><div id="p2t" style="height:120px;width:100%;display:flex;align-items:center;justify-content:center;font-weight:600;line-height:1.2"></div></div>
+</div>
+<div id="turnT" style="position:absolute;left:40px;top:470px;width:640px;height:300px;font-family:GV,PF,HD,cursive;color:#FFD36E;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;text-shadow:0 0 30px rgba(255,200,90,.5)"></div>
+<div id="sShop" class="full">
+  <div class="arch" id="a0" style="left:160px;top:170px;width:400px;height:560px"><div class="ph" id="a0i"></div></div>
+  <div class="serif gold" id="shopT" style="position:absolute;left:50px;top:780px;width:620px;height:200px"></div>
+</div>
+<div id="sItems" class="full">
+  <div class="arch" id="a1" style="left:40px;top:200px;width:300px;height:420px"><div class="ph" id="a1i"></div></div>
+  <div class="arch" id="a2" style="left:380px;top:260px;width:300px;height:420px"><div class="ph" id="a2i"></div></div>
+  <div id="list" style="position:absolute;left:60px;top:760px;width:600px;text-align:center"></div>
+</div>
+<div id="sOffer" class="full">
+  <svg id="medal" viewBox="-100 -100 200 200" width="560" height="560" style="position:absolute;left:80px;top:310px"></svg>
+  <div class="serif" id="badgeT" style="position:absolute;left:190px;top:440px;width:340px;height:220px;color:#4A0E2E"></div>
+  <div id="bsubT" style="position:absolute;left:110px;top:900px;width:500px;text-align:center;font-family:GV,PF,HD,cursive;font-size:64px;color:#FFD36E"></div>
+</div>
+<div id="sEnd" class="full">
+  <div class="arch" id="ea" style="left:210px;top:150px;width:300px;height:400px"><div class="ph" id="eai"></div></div>
+  <div class="serif gold" id="endName" style="position:absolute;left:50px;top:590px;width:620px;height:170px"></div>
+  <div id="endCta" style="position:absolute;left:60px;top:770px;width:600px;height:110px;font-family:GV,PF,HD,cursive;font-size:58px;color:#FFD36E;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1"></div>
+  <div style="position:absolute;left:0;width:720px;top:910px;text-align:center">
+    <div id="wa" style="display:inline-flex;align-items:center;gap:14px;padding:22px 42px;border-radius:99px;background:#25D366;color:#06301a;font-size:34px;font-weight:700;box-shadow:0 0 0 4px #E8B64C">
+      <svg width="42" height="42" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>
+      <span id="wat">WhatsApp</span></div>
+  </div>
+  <div id="mark" style="position:absolute;left:0;width:720px;bottom:30px;text-align:center;font-size:20px;color:rgba(255,243,214,.55)">Made with Jingle</div>
+</div>
+<div id="cap"><span class="in" id="capIn"></span></div>
+<script src="engine.js"></script>
+<script>
+$("hookT").textContent = P.hook ? P.hook.text : ""; $("turnT").textContent = P.turn ? P.turn.text : "";
+$("p1t").textContent = P.pain1 ? P.pain1.text : ""; $("p2t").textContent = P.pain2 ? P.pain2.text : "";
+$("shopT").textContent = D.name || ""; $("endName").textContent = D.name || "";
+$("badgeT").textContent = D.badge || ""; $("bsubT").textContent = D.badgeSub || "";
+$("endCta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+if (!D.latin) { $("turnT").style.fontFamily = "PF,HD,serif"; $("endCta").style.fontFamily = "PF,HD,serif"; $("bsubT").style.fontFamily = "PF,HD,serif"; }
+bgOf($("a0i"), photo(0)); bgOf($("a1i"), photo(1)); bgOf($("a2i"), photo(2)); bgOf($("eai"), photo(0));
+const ITEMS = (D.items || []).slice(0, 4);
+ITEMS.forEach(n => { const r = document.createElement("span"); r.style.cssText = "display:inline-block;margin:8px;padding:12px 26px;border-radius:99px;border:2px solid #E8B64C;background:rgba(42,6,25,.7);font-size:32px;font-weight:600";
+  r.textContent = n; $("list").appendChild(r); });
+// the mandala behind everything: its petals and rings are part of the mix
+const PET = pick([8, 12, 16], 2), RINGS = pick([3, 4, 5], 3);
+let m = ""; for (let r = 1; r <= RINGS; r++) { const R0 = 90 + r * 70; m += `<circle r="${R0}" fill="none" stroke="#E8B64C" stroke-width="2"/>`;
+  for (let i = 0; i < PET * (r % 2 ? 1 : 2); i++) { const a = i / (PET * (r % 2 ? 1 : 2)) * Math.PI * 2; m += `<ellipse cx="${(R0 * Math.cos(a)).toFixed(1)}" cy="${(R0 * Math.sin(a)).toFixed(1)}" rx="16" ry="34" fill="#E8B64C" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(1)} ${(R0 * Math.cos(a)).toFixed(1)} ${(R0 * Math.sin(a)).toFixed(1)})"/>`; } }
+$("mandala").innerHTML = m;
+// a toran (string of leaves and marigolds) across the top
+let tr = `<path d="M0 20 Q360 70 720 20" stroke="#E8B64C" stroke-width="4" fill="none"/>`;
+for (let i = 0; i < 13; i++) { const x = 30 + i * 55, y = 20 + 50 * Math.sin(Math.PI * x / 720) * .9; tr += i % 2 ? `<circle cx="${x}" cy="${y + 26}" r="18" fill="#FF9A1F"/><circle cx="${x}" cy="${y + 26}" r="9" fill="#FFC94D"/>` : `<path d="M${x} ${y} q16 30 0 62 q-16 -32 0 -62z" fill="#2E8B57"/>`; }
+$("toran").innerHTML = tr;
+// the gold medal for the price
+let md = ""; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; md += `${(96 * Math.cos(a)).toFixed(1)},${(96 * Math.sin(a)).toFixed(1)} ${(84 * Math.cos(a + .098)).toFixed(1)},${(84 * Math.sin(a + .098)).toFixed(1)} `; }
+$("medal").innerHTML = `<polygon points="${md}" fill="#E8B64C"/><circle r="78" fill="#FFE7A6"/><circle r="70" fill="none" stroke="#C8902E" stroke-width="3"/>`;
+// diyas and sparkles, drawn on the canvas
+const SP = []; for (let i = 0; i < 46; i++) SP.push({ x: rnd() * 720, y: rnd() * 1280, s: 3 + rnd() * 7, p: rnd() * 6, v: 20 + rnd() * 50 });
+function fx(t) { const c = $("fx").getContext("2d"); c.clearRect(0, 0, 720, 1280);
+  for (const s of SP) { const y = (s.y - t * s.v + 1280) % 1280, a = .4 + .6 * Math.abs(Math.sin(t * 2 + s.p)); c.fillStyle = `rgba(255,215,120,${a})`; c.beginPath(); c.arc(s.x, y, s.s * .6, 0, 7); c.fill(); }
+  for (const x of [90, 630]) { const y = 1160, f = .85 + .15 * Math.sin(t * 18 + x);
+    c.fillStyle = "#B5541B"; c.beginPath(); c.ellipse(x, y, 46, 22, 0, 0, Math.PI); c.fill();
+    const g = c.createRadialGradient(x, y - 30, 0, x, y - 30, 90); g.addColorStop(0, "rgba(255,190,80,.55)"); g.addColorStop(1, "rgba(255,190,80,0)"); c.fillStyle = g; c.beginPath(); c.arc(x, y - 30, 90, 0, 7); c.fill();
+    c.fillStyle = "#FFC94D"; c.beginPath(); c.moveTo(x, y - 52 * f); c.quadraticCurveTo(x + 16, y - 14, x, y); c.quadraticCurveTo(x - 16, y - 14, x, y - 52 * f); c.fill(); } }
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fit($("hookT"), 90, 40); fit($("turnT"), 130, 54); fit($("p1t"), 40, 24); fit($("p2t"), 40, 24); fit($("shopT"), 92, 40); fit($("badgeT"), 110, 40); fit($("endName"), 84, 36); fit($("endCta"), 62, 30); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, dur = S.b - S.a;
+  fx(t);
+  $("mandala").style.transform = `rotate(${t * 6}deg)`;
+  document.querySelectorAll(".gold").forEach(e => e.style.backgroundPosition = `${(t * 40) % 300}% 0`);
+  let url = "", z = 1;
+  if (k === "hook") { url = photo(0); z = 1.12 - lt * .03; } else if (k === "pain" || k === "turn") { url = photo(1); z = 1.2; }
+  bgOf($("bg"), url); $("bg").style.opacity = url ? (k === "hook" ? .9 : .5) : 0; $("bg").style.transform = `scale(${z})`; $("veil").style.opacity = url ? 1 : 0;
+  show("sHook", k === "hook" ? win(lt, 0, dur, .35) : 0);
+  if (k === "hook") { $("hookT").style.opacity = cl((lt - .2) / .5); $("hookT").style.transform = `translateY(${(1 - io((lt - .2) / .6)) * 40}px)`; $("orn1").style.transform = `scaleX(${io((lt - .5) / .6)})`; }
+  show("sPain", k === "pain" ? win(lt, 0, dur, .3) : 0);
+  if (k === "pain") { const a1 = (P.pain1 || P.pain2).start, a2 = P.pain2 ? P.pain2.start : 99;
+    $("p1").style.display = P.pain1 ? "" : "none"; $("p2").style.display = P.pain2 ? "" : "none";
+    $("p1").style.opacity = cl((t - a1) / .4); $("p1").style.transform = `scale(${.9 + .1 * io((t - a1) / .5)})`;
+    $("p2").style.opacity = cl((t - a2) / .4); $("p2").style.transform = `scale(${.9 + .1 * io((t - a2) / .5)})`; }
+  show("turnT", k === "turn" ? win(lt, 0, dur, .25) : 0);
+  if (k === "turn") $("turnT").style.transform = `scale(${.7 + .3 * ob(lt / .5)})`;
+  show("sShop", k === "shop" ? win(lt, 0, dur, .35) : 0);
+  if (k === "shop") { $("a0").style.transform = `translateY(${(1 - ob(lt / .6)) * 400}px)`; $("a0i").style.transform = `scale(${1.1 - lt * .02})`; $("shopT").style.opacity = cl((lt - .4) / .5); }
+  show("sItems", k === "items" ? win(lt, 0, dur, .3) : 0);
+  if (k === "items") { $("a1").style.transform = `rotate(-4deg) translateY(${(1 - ob(lt / .5)) * 500}px)`; $("a2").style.transform = `rotate(4deg) translateY(${(1 - ob((lt - .25) / .5)) * 500}px)`;
+    const step = Math.max(.3, (dur - .6) / Math.max(1, ITEMS.length));
+    [...$("list").children].forEach((r, i) => { const s = .5 + i * step; r.style.opacity = cl((lt - s) / .25); r.style.transform = `scale(${.7 + .3 * ob((lt - s) / .35)})`; }); }
+  show("sOffer", k === "offer" && D.badge ? win(lt, 0, dur, .25) : 0);
+  if (k === "offer" && D.badge) { const s = ob(lt / .5); $("medal").style.transform = `scale(${s}) rotate(${lt * 15}deg)`; $("badgeT").style.transform = `scale(${s})`; $("bsubT").style.opacity = cl((lt - .6) / .4); }
+  show("sEnd", k === "cta" ? cl(lt / .4) : 0);
+  if (k === "cta") { $("ea").style.transform = `translateY(${(1 - ob(lt / .55)) * -300}px)`; $("endName").style.opacity = cl((lt - .25) / .4); $("endCta").style.opacity = cl((lt - .45) / .4);
+    $("wa").style.transform = `scale(${1 + .05 * Math.sin(t * 6) * cl((lt - 1) / .3)})`; }
+  caption(t, $("capIn"), "line", k === "hook" || k === "turn" || k === "pain" || k === "cta" || (k === "offer" && D.badge));
+  $("cap").style.opacity = $("capIn").style.opacity;
+}
+</script>
+<script src="scenes.js"></script></body></html>

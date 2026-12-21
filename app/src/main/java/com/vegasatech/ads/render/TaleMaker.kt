@@ -82,11 +82,22 @@ object TaleMaker {
 
     // ---------------------------------------------------------------- photos
 
-    /** Photos for the video: the ones already chosen, then free ones from the AI's searches, then ones that suit the business. */
+    /** Photos for the video: the ones already chosen, then the AI's own pictures for the main scenes (first video only),
+     *  then free ones from the AI's searches that the picture check says fit this business, then ones that suit the business. */
     fun photos(ctx: Context, tale: Tale): List<String> {
         val got = tale.photos.filter { File(it).exists() }.toMutableList()
-        for (q in tale.queries) { if (got.size >= 4) break
-            runCatching { Backend.photoFor(ctx, q, tall = true, n = tale.photoN) }.getOrNull()?.takeIf { it !in got }?.let { got.add(it) } }
+        if (got.isNotEmpty()) return got
+        // pictures made just for this ad: opening, business, offer (null where one couldn't be made)
+        if (tale.pictures.isNotEmpty()) runCatching { Backend.story(ctx, tale.pictures, if (tale.kind == "festival") "festive" else "none") }
+            .getOrNull()?.filterNotNull()?.forEach { if (it !in got) got.add(it) }
+        // free photos: a few for each of the AI's searches, checked by the AI, the first that fits each search
+        val b = Store.state.brand
+        val cand = tale.queries.map { q -> Backend.photoList(q, tall = true).let { l -> if (l.isEmpty()) l else (0 until minOf(4, l.size)).map { l[(tale.photoN + it) % minOf(4, l.size)] }.distinct() } }
+        val all = cand.flatten().distinct().take(12)
+        val fit = all.zip(Backend.photoCheck(listOf(b.name, b.sellList.joinToString(", ")).filter { it.isNotBlank() }.joinToString(", "), all)).toMap()
+        for (c in cand) { if (got.size >= 6) break
+            val u = c.firstOrNull { fit[it] != false } ?: continue
+            Backend.keepPhoto(ctx, u)?.takeIf { it !in got }?.let { got.add(it) } }
         var n = tale.photoN
         while (got.size < 3 && n < tale.photoN + 4) {
             runCatching { Backend.webPhoto(ctx, Store.state.brand.cat, true, n) }.getOrNull()?.takeIf { it !in got }?.let { got.add(it) }
@@ -125,7 +136,26 @@ object TaleMaker {
 
     private fun isLatin(s: String) = s.count { it.isLetter() && it.code > 0x24F } < s.count { it.isLetter() } / 3 + 1
 
-    private fun dataJs(tale: Tale, lines: List<Line>, dur: Float, photos: Int, beat: Pair<Float, Float>?): String {
+    /** The colour sets of every style (assets/tale/themes.json, the same as the website). */
+    private fun themes(dir: File): JSONObject = runCatching { JSONObject(File(dir, "themes.json").readText()) }.getOrDefault(JSONObject())
+
+    /** This video's mix number: keeps the AI's colour set and varies the small touches (as the website does). */
+    private fun mixOf(tale: Tale, dir: File): Int {
+        val n = themes(dir).optJSONArray(tale.style)?.length()?.coerceAtLeast(1) ?: 1
+        return (tale.colours.mod(n)) + n * (tale.seed.coerceAtLeast(0) / n + 1)
+    }
+
+    /** The style page with this video's colour set swapped in (the look page has no sets). */
+    private fun pageWithColours(dir: File, page: String, mix: Int): String {
+        var html = File(dir, "$page.html").readText()
+        val list = themes(dir).optJSONArray(page) ?: return html
+        val swap = list.optJSONObject(mix.mod(list.length())) ?: return html
+        for (from in swap.keys()) if (from != "__css") html = html.replace(from, swap.optString(from), ignoreCase = true)
+        swap.optString("__css").takeIf { it.isNotBlank() }?.let { css -> html = html.replaceFirst("</style>", "$css</style>", ignoreCase = true) }
+        return html
+    }
+
+    private fun dataJs(tale: Tale, lines: List<Line>, dur: Float, photos: Int, beat: Pair<Float, Float>?, mix: Int): String {
         val b = Store.state.brand
         val o = JSONObject()
             .put("name", if (b.badge) b.name.ifBlank { tale.part("shop")?.text ?: "" } else "").put("phone", b.phone)
@@ -134,6 +164,9 @@ object TaleMaker {
             .put("tags", JSONObject().put("pain1", tale.tag1).put("pain2", tale.tag2)).put("items", JSONArray(tale.items))
             .put("badge", tale.badge).put("badgeSub", tale.badgeSub)
             .put("photos", JSONArray((0 until photos).map { "p$it.jpg" }))
+            .put("mix", mix).put("kind", tale.kind)
+            .put("scenes", if (tale.usesLook) JSONObject() else runCatching { JSONObject(tale.scenes) }.getOrDefault(JSONObject()))
+        if (tale.usesLook) runCatching { o.put("look", JSONObject(tale.look)) }
         if (beat != null) o.put("beat", JSONArray(listOf(beat.first.toDouble(), beat.second.toDouble())))
         return "window.D=$o;"
     }
@@ -158,15 +191,24 @@ object TaleMaker {
         if (photoList.isEmpty()) throw Backend.Problem("We couldn't find photos for your video. Please check your internet, or add your own photo.")
         val withPhotos = tale.copy(photos = photoList)
         val dir = withContext(Dispatchers.IO) { runDir(ctx) }
-        val n = withContext(Dispatchers.IO) { var k = 0; photoList.take(4).forEach { if (putPhoto(it, File(dir, "p$k.jpg"))) k++ }; k }
+        val n = withContext(Dispatchers.IO) { var k = 0; photoList.take(6).forEach { if (putPhoto(it, File(dir, "p$k.jpg"))) k++ }; k }
         if (n == 0) throw Backend.Problem("We couldn't open the photos for your video. Please try again.")
         val beat = withContext(Dispatchers.IO) { runCatching { Backend.beatOf(ctx, tale.music) }.getOrNull() }
-        withContext(Dispatchers.IO) { File(dir, "data.js").writeText(dataJs(withPhotos, lines, dur, n, beat)) }
+        // the AI's own look while they keep it ("Made for you"), else the style they picked, with its colour set
+        val page = if (tale.usesLook) "look" else tale.style
+        val mix = mixOf(tale, dir)
+        withContext(Dispatchers.IO) {
+            File(dir, "data.js").writeText(dataJs(withPhotos, lines, dur, n, beat, mix))
+            File(dir, "run.html").writeText(pageWithColours(dir, page, mix))
+        }
 
         onStep(Step(3, "Putting it all together"))
         val music = withContext(Dispatchers.IO) { runCatching { Sound.decode(Backend.music(ctx, tale.music)) }.getOrNull() }
-        val out = File(Store.mediaDir(ctx), "tale_${tale.id}_${tale.style}_${System.currentTimeMillis() % 100000}.mp4")
-        record(ctx, dir, tale.style, dur, out, lines, music, onProgress, onFrame)
+        val out = File(Store.mediaDir(ctx), "tale_${tale.id}_${page}_${System.currentTimeMillis() % 100000}.mp4")
+        // the first frame is the cover (what phones and WhatsApp show before it plays): the opening line fully shown
+        val hook = lines.firstOrNull { it.id == "hook" }
+        val cover = min(dur - 0.5f, max(0.8f, (hook?.end ?: 1.2f) - 0.15f))
+        record(ctx, dir, "run", dur, out, lines, music, onProgress, onFrame, cover)
         return withPhotos.copy(video = out.absolutePath)
     }
 
@@ -174,7 +216,7 @@ object TaleMaker {
 
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun record(ctx: Context, dir: File, style: String, dur: Float, out: File, lines: List<Line>, music: Sound.Pcm?,
-                               onProgress: (Float) -> Unit, onFrame: (Bitmap) -> Unit) {
+                               onProgress: (Float) -> Unit, onFrame: (Bitmap) -> Unit, cover: Float = -1f) {
         val act = host?.get() ?: throw Backend.Problem("Please keep Jingle open while your video is made.")
         var web: WebView? = null
         var box: FrameLayout? = null
@@ -226,7 +268,7 @@ object TaleMaker {
             var f = 0
             while (f < frames) {
                 // every second frame is drawn (15 a second), each kept for two frames: smooth enough, twice as fast to make
-                val t = f / FPS.toFloat()
+                val t = if (f == 0 && cover >= 0f) cover else f / FPS.toFloat()
                 js(w, "R(${"%.3f".format(java.util.Locale.US, t)});1")
                 withContext(Dispatchers.Main) {
                     withTimeoutOrNull(500) { suspendCancellableCoroutine<Unit> { c -> w.postVisualStateCallback(f.toLong(), object : WebView.VisualStateCallback() { override fun onComplete(id: Long) { if (c.isActive) c.resume(Unit) } }) } }

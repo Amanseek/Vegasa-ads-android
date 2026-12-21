@@ -1,0 +1,131 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<script>window.LOOK={a:"#E8112D",b:"#FFE600",ink:"#111111",paper:"#FFFFFF",head:"AN",caps:true};</script>
+<style>
+@font-face{font-family:AN;src:url(fonts/anton.woff2)}
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#E8112D}
+body{font-family:P,HD,sans-serif;color:#fff}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.big{font-family:AN,HD,sans-serif;text-transform:uppercase;line-height:.95;text-align:center;display:flex;align-items:center;justify-content:center}
+body.nl .big{text-transform:none;font-family:HD,sans-serif;line-height:1.15}
+.tick{position:absolute;left:-40px;width:800px;height:96px;background:#FFE600;color:#111;font-family:AN,HD,sans-serif;font-size:58px;white-space:nowrap;overflow:hidden;display:flex;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tick span{display:inline-block;padding-right:40px}
+.chip{position:absolute;left:60px;width:600px;height:150px;background:#111;color:#fff;border-radius:22px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 30px;font-weight:700;line-height:1.1;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.cell{position:absolute;width:330px;height:420px;border:8px solid #fff;border-radius:18px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.cell .ph{position:absolute;left:0;top:0;width:100%;height:100%}
+.cell b{position:absolute;left:0;right:0;bottom:0;padding:12px 10px;background:#111;color:#FFE600;font-family:AN,HD,sans-serif;font-size:36px;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cap{position:absolute;left:40px;width:640px;bottom:90px;height:180px;text-align:center;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;font-family:AN,HD,sans-serif;font-size:62px;text-transform:uppercase;line-height:1.05}
+#cap .w{display:inline-block;margin:0 8px;color:#fff;-webkit-text-stroke:3px #111;paint-order:stroke fill}
+#cap .w.on{color:#FFE600}
+body.nl #cap{text-transform:none;font-family:HD,sans-serif;font-size:48px}
+#rays,#flash,#stripes,#tk1,#tk3,#tk4{display:none!important}#tk2{display:flex;justify-content:center}</style></head><body>
+<div class="full" id="stripes" style="background:repeating-linear-gradient(-35deg,rgba(255,255,255,.07) 0 60px,rgba(255,255,255,0) 60px 120px)"></div>
+<div class="ph full" id="bg"></div>
+<div class="full" id="shade" style="background:linear-gradient(rgba(17,17,17,.15),rgba(17,17,17,.7))"></div>
+<div id="sHook" class="full">
+  <div class="big" id="hookT" style="position:absolute;left:40px;top:330px;width:640px;height:520px;color:#fff;text-shadow:0 10px 0 rgba(0,0,0,.25)"></div>
+  <div class="tick" id="tk1" style="top:180px;transform:rotate(-6deg)"><span id="tk1t"></span></div>
+</div>
+<div id="sPain" class="full">
+  <div class="chip" id="c1" style="top:400px"><span id="c1t"></span></div>
+  <div class="chip" id="c2" style="top:640px"><span id="c2t"></span></div>
+  <svg class="full" viewBox="0 0 720 1280"><line id="z1" x1="70" y1="475" x2="70" y2="475" stroke="#FFE600" stroke-width="16" stroke-linecap="round"/><line id="z2" x1="70" y1="715" x2="70" y2="715" stroke="#FFE600" stroke-width="16" stroke-linecap="round"/></svg>
+</div>
+<div id="sTurn" class="full">
+  <svg id="burst" viewBox="-100 -100 200 200" width="620" height="620" style="position:absolute;left:50px;top:330px"><polygon id="bp" fill="#FFE600" stroke="#111" stroke-width="5"/></svg>
+  <div class="big" id="turnT" style="position:absolute;left:160px;top:470px;width:400px;height:340px;color:#111"></div>
+</div>
+<div id="sShop" class="full">
+  <div class="tick" id="tk2" style="top:250px;height:200px;background:#111;color:#fff;font-size:120px;transform:rotate(-4deg)"><span id="tk2t"></span></div>
+  <div class="tick" id="tk3" style="top:900px;transform:rotate(3deg)"><span id="tk3t"></span></div>
+</div>
+<div id="sItems" class="full">
+  <div class="cell" id="g0" style="left:20px;top:150px"><div class="ph" id="g0i"></div><b id="g0t"></b></div>
+  <div class="cell" id="g1" style="left:370px;top:200px"><div class="ph" id="g1i"></div><b id="g1t"></b></div>
+  <div class="cell" id="g2" style="left:20px;top:610px"><div class="ph" id="g2i"></div><b id="g2t"></b></div>
+  <div class="cell" id="g3" style="left:370px;top:660px"><div class="ph" id="g3i"></div><b id="g3t"></b></div>
+</div>
+<div id="sOffer" class="full">
+  <div class="full" id="rays" style="background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,230,0,.28) 0deg 10deg,rgba(0,0,0,0) 10deg 20deg)"></div>
+  <div class="big" id="badgeT" style="position:absolute;left:30px;top:300px;width:660px;height:420px;color:#FFE600;-webkit-text-stroke:6px #111;paint-order:stroke fill;text-shadow:0 16px 0 #111"></div>
+  <div id="bsubT" style="position:absolute;left:110px;top:760px;width:500px;height:110px;background:#fff;color:#E8112D;border-radius:999px;font-family:AN,HD,sans-serif;font-size:56px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;white-space:nowrap;overflow:hidden"></div>
+  <div class="tick" id="tk4" style="top:1010px;transform:rotate(-3deg)"><span id="tk4t"></span></div>
+</div>
+<div id="sEnd" class="full">
+  <div style="position:absolute;left:0;top:0;width:720px;height:1280px;background:#111"></div>
+  
+  <div class="ph" id="eph" style="left:110px;top:120px;width:500px;height:500px;border-radius:50%;border:12px solid #FFE600;box-shadow:0 20px 60px rgba(0,0,0,.6)"></div>
+  <div class="big" id="endName" style="position:absolute;left:40px;top:650px;width:640px;height:200px;color:#fff"></div>
+  <div id="endCta" style="position:absolute;left:60px;top:860px;width:600px;height:90px;font-size:38px;text-align:center;display:flex;align-items:center;justify-content:center;color:#FFE600"></div>
+  <div style="position:absolute;left:0;width:720px;top:970px;text-align:center">
+    <div id="wa" style="display:inline-flex;align-items:center;gap:14px;padding:22px 42px;border-radius:99px;background:#25D366;color:#06301a;font-size:36px;font-weight:700">
+      <svg width="44" height="44" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>
+      <span id="wat">WhatsApp</span></div>
+  </div>
+  <div id="mark" style="position:absolute;left:0;width:720px;bottom:30px;text-align:center;font-size:20px;color:rgba(255,255,255,.55)">Made with Jingle</div>
+</div>
+<div id="cap"></div>
+<div class="full" id="flash" style="background:#fff;opacity:0"></div>
+<script src="engine.js"></script>
+<script>
+if (!D.latin) document.body.classList.add("nl");
+const TK = pick(["Limited time", "Don't miss it", "Today only", "Hurry"], 1);
+const rep = s => (" " + s + " ★").repeat(8);
+$("hookT").textContent = P.hook ? P.hook.text : ""; $("turnT").textContent = P.turn ? P.turn.text : "No problem!";
+$("c1t").textContent = D.tags && D.tags.pain1 ? D.tags.pain1 : (P.pain1 ? P.pain1.text : ""); $("c2t").textContent = D.tags && D.tags.pain2 ? D.tags.pain2 : (P.pain2 ? P.pain2.text : "");
+$("tk1t").textContent = rep(TK); $("tk2t").textContent = D.name || ""; $("tk3t").textContent = rep(TK); $("tk4t").textContent = rep(TK);
+$("badgeT").textContent = D.badge || ""; $("bsubT").textContent = D.badgeSub || "";
+$("endName").textContent = D.name || ""; $("endCta").textContent = P.cta ? P.cta.text : ""; $("wat").textContent = D.phone ? "WhatsApp " + D.phone : "WhatsApp";
+$("mark").style.display = D.mark ? "" : "none";
+const IT = (D.items || []).slice(0, 4);
+for (let i = 0; i < 4; i++) { bgOf($("g" + i + "i"), photo(i)); $("g" + i + "t").textContent = IT[i] || ""; if (!IT[i]) $("g" + i + "t").style.display = "none"; }
+bgOf($("eph"), photo(0));
+// the star's points, the stripes' angle and which way the ribbons run: part of the mix
+const NPT = pick([14, 18, 24], 2), ANG = pick([-35, 35, -20], 3), DIR = pick([1, -1], 4);
+$("stripes").style.background = `repeating-linear-gradient(${ANG}deg,rgba(255,255,255,.07) 0 60px,rgba(255,255,255,0) 60px 120px)`;
+$("bp").setAttribute("points", Array.from({ length: NPT * 2 }, (_, i) => { const a = i * Math.PI / NPT, r = i % 2 ? 72 : 98; return (r * Math.cos(a)).toFixed(1) + "," + (r * Math.sin(a)).toFixed(1); }).join(" "));
+const show = (id, o) => { const e = $(id); e.style.opacity = o; e.style.display = o > 0 ? "" : "none"; };
+const run = (id, t, speed) => { $(id).style.transform = `translateX(${(((t * speed * DIR) % 400) + 400) % 400 - 400}px)`; };
+let fitted = false;
+function R(t) {
+  if (!fitted) { fit($("hookT"), 150, 60); fit($("turnT"), 110, 44); fit($("c1t").parentNode, 58, 28); fit($("c2t").parentNode, 58, 28); fit($("badgeT"), 260, 90); fit($("endName"), 120, 48); fit($("endCta"), 40, 24); fitted = true; }
+  const S = seg(t), k = S.k, lt = t - S.a, dur = S.b - S.a;
+  // a white flash on every scene change, quick and loud like a sale
+  $("flash").style.opacity = Math.max(0, .55 - lt * 3.5) * (t > .2 ? 1 : 0);
+  let url = "", z = 1;
+  if (k === "hook") { url = photo(0); z = 1.25 - lt * .05; }
+  else if (k === "shop") { url = photo(1); z = 1.1 + lt * .05; }
+  else if (k === "offer") { url = photo(0); z = 1.3; }
+  bgOf($("bg"), url); $("bg").style.opacity = url ? 1 : 0; $("bg").style.transform = `scale(${z + (k === "hook" ? Math.max(0, .15 - lt * .5) : 0)})`;
+  $("bg").style.filter = k === "offer" ? "brightness(.35) saturate(1.3)" : "saturate(1.3)";
+  $("shade").style.opacity = url ? 1 : 0;
+  show("sHook", k === "hook" ? win(lt, 0, dur, .15) : 0);
+  if (k === "hook") { $("hookT").style.transform = `scale(${.4 + .6 * ob(lt / .35)}) rotate(${-3 + Math.sin(t * 8) * .6}deg)`; run("tk1t", t, 160); }
+  show("sPain", k === "pain" ? win(lt, 0, dur, .15) : 0);
+  if (k === "pain") { const a1 = (P.pain1 || P.pain2).start, a2 = P.pain2 ? P.pain2.start : 99;
+    $("c1").style.display = P.pain1 ? "" : "none"; $("c2").style.display = P.pain2 ? "" : "none";
+    $("c1").style.transform = `translateX(${(1 - ob((t - a1) / .3)) * -900}px) rotate(-2deg)`; $("c2").style.transform = `translateX(${(1 - ob((t - a2) / .3)) * 900}px) rotate(2deg)`;
+    $("z1").setAttribute("x2", 70 + 580 * io((t - a1 - .7) / .3)); $("z2").setAttribute("x2", 70 + 580 * io((t - a2 - .7) / .3)); }
+  show("sTurn", k === "turn" ? win(lt, 0, dur, .1) : 0);
+  if (k === "turn") { const s = ob(lt / .35); $("burst").style.transform = `scale(${s}) rotate(${lt * 40}deg)`; $("turnT").style.transform = `scale(${s}) rotate(-6deg)`; }
+  show("sShop", k === "shop" ? win(lt, 0, dur, .15) : 0);
+  if (k === "shop") {  run("tk3t", t, -180); $("tk2").style.transform = `rotate(-4deg) scaleY(${ob(lt / .3)})`; }
+  show("sItems", k === "items" ? win(lt, 0, dur, .15) : 0);
+  if (k === "items") { const step = Math.max(.25, (dur - .4) / 4);
+    for (let i = 0; i < 4; i++) { const s = i * step, e = $("g" + i); e.style.opacity = cl((lt - s) / .12); e.style.transform = `scale(${1.4 - .4 * ob((lt - s) / .3)}) rotate(${(i % 2 ? 3 : -3)}deg)`; } }
+  show("sOffer", k === "offer" ? win(lt, 0, dur, .12) : 0);
+  if (k === "offer") { const s = lt - .15; $("badgeT").style.transform = `scale(${s < 0 ? 3 : 1 + Math.max(0, 1 - s / .16) * 1.2 + .04 * Math.sin(t * 9)}) rotate(-4deg)`; $("badgeT").style.opacity = cl(s / .05);
+    $("rays").style.transform = `rotate(${t * 20}deg)`; $("bsubT").style.transform = `translateY(${(1 - ob((lt - .5) / .3)) * 300}px)`; $("bsubT").style.display = D.badgeSub ? "" : "none"; run("tk4t", t, 200); }
+  show("sEnd", k === "cta" ? cl(lt / .25) : 0);
+  if (k === "cta") { $("eph").style.transform = `scale(${ob(lt / .45)}) rotate(${Math.sin(t * 2) * 3}deg)`; $("endName").style.transform = `translateY(${(1 - ob((lt - .2) / .4)) * 200}px)`;
+    $("wa").style.transform = `scale(${1 + .06 * Math.sin(t * 7) * cl((lt - .8) / .3)})`; }
+  caption(t, $("cap"), "pop", k === "hook" || k === "turn" || k === "pain" || k === "offer" || k === "cta");
+}
+</script>
+<script src="scenes.js"></script></body></html>

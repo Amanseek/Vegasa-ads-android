@@ -1,0 +1,259 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=720,initial-scale=1">
+<script src="data.js"></script>
+<script>window.LOOK={a:"#5B2EFF",b:"#FFE14D",ink:"#141018",paper:"#F7F1E6",head:"P"};</script>
+<style>
+@font-face{font-family:P;src:url(fonts/poppins700.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/poppins800.woff2);font-weight:800}
+@font-face{font-family:HD;src:url(fonts/hind-deva.woff2);font-weight:700}
+@font-face{font-family:HD;src:url(fonts/hind-latin.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:720px;height:1280px;overflow:hidden;background:#111}
+body{font-family:P,HD,sans-serif;color:#fff}
+.full{position:absolute;left:0;top:0;width:720px;height:1280px}
+.ph{position:absolute;background-size:cover;background-position:center}
+.sc{position:absolute;left:0;top:0;width:720px;height:1280px;overflow:hidden;display:none}
+.head{line-height:.95;display:flex;flex-wrap:wrap;align-content:center}
+.mask{flex:none;display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em;margin-right:.2em}
+.wd{display:inline-block;white-space:pre}
+.ob>*{flex:none}
+.ch{display:inline-block;white-space:pre}
+#cap{position:absolute;left:50px;width:620px;bottom:86px;height:140px;text-align:center;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#cap .in{display:inline;font-size:33px;font-weight:700;padding:8px 16px;border-radius:14px;line-height:1.6;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap .w{border-radius:8px;padding:0 4px}
+</style></head><body>
+<canvas id="tex" width="360" height="640" class="full" style="width:720px;height:1280px"></canvas>
+<div class="ph full" id="bg"></div>
+<div class="full" id="tint"></div>
+<canvas id="fx" width="720" height="1280" class="full"></canvas>
+<div class="full" id="stage"></div>
+<div id="cap"><span class="in" id="capIn"></span></div>
+<canvas id="grain" width="360" height="640" class="full" style="width:720px;height:1280px;opacity:.16;pointer-events:none;z-index:9"></canvas>
+<script src="engine.js"></script>
+<script>
+/*
+ * "Made for you": one flexible style. The AI director's recipe (D.look) decides the look family, fonts, colours,
+ * text effect, text movement and texture, so every ad gets a look of its own, built from tested parts.
+ *   family: block (bold colour blocks) | dark (matte black, premium) | depth (words behind the photo) | paper (cream, doodles) | glow (warm festive light)
+ *   head / accent / body: font names below. colors: {bg, ink, a, b}. text: gradient | shadow3d | outline | marker | foil | neon | plain
+ *   motion: wipe | beat | slam | type | float. texture: grain | paper | bokeh | none
+ */
+const FONTS = { bebas: ["Bebas", "bebas.woff2", 400, 1.0], oswald: ["Oswald", "oswald.woff2", 700, .95], barlow: ["Barlow", "barlow.woff2", 800, .95], anton: ["AntonX", "anton.woff2", 400, 1.0],
+  unbounded: ["Unbounded", "unbounded.woff2", 800, .7], archivo: ["Archivo", "archivo.woff2", 400, .75], syne: ["Syne", "syne.woff2", 800, .78], abril: ["Abril", "abril.woff2", 400, .82],
+  dmserif: ["DMSerif", "dmserif.woff2", 400, .85], dmitalic: ["DMSerifI", "dmserif-i.woff2", 400, .85], pacifico: ["Pacifico", "pacifico.woff2", 400, .7], kalam: ["Kalam", "kalam.woff2", 700, .8],
+  stylescript: ["StyleScript", "stylescript.woff2", 400, .9], kaushan: ["Kaushan", "kaushan.woff2", 400, .8], lobster: ["Lobster", "lobster.woff2", 400, .85], righteous: ["Righteous", "righteous.woff2", 400, .8],
+  monoton: ["Monoton", "monoton.woff2", 400, .62], poppins: ["P", "poppins800.woff2", 800, .75], playfair: ["PF", "playfair.woff2", 700, .82] };
+const SCRIPT = { deva: /[\u0900-\u097F]/, guru: /[\u0A00-\u0A7F]/, guj: /[\u0A80-\u0AFF]/, beng: /[\u0980-\u09FF]/, tamil: /[\u0B80-\u0BFF]/, telugu: /[\u0C00-\u0C7F]/ };
+const SFONTS = { deva: { head: ["AnekDeva", "anek-deva.woff2", 800], accent: ["YatraDeva", "yatra-deva.woff2", 400], body: ["BalooDeva", "baloo-deva.woff2", 800] },
+  guru: { head: ["AnekGuru", "anek-guru.woff2", 800], accent: ["Langar", "langar.woff2", 400], body: ["BalooGuru", "baloo-guru.woff2", 800] },
+  guj: { head: ["AnekGuj", "anek-guj.woff2", 800] }, beng: { head: ["AnekBangla", "anek-bangla.woff2", 800] }, tamil: { head: ["AnekTamil", "anek-tamil.woff2", 800] },
+  telugu: { head: ["Timmana", "timmana.woff2", 400], body: ["AnekTelugu", "anek-telugu.woff2", 800] } };
+const FAM = {
+  block: { head: "bebas", accent: "pacifico", body: "poppins", colors: { bg: "#F7F1E6", ink: "#141018", a: "#5B2EFF", b: "#FFE14D" }, text: "shadow3d", motion: "beat", texture: "grain" },
+  dark: { head: "unbounded", accent: "dmitalic", body: "poppins", colors: { bg: "#0E0E11", ink: "#F4F1EA", a: "#C9F158", b: "#FF6B3D" }, text: "plain", motion: "wipe", texture: "grain" },
+  depth: { head: "anton", accent: "kaushan", body: "poppins", colors: { bg: "#E4262F", ink: "#FFFFFF", a: "#111111", b: "#FFE14D" }, text: "outline", motion: "slam", texture: "grain" },
+  paper: { head: "archivo", accent: "kalam", body: "poppins", colors: { bg: "#FBF3E4", ink: "#2B1D14", a: "#FF5A36", b: "#FFD84D" }, text: "marker", motion: "beat", texture: "paper" },
+  glow: { head: "abril", accent: "stylescript", body: "poppins", colors: { bg: "#3B0A24", ink: "#FFF1D6", a: "#E8B64C", b: "#FF8A3D" }, text: "foil", motion: "float", texture: "bokeh" },
+};
+const R0 = D.look || {};
+const FAMILY = FAM[R0.family] ? R0.family : pick(Object.keys(FAM), 2);
+const BASE = FAM[FAMILY];
+const okFont = n => (FONTS[n] ? n : null);
+const hex = v => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v) : null);
+const CL = { bg: hex(R0.colors && R0.colors.bg) || BASE.colors.bg, ink: hex(R0.colors && R0.colors.ink) || BASE.colors.ink, a: hex(R0.colors && R0.colors.a) || BASE.colors.a, b: hex(R0.colors && R0.colors.b) || BASE.colors.b };
+// words must stay readable: if the AI's text and background colours are too close, the text goes black or white
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4))); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const contrast = (x, y) => { const p = lum(x), q = lum(y); return (Math.max(p, q) + .05) / (Math.min(p, q) + .05); };
+if (contrast(CL.ink, CL.bg) < 4.5) CL.ink = lum(CL.bg) > .4 ? "#141018" : "#FFFFFF";
+const onA = contrast("#FFFFFF", CL.a) >= 3 ? "#FFFFFF" : "#141018", onB = contrast("#FFFFFF", CL.b) >= 3 ? "#FFFFFF" : "#141018";
+const TXT = ["gradient", "shadow3d", "outline", "marker", "foil", "neon", "plain"].includes(R0.text) ? R0.text : BASE.text;
+const MOT = ["wipe", "beat", "slam", "type", "float"].includes(R0.motion) ? R0.motion : BASE.motion;
+const TEXT = ["grain", "paper", "bokeh", "none"].includes(R0.texture) ? R0.texture : BASE.texture;
+window.LOOK = { a: CL.a, b: CL.b, ink: FAMILY === "dark" || FAMILY === "glow" || FAMILY === "depth" ? "#111" : CL.ink, paper: CL.bg, head: "LHEAD", dark: FAMILY === "dark" };
+
+// ---- fonts: only the chosen ones (and the ones for the ad's language) are loaded ----
+const ALL = D.parts.map(p => p.text).join(" ") + " " + (D.name || "") + " " + (D.badge || "") + " " + (D.badgeSub || "");
+const SCR = Object.keys(SCRIPT).filter(k => SCRIPT[k].test(ALL));
+const faces = [], fam = (role, name) => { const f = FONTS[okFont(name) || BASE[role]]; faces.push(`@font-face{font-family:L${role};src:url(fonts/${f[1]});font-weight:${f[2]}}`); return f; };
+const FH = fam("head", R0.head), FA = fam("accent", R0.accent), FB = fam("body", R0.body);
+const chain = { head: ["Lhead"], accent: ["Laccent"], body: ["Lbody"] };
+for (const s of SCR) for (const role of ["head", "accent", "body"]) { const sf = SFONTS[s][role] || SFONTS[s].head; faces.push(`@font-face{font-family:${sf[0]}S${role};src:url(fonts/${sf[1]});font-weight:${sf[2]}}`); chain[role].push(sf[0] + "S" + role); }
+const F = r => chain[r].concat(["P", "HD", "sans-serif"]).join(",");
+const st = document.createElement("style"); st.textContent = faces.join("\n") + `\n:root{--a:${CL.a};--b:${CL.b};--ink:${CL.ink};--bg:${CL.bg}}`; document.head.appendChild(st);
+window.LOOK.head = F("head").split(",")[0];
+const CAPS = D.latin && (FH[0] === "Bebas" || FH[0] === "Oswald" || FH[0] === "Barlow" || FH[0] === "AntonX" || FH[0] === "Unbounded" || FH[0] === "Archivo");
+const HW = FH[3];   // how wide the heading font runs (for sizing)
+
+// ---- helpers ----
+const $s = $("stage");
+const el = (css, html = "", parent = $s) => { const d = document.createElement("div"); d.style.cssText = css; d.innerHTML = html; parent.appendChild(d); return d; };
+const scene = () => el("");
+document.querySelectorAll("#stage > div").forEach(d => d.className = "sc");
+const sc = () => { const d = scene(); d.className = "sc"; return d; };
+const photoIn = (p, css, i) => { const d = el("position:absolute;background-size:cover;background-position:center;" + css, "", p); bgOf(d, photo(i)); return d; };
+const txt = id => (P[id] ? P[id].text : "");
+const keyWord = s => { const w = s.split(/\s+/); return w.find(x => /[₹\d%]/.test(x)) || w.slice().sort((x, y) => y.length - x.length)[0] || ""; };
+const effect = (node, onColor) => {
+  const s = node.style;
+  if (TXT === "gradient") { s.backgroundImage = `linear-gradient(95deg,${CL.a},${CL.b})`; s.webkitBackgroundClip = "text"; s.backgroundClip = "text"; s.color = "transparent"; }
+  else if (TXT === "foil") { node.classList.add("foil"); s.backgroundImage = `linear-gradient(100deg,${CL.a} 0%,#FFF3C4 35%,#FFFDF2 50%,#FFE7A6 62%,${CL.a} 100%)`; s.backgroundSize = "300% 100%"; s.webkitBackgroundClip = "text"; s.backgroundClip = "text"; s.color = "transparent"; s.filter = `drop-shadow(0 0 14px ${CL.a}66)`; }
+  else if (TXT === "shadow3d") { s.color = onColor; s.textShadow = `3px 3px 0 ${CL.b},6px 6px 0 ${CL.a},9px 9px 18px rgba(0,0,0,.35)`; }
+  else if (TXT === "neon") { s.color = "#fff"; s.textShadow = `0 0 6px #fff,0 0 18px ${CL.b},0 0 40px ${CL.b},0 0 70px ${CL.b}`; }
+  else s.color = onColor;
+};
+/** Big words that move in: wipe (rise from a hidden floor), beat (drop on the beat), slam, type, float. [mark] = one word on a coloured marker. */
+function kinetic(parent, text, css, max, min, onColor, mark = true) {
+  const box = el(`position:absolute;font-family:${F("head")};${CAPS ? "text-transform:uppercase;" : ""}` + css, "", parent);
+  box.className = "head";
+  const kw = mark && (TXT === "marker" || TXT === "outline") ? keyWord(text) : "";
+  box.innerHTML = text.split(/\s+/).map(w => `<span class="mask"><span class="wd"${w === kw ? ' data-k="1"' : ""}>${esc(w)}</span></span>`).join(" ");
+  const words = [...box.querySelectorAll(".wd")];
+  words.forEach(w => { effect(w, onColor); if (w.dataset.k) { w.style.backgroundImage = `linear-gradient(transparent 52%,${CL.b} 52%,${CL.b} 92%,transparent 92%)`; w.style.backgroundSize = "0% 100%"; w.style.backgroundRepeat = "no-repeat"; if (TXT !== "marker") { w.style.color = "transparent"; w.style.webkitTextStroke = `2px ${onColor}`; } } });
+  if (MOT === "type") words.forEach(w => { w.innerHTML = [...w.textContent].map(c => `<span class="ch">${esc(c)}</span>`).join(""); });
+  box.fitIt = () => fit(box, Math.round(max / HW * .75), min);
+  box.at = (lt) => {
+    const n = words.length;
+    words.forEach((w, i) => {
+      const s = lt - .12 - i * (MOT === "beat" ? .13 : .07);
+      if (MOT === "wipe") w.style.transform = `translateY(${(1 - io(cl(s / .45))) * 110}%)`;
+      else if (MOT === "beat") { w.style.opacity = s > 0 ? 1 : 0; w.style.transform = `scale(${s > 0 ? 1 + .35 * Math.max(0, 1 - s / .12) : 1.35})`; }
+      else if (MOT === "float") { w.style.opacity = cl(s / .5); w.style.transform = `translateY(${(1 - io(cl(s / .7))) * 40}px)`; }
+      else if (MOT === "type") [...w.children].forEach((c, j) => c.style.opacity = lt > .1 + (i * 6 + j) * .035 ? 1 : 0);
+      if (w.dataset.k) w.style.backgroundSize = `${io(cl((lt - .5 - n * .08) / .35)) * 100}% 100%`;
+    });
+    if (MOT === "slam") { const s = lt - .1; box.style.opacity = s > 0 ? 1 : 0; box.style.transform = `scale(${s > 0 ? 1 + 1.2 * Math.max(0, 1 - s / .16) : 2.2}) rotate(${s > 0 ? -3 - 9 * Math.max(0, 1 - s / .16) : -12}deg)`; }
+    box.querySelectorAll(".foil").forEach(f => f.style.backgroundPosition = `${(lt * 40) % 300}% 0`);
+  };
+  return box;
+}
+const small = (parent, text, css) => { const d = el(`position:absolute;font-family:${F("body")};font-weight:700;` + css, "", parent); d.textContent = text; return d; };
+const accent = (parent, text, css) => { const d = el(`position:absolute;font-family:${F("accent")};line-height:1;` + css, "", parent); d.textContent = text; return d; };
+
+// ---- textures, drawn once ----
+(() => { const c = $("grain").getContext("2d"), im = c.createImageData(360, 640);
+  for (let i = 0; i < im.data.length; i += 4) { const n = 128 + (rnd() - .5) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = n; im.data[i + 3] = 255; } c.putImageData(im, 0, 0);
+  $("grain").style.mixBlendMode = "overlay"; if (TEXT === "none") $("grain").style.display = "none"; if (TEXT === "paper") $("grain").style.opacity = .1; })();
+(() => { const c = $("tex").getContext("2d"); c.fillStyle = CL.bg; c.fillRect(0, 0, 360, 640);
+  if (TEXT === "paper") { for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(120,90,60,${rnd() * .06})`; c.fillRect(rnd() * 360, rnd() * 640, 1 + rnd() * 3, .5 + rnd()); } } })();
+const BOK = []; for (let i = 0; i < 26; i++) BOK.push({ x: rnd() * 720, y: rnd() * 1280, r: 20 + rnd() * 70, p: rnd() * 6, v: 8 + rnd() * 20 });
+function bokeh(t, a = 1) { const c = $("fx").getContext("2d"); c.clearRect(0, 0, 720, 1280); if (TEXT !== "bokeh" || a <= 0) return;
+  for (const b of BOK) { const y = (b.y - t * b.v + 1400) % 1400 - 60, g = c.createRadialGradient(b.x, y, 0, b.x, y, b.r);
+    const al = (.18 + .12 * Math.sin(t + b.p)) * a; g.addColorStop(0, `rgba(255,214,140,${al})`); g.addColorStop(1, "rgba(255,214,140,0)"); c.fillStyle = g; c.beginPath(); c.arc(b.x, y, b.r, 0, 7); c.fill(); } }
+
+// ================= the scenes, laid out for the look family =================
+const DARKBG = FAMILY === "dark" || FAMILY === "glow";
+const ON = FAMILY === "paper" || FAMILY === "block" ? CL.ink : CL.ink;
+const S = {};
+// -- opening --
+{ const s = sc(); S.hook = s; let ph, head, echo, kick;
+  if (FAMILY === "block") { ph = photoIn(s, "left:0;top:0;width:720px;height:760px;clip-path:polygon(0 0,100% 0,100% 88%,0 100%)", 0); el(`position:absolute;left:0;top:660px;width:720px;height:620px;background:${CL.a};clip-path:polygon(0 15%,100% 0,100% 100%,0 100%)`, "", s);
+    head = kinetic(s, txt("hook"), "left:50px;top:760px;width:620px;height:380px", 150, 50, onA); }
+  else if (FAMILY === "dark") { ph = photoIn(s, "left:0;top:0;width:720px;height:1280px;filter:brightness(.42) saturate(.85)", 0); el(`position:absolute;left:0;top:0;width:720px;height:1280px;background:linear-gradient(transparent 40%,${CL.bg} 92%)`, "", s);
+    kick = small(s, (D.name || "").toUpperCase(), `left:54px;top:620px;font-size:20px;letter-spacing:6px;color:${CL.a}`); head = kinetic(s, txt("hook"), "left:50px;top:660px;width:620px;height:420px;align-content:flex-start", 120, 44, CL.ink); }
+  else if (FAMILY === "depth") { el(`position:absolute;inset:0;background:${CL.bg}`, "", s); echo = el(`position:absolute;left:-30px;top:300px;width:900px;white-space:nowrap;font-family:${F("head")};font-size:330px;line-height:.85;color:transparent;-webkit-text-stroke:3px ${CL.ink}55;${CAPS ? "text-transform:uppercase" : ""}`, esc(txt("hook").split(/\s+/)[0] || ""), s);
+    ph = photoIn(s, "left:130px;top:170px;width:460px;height:620px;border-radius:24px;box-shadow:0 30px 60px rgba(0,0,0,.4)", 0); head = kinetic(s, txt("hook"), "left:40px;top:760px;width:640px;height:360px", 130, 46, CL.ink); }
+  else if (FAMILY === "paper") { const pol = el("position:absolute;left:150px;top:150px;width:420px;height:520px;background:#fff;padding:16px 16px 70px;box-shadow:0 20px 40px rgba(60,40,20,.25);transform:rotate(-4deg)", "", s);
+    ph = photoIn(pol, "position:relative;width:100%;height:100%", 0); el(`position:absolute;left:150px;top:-18px;width:130px;height:40px;background:rgba(255,216,77,.8);transform:rotate(3deg)`, "", pol);
+    head = kinetic(s, txt("hook"), "left:50px;top:740px;width:620px;height:340px", 110, 40, CL.ink);
+    el(`position:absolute;left:520px;top:640px;width:140px;height:120px`, `<svg viewBox="0 0 140 120" width="140" height="120"><path id="arr" d="M110 110 C 130 60, 90 20, 30 18 M30 18 l18 -14 M30 18 l16 16" fill="none" stroke="${CL.a}" stroke-width="5" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260"/></svg>`, s); }
+  else { ph = photoIn(s, "left:0;top:0;width:720px;height:1280px;filter:brightness(.55) saturate(1.1)", 0); el(`position:absolute;inset:0;background:radial-gradient(circle at 50% 70%,transparent,${CL.bg}EE 75%)`, "", s);
+    head = kinetic(s, txt("hook"), "left:50px;top:520px;width:620px;height:420px;justify-content:center;text-align:center", 110, 40, CL.ink);
+    el(`position:absolute;left:260px;top:960px;width:200px;height:2px;background:${CL.a}`, "", s); }
+  S.hookRun = (lt, t) => { ph.style.transform = `scale(${1.12 - lt * .03})`; head.at(lt); if (echo) echo.style.transform = `translateX(${-lt * 18}px)`; if (kick) kick.style.opacity = cl(lt / .4);
+    const arr = s.querySelector("#arr"); if (arr) arr.setAttribute("stroke-dashoffset", 260 * (1 - io(cl((lt - .8) / .5)))); };
+  S.hookFit = () => head.fitIt(); }
+// -- problems / wishes / reasons --
+{ const s = sc(); S.pain = s; const mk = D.kind === "reasons" ? "n" : (D.kind === "problem" || D.kind === "beforeafter" || !D.kind) ? "x" : "v";
+  el(`position:absolute;inset:0;background:${FAMILY === "block" ? CL.a : FAMILY === "depth" ? CL.bg : "transparent"}`, "", s);
+  const ph = DARKBG ? photoIn(s, "left:0;top:0;width:720px;height:1280px;filter:brightness(.3) blur(2px)", 1) : null;
+  const icon = i => mk === "n" ? `<b style="font-family:${F("head")};font-size:46px;color:${CL.b}">${i + 1}</b>` : mk === "x" ? `<svg width="36" height="36" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="${CL.b}" stroke-width="3.4" stroke-linecap="round"/></svg>` : `<svg width="38" height="38" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="${CL.b}" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>`;
+  const lines = ["pain1", "pain2"].filter(k => P[k]).map((k, i) => {
+    const y = 360 + i * 300;
+    const card = FAMILY === "paper"
+      ? el(`position:absolute;left:${60 + i * 30}px;top:${y}px;width:580px;height:220px;background:#FFFDF6;box-shadow:0 12px 26px rgba(60,40,20,.18);transform:rotate(${i ? 2 : -2}deg);padding:26px 34px;display:flex;align-items:center;gap:22px`, "", s)
+      : el(`position:absolute;left:50px;top:${y}px;width:620px;height:220px;border-radius:${FAMILY === "dark" ? 6 : 28}px;padding:24px 34px;display:flex;align-items:center;gap:24px;background:${FAMILY === "block" ? "#141018" : FAMILY === "depth" ? "#111" : FAMILY === "glow" ? "rgba(40,6,24,.72)" : "rgba(255,255,255,.06)"};${FAMILY === "glow" ? `border:2px solid ${CL.a};` : FAMILY === "dark" ? "border-top:2px solid " + CL.a + ";" : ""}`, "", s);
+    const ic = el("flex:none;width:64px;display:flex;justify-content:center", icon(i), card);
+    const tx = el(`flex:1;height:170px;display:flex;align-items:center;line-height:1.15;font-family:${FAMILY === "paper" ? F("accent") : F("body")};font-weight:700;color:${FAMILY === "paper" ? CL.ink : "#fff"}`, "", card); tx.textContent = P[k].text;
+    return { k, card, ic, tx };
+  });
+  S.painFit = () => lines.forEach(l => fit(l.tx, FAMILY === "paper" ? 58 : 50, 24));
+  S.painRun = (lt, t) => { if (ph) ph.style.transform = `scale(${1.1 + lt * .02})`;
+    lines.forEach((l, i) => { const a = P[l.k].start, x = t - a; l.card.style.opacity = cl(x / .2); l.card.style.transform = (FAMILY === "paper" ? `rotate(${i ? 2 : -2}deg) ` : "") + `translateX(${(1 - io(cl(x / .4))) * (i ? 700 : -700)}px)`; l.ic.style.transform = `scale(${ob(cl((x - .3) / .3))})`; }); }; }
+// -- the turn --
+{ const s = sc(); S.turn = s; el(`position:absolute;inset:0;background:${FAMILY === "block" || FAMILY === "depth" ? CL.b : CL.bg}`, "", s);
+  const bar = el(`position:absolute;left:40px;top:560px;width:640px;height:180px;background:${FAMILY === "block" || FAMILY === "depth" ? CL.a : CL.b};border-radius:10px;transform-origin:left`, "", s);
+  const head = kinetic(s, txt("turn"), "left:60px;top:470px;width:600px;height:360px;justify-content:center;text-align:center", 130, 50, FAMILY === "block" || FAMILY === "depth" ? onA : onB, false);
+  S.turnFit = () => head.fitIt(); S.turnRun = lt => { bar.style.transform = `scaleX(${io(cl(lt / .35))}) rotate(-2deg)`; head.at(lt); }; }
+// -- the business --
+{ const s = sc(); S.shop = s; const ph = photoIn(s, `left:0;top:0;width:720px;height:${FAMILY === "paper" || FAMILY === "block" ? 820 : 1280}px;${DARKBG ? "filter:brightness(.5)" : ""}`, 1);
+  if (!DARKBG) el(`position:absolute;left:0;top:700px;width:720px;height:580px;background:${FAMILY === "depth" ? CL.bg : FAMILY === "block" ? CL.a : CL.bg}`, "", s);
+  else el(`position:absolute;inset:0;background:linear-gradient(transparent 35%,${CL.bg} 90%)`, "", s);
+  const name = kinetic(s, D.name || "", `left:50px;top:${DARKBG ? 700 : 760}px;width:620px;height:260px;${FAMILY === "glow" ? "justify-content:center;text-align:center" : ""}`, 140, 50, FAMILY === "block" ? onA : CL.ink, false);
+  const tag = accent(s, D.badgeSub || "", `left:56px;top:${DARKBG ? 980 : 1030}px;font-size:46px;color:${FAMILY === "block" || FAMILY === "depth" ? CL.b : CL.a};${FAMILY === "glow" ? "left:0;width:720px;text-align:center" : ""}`);
+  S.shopFit = () => name.fitIt(); S.shopRun = lt => { ph.style.transform = `scale(${1.1 - lt * .025})`; name.at(lt); tag.style.opacity = cl((lt - .7) / .4); tag.style.transform = `rotate(-4deg) translateY(${(1 - io(cl((lt - .7) / .5))) * 20}px)`; }; }
+// -- what they offer --
+{ const s = sc(); S.items = s; const ph = photoIn(s, "left:0;top:0;width:720px;height:1280px;filter:brightness(.55)", 2);
+  el(`position:absolute;inset:0;background:linear-gradient(${FAMILY === "paper" ? CL.bg + "00" : "transparent"} 30%,${FAMILY === "paper" ? CL.bg : "rgba(0,0,0,.75)"} 80%)`, "", s);
+  const pills = (D.items || []).slice(0, 4).map((n, i) => { const d = el(`position:absolute;left:${50 + (i % 2) * 320}px;top:${760 + Math.floor(i / 2) * 120}px;max-width:300px;padding:16px 26px;border-radius:${FAMILY === "dark" ? 4 : 99}px;font-family:${F("body")};font-weight:800;font-size:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${i % 2 ? CL.b : CL.a};color:${i % 2 ? onB : onA};box-shadow:0 12px 24px rgba(0,0,0,.3)`, "", s); d.textContent = n; return d; });
+  S.itemsRun = lt => { ph.style.transform = `scale(${1.05 + lt * .03})`; const step = .22; pills.forEach((p, i) => { const x = lt - .2 - i * step; p.style.opacity = x > 0 ? 1 : 0; p.style.transform = `scale(${x > 0 ? 1 + .3 * Math.max(0, 1 - x / .15) : .5}) rotate(${(i % 2 ? 3 : -3)}deg)`; }); }; }
+// -- the offer: the price rolls in like a counter, then a sticker slams on --
+{ const s = sc(); S.offer = s; const ph = photoIn(s, `left:0;top:0;width:720px;height:1280px;filter:brightness(${DARKBG ? .35 : .45}) blur(3px)`, 2);
+  el(`position:absolute;inset:0;background:${FAMILY === "block" ? CL.a + "DD" : FAMILY === "paper" ? CL.bg + "EE" : FAMILY === "depth" ? CL.bg + "E6" : "transparent"}`, "", s);
+  const raw = D.badge || keyWord(txt("offer")) || "", m = raw.match(/^(\D*?)([\d,]+)(.*)$/);
+  const box = el(`position:absolute;left:30px;top:380px;width:660px;height:360px;display:flex;align-items:center;justify-content:center;font-family:${F("head")};line-height:1;white-space:nowrap;${CAPS ? "text-transform:uppercase;" : ""}`, "", s); box.className = "ob";
+  const cols = [];
+  if (m) { const pre = el("display:inline-block", esc(m[1]), box); effect(pre, FAMILY === "block" ? onA : CL.ink);
+    for (const ch of m[2]) { if (!/\d/.test(ch)) { const c = el("display:inline-block", ch, box); effect(c, FAMILY === "block" ? onA : CL.ink); continue; }
+      const win = el("display:inline-block;height:1em;overflow:hidden;vertical-align:top", "", box), strip = el("display:flex;flex-direction:column", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<span style="height:1em;line-height:1em">${d}</span>`).join(""), win);
+      [...strip.children].forEach(c => effect(c, FAMILY === "block" ? onA : CL.ink)); cols.push({ strip, win, d: +ch }); }
+    const post = el("display:inline-block", esc(m[3]), box); effect(post, FAMILY === "block" ? onA : CL.ink); }
+  else { box.textContent = txt("offer"); effect(box, CL.ink); }
+  const stk = el(`position:absolute;left:170px;top:780px;width:380px;padding:18px 26px;border-radius:16px;background:${CL.b};color:${onB};font-family:${F("body")};font-weight:800;font-size:38px;text-align:center;white-space:nowrap;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.35);${CAPS ? "text-transform:uppercase;" : ""}`, "", s); stk.textContent = D.badgeSub || ""; if (!D.badgeSub) stk.style.display = "none";
+  S.offerFit = () => { box.style.fontSize = "10px"; let z = 260; box.style.fontSize = z + "px"; const wide = () => [...box.children].reduce((w, c) => w + c.offsetWidth, 0);
+    const narrow = () => cols.forEach(c => { c.win.style.width = c.strip.children[10 + c.d].getBoundingClientRect().width + "px"; });   // each rolling digit only as wide as its final digit
+    narrow(); while (z > 60 && wide() > 640) { z -= 8; box.style.fontSize = z + "px"; cols.forEach(c => c.win.style.width = ""); narrow(); } };
+  S.offerRun = (lt0, t) => { const g = segOf("offer"), sp = g ? Math.min(1, (g.b - g.a) / 1.9) : 1, lt = lt0 / sp; ph.style.transform = `scale(${1.15 - lt * .03})`;
+    cols.forEach((c, i) => { const x = cl((lt - .1 - i * .08) / .7), e = x < 1 ? io(x) : 1, pos = 10 + c.d, now = e * pos + (x >= 1 ? Math.sin(Math.min(1, (lt - .8 - i * .08) * 5) * 3.14) * -.06 : 0); c.strip.style.transform = `translateY(${-now}em)`; });
+    box.style.transform = `scale(${1 + .03 * Math.sin(t * 5) * cl((lt - 1.1) / .3)})`;
+    const k = lt - 1.0; stk.style.opacity = k > 0 ? 1 : 0; stk.style.transform = `scale(${k > 0 ? 1 + 1.2 * Math.max(0, 1 - k / .15) : 2.2}) rotate(${k > 0 ? -4 - 8 * Math.max(0, 1 - k / .15) : -12}deg)`;
+    s.style.transform = k > 0 && k < .2 ? `translate(${Math.sin(k * 90) * 6}px,${Math.cos(k * 70) * 5}px)` : ""; }; }
+// -- the end card --
+{ const s = sc(); S.cta = s; el(`position:absolute;inset:0;background:${FAMILY === "block" ? CL.a : FAMILY === "depth" ? CL.bg : "transparent"}`, "", s);
+  const ph = photoIn(s, `left:190px;top:150px;width:340px;height:${FAMILY === "paper" ? 400 : 340}px;border-radius:${FAMILY === "paper" ? 6 : 999}px;border:${FAMILY === "paper" ? "14px solid #fff" : "8px solid " + CL.b};box-shadow:0 24px 50px rgba(0,0,0,.4)`, 0);
+  const name = kinetic(s, D.name || "", "left:50px;top:560px;width:620px;height:200px;justify-content:center;text-align:center", 120, 44, FAMILY === "block" ? onA : CL.ink, false);
+  const cta = small(s, txt("cta"), `left:60px;top:780px;width:600px;font-size:38px;text-align:center;color:${FAMILY === "block" || FAMILY === "depth" ? CL.b : CL.a}`);
+  const wa = el(`position:absolute;left:0;width:720px;top:900px;text-align:center`, `<div style="display:inline-flex;align-items:center;gap:14px;padding:22px 42px;border-radius:99px;background:#25D366;color:#06301a;font-family:P,HD,sans-serif;font-size:34px;font-weight:700"><svg width="40" height="40" viewBox="0 0 24 24"><path fill="#06301a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>${esc(D.phone ? "WhatsApp " + D.phone : "WhatsApp")}</span></div>`, s);
+  if (D.mark) small(s, "Made with Jingle", `left:0;width:720px;bottom:30px;font-size:20px;text-align:center;opacity:.6;color:${FAMILY === "block" ? onA : CL.ink}`);
+  S.ctaFit = () => { name.fitIt(); fit(cta, 40, 24); };
+  S.ctaRun = (lt, t) => { ph.style.transform = `scale(${ob(cl(lt / .5))}) rotate(${Math.sin(t * 1.4) * 2}deg)`; name.at(lt - .15); cta.style.opacity = cl((lt - .7) / .4); wa.firstChild.style.transform = `scale(${cl((lt - .9) / .3) * (1 + .05 * Math.sin(t * 6))})`; }; }
+
+// ---- sound effects for this look ----
+cues = function () {
+  const c = [], at = k => (segOf(k) ? segOf(k).a : null);
+  c.push([.05, "swoosh"]);
+  ["pain1", "pain2"].forEach(k => { if (P[k]) c.push([P[k].start, FAMILY === "paper" ? "tear" : "ding"]); });
+  if (at("turn") != null) c.push([at("turn"), "swoosh"]);
+  if (at("shop") != null) c.push([at("shop"), FAMILY === "glow" ? "sparkle" : "swoosh"]);
+  if (at("offer") != null) { const g = segOf("offer"), sp = Math.min(1, (g.b - g.a) / 1.9); c.push([at("offer") + .8 * sp, "cash"]); if (D.badgeSub) c.push([at("offer") + 1.0 * sp, "stamp"]); }
+  if (at("cta") != null) c.push([at("cta"), FAMILY === "glow" ? "sparkle" : "ding"]);
+  return c.filter(x => x[0] >= 0 && x[0] < D.dur);
+};
+
+// ---- the frame ----
+let fitted = "";   // sized again once the fonts have loaded
+const KEYS = { hook: "hook", pain: "pain", turn: "turn", shop: "shop", items: "items", offer: "offer", cta: "cta" };
+$("tint").style.background = "transparent";
+function R(t) {
+  if (fitted !== document.fonts.status) { for (const key in KEYS) if (S[key]) S[key].style.display = "block";   // sized while shown, then hidden again
+    ["hookFit", "painFit", "turnFit", "shopFit", "offerFit", "ctaFit"].forEach(f => S[f] && S[f]()); fitted = document.fonts.status; }
+  const G = seg(t), k = G.k, lt = t - G.a, dur = G.b - G.a;
+  bokeh(t, k === "shop" || k === "cta" || k === "hook" ? 1 : .5);
+  for (const key in KEYS) { const s = S[key]; if (!s) continue; const on = key === k; const o = on ? win(lt, 0, dur, .18) : 0; s.style.display = o > 0 ? "block" : "none"; s.style.opacity = o;
+    if (on) { const run = S[key + "Run"]; if (run) run(lt, t); } }
+  const showCap = k === "shop" || k === "items";
+  const ci = $("capIn"); ci.style.background = FAMILY === "paper" ? "#FFFDF6" : "rgba(15,10,20,.78)"; ci.style.color = FAMILY === "paper" ? CL.ink : "#fff"; ci.style.fontFamily = F("body");
+  caption(t, ci, "line", !showCap); $("cap").style.opacity = ci.style.opacity;
+  ci.querySelectorAll(".w").forEach(w => { w.style.background = w.classList.contains("on") ? CL.b : "transparent"; w.style.color = w.classList.contains("on") ? onB : ""; });
+}
+</script>
+<script src="scenes.js"></script></body></html>

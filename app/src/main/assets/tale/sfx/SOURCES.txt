@@ -1,0 +1,7 @@
+Sound effects from Pixabay (Pixabay Content License: free for commercial use, no attribution needed).
+swoosh.wav  https://cdn.pixabay.com/audio/2025/08/02/audio_6f4893deae.mp3
+cash.wav    https://cdn.pixabay.com/audio/2025/07/18/audio_f1c1d0ad73.mp3
+sparkle.wav https://cdn.pixabay.com/audio/2025/06/06/audio_9bac4eb089.mp3 (first 2 seconds)
+tear.wav    https://cdn.pixabay.com/audio/2025/04/16/audio_603d10343b.mp3
+stamp.wav   https://cdn.pixabay.com/audio/2022/03/15/audio_cb29664c17.mp3
+ding.wav    https://cdn.pixabay.com/audio/2025/06/02/audio_f91dce208a.mp3

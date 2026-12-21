@@ -78,7 +78,13 @@ function cues() {
 }
 
 // ---- small seeded random, so every frame of the same video is the same ----
-let _seed = 7; const rnd = () => { _seed = (_seed * 9301 + 49297) % 233280; return _seed / 233280; };
+// ---- the mix: every video gets its own number, which picks colours, fonts and moves inside the style ----
+const MIX = Math.abs(Math.floor(Number(D.mix) || 0)) % 1000003;
+let _seed = 7 + (MIX % 997); const rnd = () => { _seed = (_seed * 9301 + 49297) % 233280; return _seed / 233280; };
+/** One of [list], chosen by the mix. [salt] keeps different choices (colours, fonts, moves) independent. */
+const pick = (list, salt = 0) => list[Math.floor(MIX / [1, 7, 31, 113, 389][salt % 5]) % list.length];
+/** Sets the style's colour slots (--a, --b...) from one theme */
+function theme(t) { for (const k in t) document.documentElement.style.setProperty("--" + k, t[k]); return t; }
 
 // ---- ready: fonts loaded and photos decoded (the app waits for this before the first frame) ----
 window.READY = false;
