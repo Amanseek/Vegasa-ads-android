@@ -250,10 +250,13 @@ object Ui {
         // "Premium video": every scene becomes a short real moving clip (about a minute). If it fails, the video is made as usual.
         if (ad.alive && ad.sceneList.size > 1) withContext(Dispatchers.IO) {
             exportMsg = "Making your Premium video…"
-            runCatching { Backend.bringAlive(ctx, ad) { exportMsg = it } }
+            val made = runCatching { Backend.bringAlive(ctx, ad) { exportMsg = it } }
                 .onSuccess { sc -> val latest = Store.ad(ad.id) ?: ad; ad = latest.copy(scenes = Scene.write(sc)); Store.keep(ad) }
                 .onFailure { android.util.Log.e("VegasaAds", "come alive failed", it); toast(it.message ?: "Couldn't make the Premium video this time. Making a normal video instead.") }
+                .isSuccess
             refreshUsage()
+            // say what it used, so the count never surprises them (read fresh: refreshUsage is still on its way)
+            if (made) runCatching { Backend.usage()?.alive }.getOrNull()?.let { (u, m) -> if (m < 900) toast("Premium video made ✓ ${(m - u).coerceAtLeast(0)} left this month.") }
         }
         withContext(Dispatchers.IO) {
             // Each part gets a time limit: if the internet is slow the video is made without it, never stuck.

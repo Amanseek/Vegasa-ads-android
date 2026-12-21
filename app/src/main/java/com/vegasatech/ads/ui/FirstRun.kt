@@ -100,6 +100,9 @@ object FirstRun {
             val qs = mutableListOf<FirstQ>()
             if (ask != null) qs.add(FirstQ(ask.q, ask.options, ask.key.ifBlank { "ad" }))
             if (!party) {
+                // the AI picked a name from their words: check it once, so a wrong guess never goes on every ad
+                if (brand.name.isNotBlank() && st.brand.name.isBlank())
+                    qs.add(0, FirstQ("Is “${brand.name}” your shop's name? If not, type the right one.", listOf(brand.name), "name"))
                 if (brand.name.isBlank()) qs.add(FirstQ("What is your shop or business called?", listOf("Sharma Juice Corner", "Gupta Cloth House"), "name"))
                 if (brand.phone.isBlank()) qs.add(FirstQ("Your WhatsApp number, for orders?", listOf("98765 43210"), "phone", number = true))
                 if (brand.landmark.isBlank() && qs.none { it.key == "landmark" })

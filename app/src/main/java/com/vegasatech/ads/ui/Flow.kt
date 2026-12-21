@@ -170,7 +170,12 @@ object Flow {
     var voice by mutableStateOf("woman")  // who reads video ads: "none" (music only), "woman" or "man" (picked on "What should we make?")
     var premium by mutableStateOf(false)   // "Premium video": every scene of the ad they pick becomes real AI moving video
     var checking by mutableStateOf(false)  // asking the AI if anything important is missing
-    var question by mutableStateOf<Backend.Ask?>(null)
+    /** The questions for this ad (0-3), asked one by one, and where we are. */
+    var questions by mutableStateOf<List<Backend.Ask>>(emptyList())
+    var qi by mutableStateOf(0)
+    private val answers = mutableStateListOf<String>()
+    val question: Backend.Ask? get() = questions.getOrNull(qi)
+    fun answerAt(i: Int) = answers.getOrNull(i) ?: ""
     private var extra = ""                 // their answer to the quick question, added to what they asked
     val drafts = mutableStateListOf<String>()   // the 3 ads' headlines, shown while their pictures are made
     val mine = mutableStateListOf<Mine>()      // their own photos and videos (Home's +): these go into the ads first
@@ -206,24 +211,30 @@ object Flow {
         checking = true
         Ui.scope.launch {
             val st = Store.state
-            val q = withContext(Dispatchers.IO) { Backend.ask(st.brand, want, fmt, st.lang) }
+            val qs = withContext(Dispatchers.IO) { Backend.asks(st.brand, want, fmt, st.lang) }
             checking = false
-            if (q != null) { question = q; Ui.go(Route.Ask) } else make(ctx)
+            if (qs.isNotEmpty()) { questions = qs; qi = 0; answers.clear(); repeat(qs.size) { answers.add("") }; Ui.go(Route.Ask) } else make(ctx)
         }
     }
 
-    /** Their answer to the quick question (blank = skip), then make. */
+    /** Their answer to this question (blank = skip): the next question, or make once the last is answered. */
     fun answer(ctx: Context, a: String) {
-        val q = question
-        extra = if (q != null && a.isNotBlank()) "\n${q.q} ${a.trim()}" else ""
-        // Where the shop is and when it's open are kept with the business, so the AI never asks again
-        if (q != null && a.isNotBlank()) when (q.key) {
+        val q = question ?: return
+        if (qi < answers.size) answers[qi] = a.trim()
+        // Where they are, when they're open and their number are kept with the business, so the AI never asks again
+        if (a.isNotBlank()) when (q.key) {
             "landmark" -> Store.brand { it.copy(landmark = a.trim().take(80)) }
             "hours" -> Store.brand { it.copy(hours = a.trim().take(40)) }
+            "phone" -> if (Store.state.brand.phone.isBlank()) Store.brand { it.copy(phone = a.trim().take(20)) }
         }
+        if (qi < questions.size - 1) { qi += 1; return }
+        extra = questions.indices.filter { answerAt(it).isNotBlank() }.joinToString("") { "\n${questions[it].q} ${answerAt(it)}" }
         Ui.stack.removeAll { it is Route.Ask }
         make(ctx)
     }
+
+    /** Back on the questions page: the question before, or leave. */
+    fun askBack() { if (qi > 0) qi -= 1 else Ui.back() }
 
     /** Make with answers already given (the first-time path asks its own questions). */
     fun makeWith(ctx: Context, answers: String) { extra = answers; make(ctx) }
@@ -506,18 +517,21 @@ fun Modifier.enterUp(i: Int): Modifier {
 fun AskScreen() {
     val ctx = LocalContext.current
     val q = Flow.question ?: run { LaunchedEffect(Unit) { Ui.back() }; return }
-    var text by remember { mutableStateOf("") }
+    val n = Flow.questions.size
+    val last = Flow.qi >= n - 1
+    var text by remember(Flow.qi) { mutableStateOf(Flow.answerAt(Flow.qi)) }
+    BackHandler { Flow.askBack() }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     DkPage(Modifier.imePadding()) {
         Column(Modifier.fillMaxSize()) {
-            DkTop({ Ui.back() })
+            DkTop({ Flow.askBack() })
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 118.dp)) {
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(AiBrush), contentAlignment = Alignment.Center) { Text("✦", color = Color.White, fontSize = 13.sp) }
                     Spacer(Modifier.width(10.dp))
-                    Text("One quick question", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(if (n > 1) "Question ${Flow.qi + 1} of $n" else "One quick question", color = V.Lilac, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
                 DkTitle(q.q, "So your ad says the right thing.", size = 28)
@@ -528,7 +542,7 @@ fun AskScreen() {
         }
         DkFooter {
             GhostButton("Skip", Modifier.weight(0.7f)) { Flow.answer(ctx, "") }
-            WhiteButton("Make my ads", Modifier.weight(1.6f), enabled = text.isNotBlank()) { Flow.answer(ctx, text) }
+            WhiteButton(if (last) "Make my ads" else "Next", Modifier.weight(1.6f), enabled = text.isNotBlank()) { Flow.answer(ctx, text) }
         }
     }
 }

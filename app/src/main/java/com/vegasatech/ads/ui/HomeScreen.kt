@@ -239,7 +239,7 @@ fun HomeScreen() {
                 if (text.isNotBlank()) WordFlyRow(fly, Modifier.padding(top = 14.dp))
                 // Idea chips: a starting line in the box, then they finish it in their own words. Nothing is made until they tap Make.
                 if (text.isBlank() && Flow.mine.isEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Icons.Rounded.AutoAwesome to ("New item" to "New item: "), Icons.Rounded.LocalOffer to ("Offer or sale" to "Offer: "),
+                    listOf(Icons.Rounded.AutoAwesome to ("New item" to "New item: "), Icons.Rounded.LocalOffer to ("Sale or deal" to "Sale: "),
                         Icons.Rounded.Celebration to ("Festival wish" to "Festival wish for my customers: "), Icons.Rounded.Event to ("Event or opening" to "Event: ")).forEach { (ic, pair) ->
                         val (label, start) = pair
                         Row(Modifier.clip(RoundedCornerShape(99.dp)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(99.dp)).testTag("idea-$label")

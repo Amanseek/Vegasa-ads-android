@@ -100,7 +100,8 @@ object VideoFx {
         val b = s.brand
         var y = H * 0.42f
         // logo
-        val logo = AdRenderer.photo(b.logo, 400)
+        // the brand kit switch: with "Shop name and logo" off, the end card shows only the button and the town
+        val logo = if (b.badge) AdRenderer.photo(b.logo, 400) else null
         if (logo != null) {
             val p = clamp((t - 0.15f) / 0.35f)
             if (p > 0f) {
@@ -114,7 +115,7 @@ object VideoFx {
             }
         }
         // name, letter by letter
-        val name = b.name.trim().take(28)
+        val name = if (b.badge) b.name.trim().take(28) else ""
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
         tp.typeface = AdRenderer.face(800); tp.color = Color.WHITE
         tp.textSize = 92 * k

@@ -148,7 +148,9 @@ fun ChooseScreen(said: String, onBack: () -> Unit, onMake: () -> Unit) {
             Flow.fmt == "carousel" -> "slide sets"; Flow.fmt == "post" -> "posts"; Flow.fmt == "story" -> "statuses"; Flow.fmt == "flyer" -> "posters"; else -> "ads"
         }
         DkFooter {
-            Text("Make 3 $word", color = if (Flow.premium && Flow.fmt == "video") Color(0xFF3A2A00) else Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+            val prem = Flow.premium && Flow.fmt == "video"
+            // Premium: 3 ideas are made as normal videos, then the one they pick becomes the Premium video (uses 1)
+            Text(if (prem) "Make 3 ideas, pick 1 for Premium" else "Make 3 $word", color = if (prem) Color(0xFF3A2A00) else Color.White, fontSize = if (prem) 15.sp else 16.sp, fontWeight = FontWeight.ExtraBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
                     .background(if (Flow.premium && Flow.fmt == "video") Brush.horizontalGradient(listOf(Color(0xFFFFB547), ChGold)) else Brush.horizontalGradient(listOf(ChPink, ChPurple)))

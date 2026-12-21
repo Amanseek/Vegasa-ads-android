@@ -234,6 +234,13 @@ object Backend {
         Ask(a.optString("q"), a.optJSONArray("options").strings(), a.optString("key")).takeIf { it.q.isNotBlank() }
     }.getOrNull()
 
+    /** The questions this ad really needs (0-3, most important first): the AI decides how many. */
+    fun asks(brand: Brand, want: String, fmt: String, lang: String): List<Ask> = runCatching {
+        val body = JSONObject().put("want", want.take(400)).put("fmt", fmt).put("lang", lang).put("about", about(brand, "Name: ${brand.name}")).put("many", true)
+        val arr = JSONObject(String(postJson("/ads/ask", body, 20))).optJSONArray("asks") ?: return emptyList()
+        (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { a -> Ask(a.optString("q"), a.optJSONArray("options").strings(), a.optString("key")) }.filter { it.q.isNotBlank() }.take(3)
+    }.getOrDefault(emptyList())
+
     /** The pictures for a story video's scenes, made together (one AI video). Null where one couldn't be made. */
     fun story(ctx: Context, pictures: List<String>, season: String): List<String?> {
         val body = JSONObject().put("pictures", JSONArray(pictures.map { it.take(110) })).put("season", season.ifBlank { "none" })

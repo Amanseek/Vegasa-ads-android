@@ -92,7 +92,7 @@ private fun Hooks() {
             val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPEECH_LANG[Store.state.lang] ?: "en-IN")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell us about your business and offer")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell us what your ad is about")
             }
             if (runCatching { speech.launch(i) }.isFailure) Ui.toast("Voice typing isn't available on this phone. Please type instead.")
         }

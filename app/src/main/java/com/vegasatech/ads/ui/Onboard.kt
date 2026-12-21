@@ -351,7 +351,7 @@ private fun MakeChoice(onBack: () -> Unit, onNext: () -> Unit) {
                         Text("Ads for my business", color = V.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Shop, cafe, salon, clinic, hotel", color = Color(0xFFB4AFC4), fontSize = 12.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text("Offers · new stock · sales", color = V.Lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Sales · new stock · events", color = V.Lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp, top = 22.dp).width(150.dp).fillMaxHeight()) {
                         Fan(Sample("food", 0, "₹199", "Thali special", ""), Modifier.align(Alignment.CenterStart).offset(y = 6.dp).size(62.dp, 104.dp).rotate(-8f))

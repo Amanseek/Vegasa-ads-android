@@ -82,7 +82,9 @@ object Designs {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
         val col = AdRenderer.colours(ad, s)
         val photo: Bitmap? = AdRenderer.photo(ad.bg)
-        val name = s.brand.name.ifBlank { "Your Business" }
+        // the brand kit switch: with "Shop name and logo" off, no design shows the name
+        val showName = s.brand.badge
+        val name = if (showName) s.brand.name.ifBlank { "Your Business" } else ""
         val ink = Color.rgb(0x15, 0x13, 0x1C)
         val pink = Color.rgb(0xFF, 0x3D, 0x8B)
         val gold = Color.rgb(0xFF, 0xC9, 0x4D)
@@ -169,6 +171,7 @@ object Designs {
         }
 
         fun namePill(x: Float = 60 * k, y: Float = 60 * k) {
+            if (!showName) return
             tp.typeface = face(800); tp.textSize = 36 * k
             val tw = min(tp.measureText(name), Wf - 2 * x - 60 * k)
             p.color = Color.argb(242, 255, 255, 255)
@@ -309,8 +312,8 @@ object Designs {
                 place(wish, 130 * k, top + 40 * k + l.height + 60 * k)
             }
             group(0.2f) {
-                line("With love from", Wf / 2, Hf - 240 * k, 38 * k, 600, Color.argb(220, 255, 255, 255), Wf - 200 * k, Paint.Align.CENTER)
-                line(name, Wf / 2, Hf - 170 * k, 60 * k, 900, Color.WHITE, Wf - 200 * k, Paint.Align.CENTER)
+                if (showName) line("With love from", Wf / 2, Hf - 240 * k, 38 * k, 600, Color.argb(220, 255, 255, 255), Wf - 200 * k, Paint.Align.CENTER)
+                if (showName) line(name, Wf / 2, Hf - 170 * k, 60 * k, 900, Color.WHITE, Wf - 200 * k, Paint.Align.CENTER)
                 if (s.brand.phone.isNotBlank()) line("📞 " + s.brand.phone, Wf / 2, Hf - 105 * k, 38 * k, 700, Color.argb(230, 255, 255, 255), Wf - 200 * k, Paint.Align.CENTER)
             }
         }
@@ -464,7 +467,7 @@ object Designs {
             }
             group(0.1f) {
                 var y = cy + r + 100 * k
-                val top = (name + if (s.brand.city.isNotBlank()) " · " + s.brand.city else "").uppercase()
+                val top = listOf(name, s.brand.city).filter { it.isNotBlank() }.joinToString(" · ").uppercase()
                 line(top, Wf / 2, y, 34 * k, 700, Color.rgb(0x99, 0x99, 0x99), Wf - 160 * k, Paint.Align.CENTER, 0.18f)
                 val l = layout(ad.title, 92 * k * ad.size, 800, ink, Wf - 200 * k, 3, true)
                 place(l, 100 * k, y + 40 * k); y += 40 * k + l.height + 70 * k

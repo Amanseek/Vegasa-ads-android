@@ -128,7 +128,7 @@ object TaleMaker {
     private fun dataJs(tale: Tale, lines: List<Line>, dur: Float, photos: Int, beat: Pair<Float, Float>?): String {
         val b = Store.state.brand
         val o = JSONObject()
-            .put("name", b.name.ifBlank { tale.part("shop")?.text ?: "" }).put("phone", b.phone)
+            .put("name", if (b.badge) b.name.ifBlank { tale.part("shop")?.text ?: "" } else "").put("phone", b.phone)
             .put("dur", dur.toDouble()).put("latin", isLatin(tale.parts.joinToString(" ") { it.text } + b.name)).put("mark", Store.state.plan == "free")
             .put("parts", JSONArray(lines.map { JSONObject().put("id", it.id).put("text", it.text).put("start", it.start.toDouble()).put("end", it.end.toDouble()) }))
             .put("tags", JSONObject().put("pain1", tale.tag1).put("pain2", tale.tag2)).put("items", JSONArray(tale.items))

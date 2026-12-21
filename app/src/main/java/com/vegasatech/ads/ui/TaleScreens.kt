@@ -198,7 +198,7 @@ fun TaleScriptScreen(id: String) {
                 Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = V.Pink, strokeWidth = 3.dp, modifier = Modifier.size(42.dp))
                     Text("Writing your story…", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Jakarta, modifier = Modifier.padding(top = 18.dp))
-                    Text("A short story for your offer, in your language", color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text("A short story for your ad, in your language", color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                 }
                 return@Column
             }
@@ -354,6 +354,14 @@ fun TaleReadyScreen(id: String) {
                     GhostButton("Change words", Modifier.weight(1f), icon = Icons.Rounded.Edit) { Ui.stack.removeAll { it is Route.TaleScript && it.id == id }; Ui.go(Route.TaleScript(id)) }
                     GhostButton("Start again", Modifier.weight(1f), icon = Icons.Rounded.Refresh) { askAgain = true }
                 }
+                // the same video straight to Instagram or Facebook (WhatsApp is the big button below)
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((label, ig) in listOf("Instagram" to true, "Facebook" to false)) GhostButton(label, Modifier.weight(1f), icon = Icons.Rounded.Share) {
+                        val f = File(t.video)
+                        if (!f.exists()) { Ui.toast("Please make the video again first."); return@GhostButton }
+                        if (Media.share(ctx, f, Store.state.brand.name, whatsApp = false, instagram = ig, facebook = !ig)) markShared()
+                    }
+                }
             }
         }
         DkFooter {
@@ -451,7 +459,7 @@ fun StoryVideoCard(said: String) {
         .border(1.dp, Color(0xFF6A3FD0), RoundedCornerShape(18.dp))
         .press(scaleTo = 0.98f) {
             val offer = said.trim()
-            if (offer.length < 3) { Ui.toast("Type your offer on Home first, like \"Thali only ₹199\"."); return@press }
+            if (offer.length < 3) { Ui.toast("Type what your ad is about on Home first, like \"Thali only ₹199\"."); return@press }
             TaleFlow.start(ctx, offer)
         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(V.Pink, V.Purple))), contentAlignment = Alignment.Center) {
