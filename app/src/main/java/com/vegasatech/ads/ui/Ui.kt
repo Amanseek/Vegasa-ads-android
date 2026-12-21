@@ -67,6 +67,10 @@ sealed interface Route {
     data class TaleMaking(val id: String) : Route
     /** Story video: ready to share, try another style, change photos or words. */
     data class TaleReady(val id: String) : Route
+    /** Acted ad: pick a presenter (and add photos). */
+    data object ActedPick : Route
+    /** Acted ad: being made, the free preview, then the finished video. */
+    data class ActedMaking(val id: String) : Route
 }
 
 enum class Sheet { None, Type, Size, Voice, Schedule, Lang, Snap, Music }

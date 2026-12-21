@@ -157,6 +157,8 @@ fun Root() {
                             is Route.TaleScript -> TaleScriptScreen(r.id)
                             is Route.TaleMaking -> TaleMakingScreen(r.id)
                             is Route.TaleReady -> TaleReadyScreen(r.id)
+                            Route.ActedPick -> ActedPickScreen()
+                            is Route.ActedMaking -> ActedMakingScreen(r.id)
                             null -> {}
                         }
                     }

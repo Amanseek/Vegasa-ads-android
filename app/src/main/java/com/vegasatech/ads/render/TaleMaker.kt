@@ -365,7 +365,7 @@ object TaleMaker {
     // ---------------------------------------------------------------- the MP4 writer
 
     /** Writes frames (720 x 1280, 30 a second) and the sound into an MP4. */
-    private class Mp4Out(out: File, private val audio: Sound.Encoded?, private val dur: Float) {
+    internal class Mp4Out(out: File, private val audio: Sound.Encoded?, private val dur: Float) {
         private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         private val muxer: MediaMuxer
         private val info = MediaCodec.BufferInfo()

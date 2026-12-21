@@ -122,6 +122,7 @@ fun MyAdsScreen() {
                     color = V.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
+        item { ActedRow() }
         item { TaleRow() }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {

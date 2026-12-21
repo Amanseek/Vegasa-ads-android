@@ -62,6 +62,11 @@ object Backend {
         } finally { c.disconnect() }
     }
 
+    /** For the acted ads (data/Acted.kt): a server file, and a JSON request. */
+    fun bytes(path: String, timeoutSec: Int = 60): ByteArray = get(path, timeoutSec)
+    fun post(path: String, body: JSONObject, timeoutSec: Int = 60): JSONObject = JSONObject(String(postJson(path, body, timeoutSec)))
+    fun getJson(path: String, timeoutSec: Int = 30): JSONObject = JSONObject(String(get(path, timeoutSec)))
+
     private fun get(path: String, timeoutSec: Int = 60): ByteArray {
         val c = open(path, "GET", timeoutSec)
         try {
