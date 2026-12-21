@@ -116,7 +116,10 @@ object ActedFlow {
     }
 
     /** Follows job [id] until the preview, then (after "Make the full video") until it's done, and puts the video together. */
+    private var following: String? = null
     fun follow(ctx: Context, id: String) {
+        // another ad than the one shown last: start clean
+        if (following != id) { job?.cancel(); status = null; error = null; part = 0f; frame = null; following = id }
         if (job?.isActive == true) return
         job = Ui.scope.launch {
             while (true) {
