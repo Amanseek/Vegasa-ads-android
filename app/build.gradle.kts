@@ -77,6 +77,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")   // story videos: the styles are web pages the app plays and records
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.android.billingclient:billing:8.3.0")
+    implementation("com.google.zxing:core:3.5.3")   // the WhatsApp QR code on the "Cinema + QR" design
 }
 
 // Crash reports turn on only when Firebase's settings file is present. GitHub writes it from the secret

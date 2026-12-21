@@ -32,22 +32,34 @@ object Designs {
         D("big", "Big photo"), D("price", "Price card"), D("countdown", "Countdown"), D("greeting", "Festival greeting"),
         D("coupon", "Coupon"), D("menu", "Menu or price list"), D("newarrival", "New arrival"), D("review", "Star review"),
         D("split", "Half photo, half colour"), D("minimal", "Clean and simple"),
+        // the website's designs (render/WebDesigns.kt)
+        D("festival", "Festival"), D("weekday", "Weekday deal"), D("package", "Package"), D("photo", "Arch window"), D("collage", "Collage"),
+        D("reasons", "5 reasons"), D("tour", "Photo stack"), D("features", "What you get"), D("location", "Location"), D("rating", "Star rating"),
+        D("guestphoto", "Polaroid"), D("beforeafter", "Before & after"), D("timings", "Timings & address"), D("text", "Big words"),
+        D("story", "Story offer"), D("reel", "Reel opener"),
+        // the Aesthetic pack
+        D("vintage", "Vintage paper"), D("bows", "Bows & blooms"), D("filmstrip", "Film strip"), D("nowplaying", "Now playing"),
+        D("daisies", "Daisy meadow"), D("postphone", "Post on a phone"), D("linen", "Linen & flowers"), D("pixelstars", "Pixel stars"),
+        D("cinema", "Cinema + QR"), D("hanging", "Hanging post"),
+    )
+    /** The design panel's groups (after "For you", the AI's picks). */
+    val GROUPS = listOf(
+        "Offers" to listOf("big", "price", "countdown", "festival", "weekday", "package", "coupon", "menu"),
+        "Show off" to listOf("photo", "collage", "reasons", "tour", "features", "location", "newarrival", "split", "beforeafter"),
+        "Trust and video" to listOf("review", "rating", "guestphoto", "story", "reel", "text", "timings", "minimal"),
+        "Festivals" to listOf("greeting"),
+        "Aesthetic" to listOf("vintage", "bows", "filmstrip", "nowplaying", "daisies", "postphone", "linen", "pixelstars", "cinema", "hanging"),
     )
     private val KEYS = ALL.map { it.key }.toSet()
     fun name(key: String) = ALL.firstOrNull { it.key == key }?.name ?: "Big photo"
 
     /** The website AI's template names, turned into the app's designs. */
     private val WEB = mapOf(
-        "big" to "big", "photo" to "big", "reel" to "big", "story" to "big",
-        "price" to "price", "package" to "price", "features" to "price",
-        "countdown" to "countdown", "weekday" to "countdown",
-        "festival" to "greeting", "greeting" to "greeting",
-        "ticket" to "coupon", "menu" to "menu", "timings" to "menu",
-        "newarrival" to "newarrival", "collage" to "newarrival",
-        "review" to "review", "rating" to "review", "guestphoto" to "review",
-        "split" to "split", "location" to "split", "beforeafter" to "split", "tour" to "split", "reasons" to "price",
-        "minimal" to "minimal", "text" to "minimal",
-    )
+        "big" to "big", "price" to "price", "countdown" to "countdown", "greeting" to "greeting",
+        "ticket" to "coupon", "menu" to "menu", "newarrival" to "newarrival", "review" to "review", "split" to "split", "minimal" to "minimal",
+        // the site designs have no website here: the closest ones
+        "phone" to "big", "laptop" to "big", "zoom" to "big",
+    ) + WebDesigns.KEYS.associateWith { it }
     fun fromWebsite(list: List<String>): List<String> = list.mapNotNull { WEB[it.lowercase()] }.distinct()
 
     /** Designs to swipe through for this ad: the AI's picks first, then the rest. */
@@ -66,7 +78,7 @@ object Designs {
             "review" -> r.review()
             "split" -> r.split()
             "minimal" -> r.minimal()
-            else -> return false
+            else -> return WebDesigns.draw(c, W, H, ad, s, t)
         }
         return true
     }

@@ -349,9 +349,14 @@ fun EditorScreen(id: String) {
         // ----- Panels -----
         Panel(panel == "design", "Design", onClose = { panel = "" }) {
             Text("AI's picks come first. Your words and photo stay the same.", color = Color(0xFFB4AFC4), fontSize = 12.5.sp)
-            Spacer(Modifier.height(12.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(designs) { k ->
+            // "For you" (the AI's picks for this ad), then every design in its group
+            val forYou = (ad.tpls.split("|") + ad.tpl).filter { it.isNotBlank() && it in designs }.distinct()
+            Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState())) {
+            for ((title, keys) in listOf("For you" to forYou) + com.vegasatech.ads.render.Designs.GROUPS) {
+              if (keys.isEmpty()) continue
+              Text(title.uppercase(), color = Color(0xFF9590A8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+              LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(keys.filter { it in designs }) { k ->
                     val on = k == ad.tpl
                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth().then(if (on) Modifier.border(2.5.dp, V.Ink, RoundedCornerShape(14.dp)).padding(4.dp) else Modifier)
@@ -361,6 +366,8 @@ fun EditorScreen(id: String) {
                         Text(Designs.name(k), color = V.Ink, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
                     }
                 }
+            }
+            }
             }
         }
         Panel(panel == "style", "Text style", onClose = { panel = "" }) {
