@@ -21,6 +21,8 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -91,7 +93,9 @@ fun BusinessScreen(asTab: Boolean = false) {
                 ChoiceRow("Language", "for the words on your ads", modifier = Modifier.enterUp(6), lead = { IconBox(Icons.Rounded.Language) }) { Ui.sheet = Sheet.Lang }
                 ChoiceRow("Help", "answers to common questions", modifier = Modifier.enterUp(7), lead = { IconBox(Icons.Rounded.HelpOutline) }) { Ui.go(Route.Help) }
                 ChoiceRow("Contact us", "email us, we reply in a day", modifier = Modifier.enterUp(8), lead = { IconBox(Icons.Rounded.MailOutline) }) { Ui.go(Route.Support) }
-                ChoiceRow("About and privacy", "version, privacy, terms", modifier = Modifier.enterUp(9), lead = { IconBox(Icons.Rounded.Info) }) { Ui.go(Route.About) }
+                ChoiceRow("Share Jingle", "send it to a friend who has a business", modifier = Modifier.enterUp(9), lead = { IconBox(Icons.Rounded.Share) }) { Grow.shareApp(ctx) }
+                ChoiceRow("Rate Jingle", "tell others what you think on Play Store", modifier = Modifier.enterUp(10), lead = { IconBox(Icons.Rounded.StarOutline) }) { Grow.rateInPlay(ctx) }
+                ChoiceRow("About and privacy", "version, privacy, terms", modifier = Modifier.enterUp(11), lead = { IconBox(Icons.Rounded.Info) }) { Ui.go(Route.About) }
             }
         }
     }

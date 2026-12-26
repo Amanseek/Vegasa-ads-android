@@ -312,7 +312,7 @@ fun TaleReadyScreen(id: String) {
     var photoFor by remember { mutableStateOf<Int?>(null) }
     var askAgain by remember { mutableStateOf(false) }
     if (t == null) { LaunchedEffect(Unit) { Ui.back() }; return }
-    fun markShared() { if (!t.shared) TaleFlow.update(ctx, t.copy(shared = true)) }
+    fun markShared() { if (!t.shared) TaleFlow.update(ctx, t.copy(shared = true)); Grow.won(ctx) }
     DkPage {
         Column(Modifier.fillMaxSize()) {
             DkTop({ Ui.back() }) {

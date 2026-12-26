@@ -31,6 +31,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var lastBack = 0L
+
+    override fun onResume() {
+        super.onResume()
+        com.vegasatech.ads.ui.Grow.maybeAsk(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Story videos are recorded from a hidden WebView: it must draw the whole page when asked (before any WebView exists)
@@ -43,7 +50,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             VegasaTheme {
                 Hooks()
-                BackHandler(enabled = Ui.sheet != com.vegasatech.ads.ui.Sheet.None || Ui.stack.isNotEmpty() || Ui.revealId != null || Ui.tab != 0) { Ui.back() }
+                // On the home screen, the first back press only shows a note; a second one within 2 seconds closes the app
+                BackHandler {
+                    if (!Ui.back()) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastBack < 2000) finish() else { lastBack = now; Ui.toast("Press back again to close Jingle") }
+                    }
+                }
                 Root()
             }
         }

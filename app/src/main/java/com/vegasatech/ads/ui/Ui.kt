@@ -451,7 +451,7 @@ object Ui {
             val text = latest0.caption.ifBlank { (if (s.brand.name.isNotBlank()) s.brand.name + " — " else "") + ad.title }
             if (ad.isCarousel) {
                 val files = withContext(Dispatchers.IO) { Media.slideFiles(ctx, ad, s) }
-                if (Media.shareMany(ctx, files, text, whatsApp, instagram, facebook)) Store.keep((Store.ad(ad.id) ?: ad).copy(status = "shared"))
+                if (Media.shareMany(ctx, files, text, whatsApp, instagram, facebook)) { Store.keep((Store.ad(ad.id) ?: ad).copy(status = "shared")); Grow.won(ctx) }
                 else toast("No app found to share with.")
                 return@launch
             }
@@ -462,7 +462,7 @@ object Ui {
                 }
             } else withContext(Dispatchers.IO) { Media.shareFile(ctx, ad, s) }
             val latest = Store.ad(ad.id) ?: ad
-            if (Media.share(ctx, file, text, whatsApp, instagram, facebook)) Store.keep(latest.copy(status = "shared"))
+            if (Media.share(ctx, file, text, whatsApp, instagram, facebook)) { Store.keep(latest.copy(status = "shared")); Grow.won(ctx) }
             else toast("No app found to share with.")
         }
     }
@@ -481,6 +481,7 @@ object Ui {
                 val ok = withContext(Dispatchers.IO) { files.all { Media.saveToGallery(ctx, it) } }
                 val tune = if (ad.isVideo) (if (ad.music.isBlank()) " (no music)" else " with music: " + (trackOf(ad.music)?.name ?: "on")) else ""
                 toast(if (ok) "Saved to your gallery$tune ✓" else "Couldn't save. Try Share instead.")
+                if (ok) Grow.wonHere(ctx)
             }
         }
     }
