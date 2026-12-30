@@ -204,7 +204,7 @@ fun ActedCard(said: String) {
                 Text("PREMIUM", color = Color(0xFF3A2A00), fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(V.Gold).padding(horizontal = 6.dp, vertical = 2.dp))
             }
-            Text("A presenter acts in your ad and speaks your language. Free preview first, then ₹${Acted.PRICE}.", color = Color(0xFFE6E0F2), fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
+            Text("A presenter acts in your ad and speaks your language. You see a free preview first.", color = Color(0xFFE6E0F2), fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -362,7 +362,7 @@ fun ActedMakingScreen(id: String) {
             WhiteButton("Try again", Modifier.weight(1.2f), icon = Icons.Rounded.Refresh) { ActedFlow.retry(ctx, id) }
         } else if (stage == "preview" && !ActedFlow.putting) DkFooter {
             GhostButton("Other presenter", Modifier.weight(0.9f)) { Acted.setJob(ctx, null); ActedFlow.status = null; Ui.stack.removeAll { it is Route.ActedMaking }; Ui.go(Route.ActedPick) }
-            Text(if (ActedFlow.busy) "Starting…" else "Make full video · ₹${Acted.PRICE}", color = Color(0xFF3A2A00), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+            Text(if (ActedFlow.busy) "Starting…" else "Make full video", color = Color(0xFF3A2A00), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1.4f).clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFFFB547), V.Gold)))
                     .press(enabled = !ActedFlow.busy) { ActedFlow.go(ctx, id) }.padding(vertical = 16.dp))

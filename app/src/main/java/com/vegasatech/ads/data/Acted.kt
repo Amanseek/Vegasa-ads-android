@@ -37,7 +37,6 @@ object Acted {
     /** The app's language code -> the presenters' language name. */
     fun langOf(code: String) = when (code) { "hi" -> "Hindi"; "pa" -> "Punjabi"; "ta" -> "Tamil"; "hing" -> "Hinglish"; "bn" -> "Bengali"; "mr" -> "Marathi"
         "gu" -> "Gujarati"; "te" -> "Telugu"; "kn" -> "Kannada"; "ml" -> "Malayalam"; "or" -> "Odia"; else -> "English" }
-    const val PRICE = 149
 
     // ---------- the server ----------
     fun presenters(): List<Presenter> {
