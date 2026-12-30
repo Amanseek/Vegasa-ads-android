@@ -101,7 +101,7 @@ class MorningWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p)
         }
         if (s.daily) {
             val idea = Catalog.ideasFor(s.brand.cat, (System.currentTimeMillis() / 86_400_000L).toInt()).first()
-            Reminders.show(applicationContext, 2000, "☀️ Your ad for today is ready", "${idea.title} — tap to share it on WhatsApp.")
+            Reminders.show(applicationContext, 2000, "☀️ Make your ad for today", "${idea.title}: tap to open Jingle and make it.")
         }
         return Result.success()
     }
