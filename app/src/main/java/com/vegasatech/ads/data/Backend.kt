@@ -71,7 +71,11 @@ object Backend {
         val c = open(path, "GET", timeoutSec)
         try {
             val code = c.responseCode
-            if (code !in 200..299) throw Problem(friendly(code))
+            if (code !in 200..299) {
+                // keep the server's own words ("Not found", a limit message...): screens act on them
+                val msg = runCatching { JSONObject(String(c.errorStream!!.use { it.readBytes() })).optString("error") }.getOrNull()
+                throw Problem(msg?.takeIf { it.isNotBlank() } ?: friendly(code))
+            }
             return c.inputStream.use { it.readBytes() }
         } catch (e: Problem) { throw e
         } catch (e: Exception) { throw Problem("No internet right now. Please check your connection and try again.")

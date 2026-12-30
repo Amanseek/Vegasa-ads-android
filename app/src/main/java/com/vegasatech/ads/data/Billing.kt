@@ -96,6 +96,7 @@ object Billing : PurchasesUpdatedListener {
             val paid = list.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
             if (paid.isEmpty()) {
                 current = null
+                oldToken = null   // an ended plan can't be "switched" from: a new purchase starts fresh
                 if (Store.state.plan != "free") Store.update { it.copy(plan = "free") }
             } else paid.forEach { handle(it, quiet = true) }
         }
